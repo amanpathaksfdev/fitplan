@@ -72,7 +72,7 @@ function syncCard() {
   const c = syncCfg();
   return `<div class="card"><h2>🧪 Debug data</h2>
     <label class="small" style="display:block"><input type="checkbox" data-sync="on" ${c.on ? "checked" : ""}> Share debug data with the developer</label>
-    <div class="tiny mut" style="margin-top:2px">Weekly: app data and progress photos, used only to test and improve FitPlan. Turn off anytime.</div>
+    <div class="tiny mut" style="margin-top:2px">Weekly, used only to test and improve FitPlan.</div>
     <div class="grid2" style="margin-top:8px"><div><label class="f">Name (folder)</label><input data-sync="name" value="${esc(c.name || S.active || "")}" placeholder="name"></div>
       <div><label class="f">Repo</label><input data-sync="repo" value="${esc(c.repo)}"></div></div>
     <label class="f" style="margin-top:8px">Token</label><input type="password" data-sync="token" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off">
