@@ -294,3 +294,8 @@ body.draweropen #drawer { transform: none; } body.draweropen #scrim { opacity: 1
 .pstats span { font-size: 16px; } .pstats b { font-size: 18px; } .pstats i { font-style: normal; font-size: 10.5px; color: var(--mut); }
 .reppanel { border: 1px solid var(--line2); border-radius: 14px; padding: 4px 12px 6px; margin-top: 8px; } .reppanel summary { margin: 6px 0; }
 .bkcard { border: 2px solid color-mix(in srgb, var(--mint) 40%, transparent); }
+
+.mtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.mtile { border: 0; border-radius: 18px; padding: 12px; text-align: left; background: var(--kpi); color: var(--ink); display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }
+.mtile span { font-size: 24px; } .mtile b { font-size: 14px; } .mtile i { font-style: normal; font-size: 11.5px; color: var(--mut); }
+.mtile.warm { background: var(--grad-cta); color: #fff; } .mtile.post, .mtile.rest { background: var(--grad-ok); color: #fff; } .mtile.warm i, .mtile.post i, .mtile.rest i { color: rgba(255, 255, 255, .85); }

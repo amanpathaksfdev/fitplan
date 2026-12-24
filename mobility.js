@@ -26,6 +26,28 @@
     { id: "bridge", name: "Glute bridge", kind: "warm", lib: "Butt_Lift_Bridge", regions: ["gluteal", "hamstring"], reps: 12, cue: "Drive through the heels, squeeze your glutes hard at the top for 1 s." },
     { id: "lungetwist", name: "Reverse lunge + twist", kind: "warm", lib: "Crossover_Reverse_Lunge", regions: ["quadriceps", "gluteal", "obliques", "lower-back"], reps: 6, side: true, cue: "Step back into a lunge and rotate your chest over the front leg." },
     { id: "ankle", name: "Ankle circles + rocks", kind: "warm", lib: "Ankle_Circles", regions: ["calves"], reps: 10, side: true, cue: "Circle each ankle, then rock the knee forward over the toes 10 times. Helps squat depth." },
+    { id: "jacks", name: "Jumping jacks", kind: "warm", regions: ["quadriceps", "calves", "front-deltoids"], reps: 30, cue: "Light and springy on the balls of your feet. Step instead of jumping if your knees prefer it.",
+      steps: ["Stand tall with feet together and arms by your sides.", "Jump the feet out wide while swinging the arms overhead.", "Jump back to the start. Step one foot out at a time for a low-impact version."] },
+    { id: "climbers", name: "Mountain climbers", kind: "warm", lib: "Mountain_Climbers", regions: ["abs", "quadriceps", "front-deltoids"], reps: 20, cue: "Plank with hands under shoulders, drive the knees in one at a time, hips level." },
+    { id: "elbowcircles", name: "Elbow circles", kind: "warm", lib: "Elbow_Circles", regions: ["front-deltoids", "back-deltoids", "trapezius"], reps: 10, cue: "Fingertips on your shoulders, draw big circles with the elbows both ways." },
+    { id: "openbook", name: "Open-book rotation", kind: "warm", regions: ["upper-back", "chest", "obliques"], reps: 8, side: true, cue: "On your side, knees bent, open the top arm across to the floor behind you. Eyes follow the hand.",
+      steps: ["Lie on your side with hips and knees bent to 90° and arms straight out in front, palms together.", "Keep the knees stacked and open the top arm up and over to the other side, rotating your upper back.", "Pause and breathe out, then bring the arm back. Knees stay together the whole time."] },
+    { id: "wallslide", name: "Wall slides", kind: "warm", regions: ["upper-back", "trapezius", "front-deltoids"], reps: 10, equip: "wall", cue: "Back, head and forearms on the wall, slide the arms up into a Y without arching your lower back.",
+      steps: ["Stand with your back against a wall, feet a little forward, and lower back gently pressed in.", "Put your forearms and the backs of your hands on the wall in a 'goalpost' position.", "Slide the arms up into a Y and back down, keeping contact with the wall. Go only as high as you can without arching."] },
+    { id: "passthrough", name: "Shoulder pass-throughs", kind: "warm", regions: ["front-deltoids", "chest", "back-deltoids"], reps: 10, equip: "stick", cue: "Wide grip on a stick or band, take it over your head and behind you with straight arms. Widen the grip if it pinches.",
+      steps: ["Hold a broomstick or band with a very wide grip in front of your hips.", "With straight arms, lift it over your head and lower it behind your back.", "Bring it back the same way. Narrow the grip slowly over the weeks."] },
+    { id: "ninety", name: "90/90 hip switches", kind: "warm", regions: ["gluteal", "abductors", "adductor"], reps: 10, cue: "Sit with both knees bent at 90°, then rotate both knees to the other side. Tall chest, use your hands only if needed.",
+      steps: ["Sit on the floor with one leg bent in front (shin across) and the other bent to the side, both knees at 90°.", "Keeping the heels down, lift both knees and rotate them to the other side.", "Sit tall and keep switching sides slowly, 1 rep each way."] },
+    { id: "cossack", name: "Cossack squat", kind: "warm", regions: ["adductor", "quadriceps", "gluteal"], reps: 6, side: true, cue: "Wide stance, sit into one hip while the other leg straightens with toes up. Hold a rack for balance at first.",
+      steps: ["Stand with feet very wide, toes slightly out.", "Shift to one side and sit down into that hip, keeping the heel down. The other leg straightens with the toes pointing up.", "Push back up through the middle and go to the other side."] },
+    { id: "deepsquat", name: "Deep squat hold", kind: "warm", regions: ["adductor", "quadriceps", "calves", "lower-back"], sec: 40, cue: "Sit all the way down, elbows pushing the knees out, heels down. Hold a rack or doorframe if needed.",
+      steps: ["Feet shoulder-width, toes slightly out. Sit down as deep as you can with your heels on the floor.", "Put your elbows inside your knees and gently press them out, chest up.", "Shift a little side to side and breathe. Hold onto something sturdy if your heels lift."] },
+    { id: "kneehug", name: "Walking knee hugs", kind: "warm", regions: ["gluteal", "hamstring"], reps: 8, side: true, cue: "Step, pull one knee to your chest and rise onto the toes of the standing leg.",
+      steps: ["Stand tall. Pull one knee up to your chest with both hands.", "Rise onto the toes of the standing foot for a second.", "Step forward and repeat with the other knee."] },
+    { id: "birddog", name: "Bird dog", kind: "warm", regions: ["lower-back", "abs", "gluteal"], reps: 8, side: true, cue: "On all fours, reach the opposite arm and leg long, without your hips rotating. Pause 2 s.",
+      steps: ["Start on hands and knees, hands under shoulders, knees under hips, back flat.", "Reach one arm forward and the opposite leg back until both are level with your body.", "Hold 2 s without letting the hips tilt, then return and switch sides."] },
+    { id: "pelvictilt", name: "Pelvic tilt into bridge", kind: "warm", lib: "Pelvic_Tilt_Into_Bridge", regions: ["lower-back", "gluteal"], reps: 10, cue: "Tilt the tailbone up first, then peel the spine off the floor one bone at a time, and roll back down." },
+    { id: "kneecircles", name: "Knee circles", kind: "warm", lib: "Knee_Circles", regions: ["calves", "quadriceps"], reps: 10, cue: "Feet together, hands just above the knees, circle gently both ways." },
     // ---------- static stretches ----------
     { id: "doorchest", name: "Doorway chest stretch", kind: "stretch", regions: ["chest", "front-deltoids"], sec: 40, side: true, equip: "wall", cue: "Forearm on a door frame or rack upright at shoulder height, then step through until you feel your chest open.",
       steps: ["Place your forearm on a door frame or rack upright, elbow at shoulder height.", "Step the same-side foot forward and turn your chest gently away.", "Hold where you feel a stretch across the chest and front of the shoulder. No pain."] },
@@ -39,6 +61,29 @@
     { id: "upperback", name: "Upper-back reach", kind: "stretch", lib: "Upper_Back_Stretch", regions: ["upper-back", "trapezius", "back-deltoids"], sec: 30, cue: "Clasp your hands, round your upper back and push your hands far forward." },
     { id: "neck", name: "Side neck stretch", kind: "stretch", lib: "Side_Neck_Stretch", regions: ["trapezius", "neck"], sec: 30, side: true, cue: "Ear toward your shoulder, light pull with the hand, opposite shoulder relaxed down." },
     { id: "figure4", name: "Figure-4 glute stretch", kind: "stretch", lib: "Ankle_On_The_Knee", regions: ["gluteal", "abductors"], sec: 40, side: true, cue: "On your back, ankle over the opposite knee, pull that thigh toward you." },
+    { id: "pigeon", name: "Pigeon stretch", kind: "stretch", regions: ["gluteal", "abductors", "quadriceps"], sec: 45, side: true, cue: "Front shin across, back leg long, square your hips and walk your hands forward. Use a pillow under the hip if needed.",
+      steps: ["From all fours, bring one knee forward behind your wrist with the shin angled across.", "Slide the other leg straight back, keeping the hips level (a pillow under the front hip helps).", "Walk your hands forward and lower your chest until you feel a deep glute stretch."] },
+    { id: "frog", name: "Frog stretch", kind: "stretch", regions: ["adductor"], sec: 45, cue: "On all fours, slide the knees wide with the ankles in line with the knees, then rock your hips back gently.",
+      steps: ["Start on all fours on a mat (pad the knees).", "Slide your knees out wide, ankles in line with the knees, feet turned out.", "Lower onto your forearms and rock the hips back slowly until you feel the inner thighs."] },
+    { id: "thread", name: "Thread the needle", kind: "stretch", regions: ["upper-back", "back-deltoids", "trapezius"], sec: 30, side: true, cue: "From all fours, slide one arm under the other and rest that shoulder and your ear on the floor.",
+      steps: ["Start on hands and knees.", "Slide one arm palm-up under your body along the floor, letting that shoulder and the side of your head come down.", "Breathe into your upper back, then reach the arm up to the ceiling and repeat on the other side."] },
+    { id: "puppy", name: "Puppy (prayer) stretch", kind: "stretch", regions: ["upper-back", "chest", "triceps"], sec: 40, cue: "From all fours, walk your hands far forward and sink your chest toward the floor, hips over the knees.",
+      steps: ["Start on hands and knees.", "Walk your hands forward and lower your chest toward the floor, keeping your hips above your knees.", "For more lat stretch, bend your elbows and put your palms together behind your head."] },
+    { id: "couch", name: "Couch stretch", kind: "stretch", regions: ["quadriceps"], sec: 45, side: true, equip: "wall", cue: "Back knee at the wall with the shin up it, squeeze the glute and lift your chest. Very strong for tight hip flexors.",
+      steps: ["Kneel with your back knee close to a wall or sofa, shin and foot up the wall.", "Step the other foot forward into a lunge.", "Squeeze the back glute, tuck your pelvis and lift your chest slowly. Back off if your knee complains."] },
+    { id: "wriststretch", name: "Wrist flexor & extensor stretch", kind: "stretch", regions: ["forearm"], sec: 30, side: true, cue: "Arm straight, pull the fingers back gently for 15 s, then press the back of the hand down for 15 s.",
+      steps: ["Hold one arm straight in front with the palm facing out.", "Gently pull the fingers back with the other hand for 15 s.", "Flip the hand palm-down and press the back of the hand for 15 s."] },
+    { id: "happybaby", name: "Happy baby", kind: "stretch", regions: ["adductor", "lower-back", "gluteal"], sec: 40, cue: "On your back, hold the outside of your feet with the knees wide and pull them toward your armpits. Rock gently.",
+      steps: ["Lie on your back and bring your knees toward your chest.", "Hold the outsides of your feet (or your shins), knees wide, soles toward the ceiling.", "Gently pull the knees down toward your armpits and rock side to side."] },
+    { id: "runner", name: "Runner's stretch", kind: "stretch", lib: "Runners_Stretch", regions: ["hamstring", "calves"], sec: 30, side: true, cue: "Front leg straight, hands to the floor, hips back. Feel it along the back of the front leg." },
+    { id: "chin", name: "Chin-to-chest stretch", kind: "stretch", lib: "Chin_To_Chest_Stretch", regions: ["neck", "trapezius"], sec: 30, cue: "Hands behind your head, let the weight of the arms draw the chin to the chest. No pulling." },
+    { id: "overhead", name: "Overhead reach", kind: "stretch", lib: "Overhead_Stretch", regions: ["abs", "upper-back", "triceps"], sec: 30, cue: "Lace your fingers, palms to the ceiling, reach tall with your shoulders down." },
+    { id: "seatedcalf", name: "Seated calf stretch (towel)", kind: "stretch", lib: "Seated_Calf_Stretch", regions: ["calves", "hamstring"], sec: 30, side: true, equip: "towel", cue: "Leg straight, towel around the ball of the foot, pull the toes toward you." },
+    { id: "sidelat", name: "Side-lying lat stretch", kind: "stretch", lib: "Side-Lying_Floor_Stretch", regions: ["upper-back", "obliques"], sec: 30, side: true, cue: "On your side, reach the top arm long overhead and let your ribs open." },
+    { id: "standquad", name: "Standing quad stretch", kind: "stretch", regions: ["quadriceps"], sec: 30, side: true, cue: "Hold a wall, pull one heel to your glute, knees together and hips pushed slightly forward.",
+      steps: ["Stand tall and hold a wall or chair for balance.", "Bend one knee and hold that foot behind you.", "Keep the knees together, tuck your pelvis slightly and gently pull the heel toward your glute."] },
+    { id: "standhip", name: "Standing hip-flexor stretch", kind: "stretch", lib: "Standing_Hip_Flexors", regions: ["quadriceps"], sec: 30, side: true, cue: "Split stance, back heel up, tuck your pelvis and push the back hip forward. Good at the desk." },
+    { id: "spinal", name: "Seated upper-back stretch", kind: "stretch", lib: "Spinal_Stretch", regions: ["upper-back", "trapezius", "neck"], sec: 30, cue: "In a chair, hands behind your head, gently round forward and look at your belly." },
     { id: "child", name: "Child's pose", kind: "stretch", lib: "Childs_Pose", regions: ["lower-back", "upper-back"], sec: 60, finisher: true, cue: "Sit back on your heels, arms long in front, breathe slowly into your back." },
     { id: "twist", name: "Seated spinal twist", kind: "stretch", lib: "Dancers_Stretch", regions: ["lower-back", "obliques", "gluteal"], sec: 30, side: true, cue: "Cross one leg over, elbow outside the knee, rotate gently and sit tall." },
     { id: "kneeshug", name: "Knees to chest", kind: "stretch", lib: "Hug_Knees_To_Chest", regions: ["lower-back", "gluteal"], sec: 40, cue: "On your back, hug both knees in and let your lower back relax into the floor." },
@@ -58,7 +103,7 @@
     { id: "soleus", name: "Bent-knee soleus stretch", kind: "stretch", lib: "Standing_Soleus_And_Achilles_Stretch", regions: ["calves"], sec: 30, side: true, cue: "Like the calf stretch, but bend the back knee to reach the lower calf and Achilles." },
   ];
   const BY_ID = Object.fromEntries(DRILLS.map(d => [d.id, d]));
-  const HAVE = { gym: ["band", "bar", "towel", "wall", "stick"], db: ["towel", "wall", "stick"], bw: ["towel", "wall"] };
+  const HAVE = { gym: ["band", "bar", "towel", "wall", "stick"], db: ["towel", "wall", "stick"], bw: ["towel", "wall", "stick"] };
   const canDo = (d, equipment) => !d.equip || (HAVE[equipment || "gym"] || HAVE.gym).includes(d.equip);
   const seconds = d => (d.sec ? d.sec : Math.max(25, d.reps * 3)) * (d.side ? 2 : 1) + 10; // +10 s to get set up
 
@@ -101,6 +146,19 @@
     return plan(warm.concat(hold), "rest", "Rest-day mobility");
   }
 
-  const api = { DRILLS, BY_ID, warmup, cooldown, restDay, seconds };
+  /** Ready-made routines for any day. */
+  const ROUTINES = {
+    desk: { icon: "💻", title: "Desk break", note: "Stand up every hour or two. Undoes what sitting tightens: neck, upper back, chest and hips.", items: ["neck", "chin", "upperback", "elbowsback", "standhip", "sidebend", "calf"] },
+    morning: { icon: "🌅", title: "Morning wake-up", note: "Gentle, all over. Great before a workday or a morning session.", items: ["catcow", "wgs", "openbook", "armcircles", "deepsquat", "kneehug", "overhead"] },
+    bedtime: { icon: "🌙", title: "Before bed", note: "Slow holds and long breaths out to wind down after late training.", items: ["child", "kneeshug", "figure4", "happybaby", "twist", "puppy", "cobra"] },
+    lowback: { icon: "🩹", title: "Lower-back relief", note: "For a stiff back after sitting or deadlifts. Stop if anything causes sharp or shooting pain.", items: ["catcow", "pelvictilt", "birddog", "kneeshug", "twist", "figure4", "child"] },
+    hips: { icon: "🦵", title: "Hip opener", note: "Better squat depth and less knee and back strain.", items: ["ninety", "hipcircle", "cossack", "pigeon", "frog", "couch", "butterfly"] },
+    shoulders: { icon: "💪", title: "Shoulder health", note: "Keeps pressing pain-free: opens the front, wakes up the upper back.", items: ["armcircles", "wallslide", "passthrough", "pullapart", "thread", "doorchest", "crossbody"] },
+  };
+  function routine(id, o = {}) {
+    const r = ROUTINES[id], items = r.items.map(x => BY_ID[x]).filter(d => d && canDo(d, o.equipment));
+    return { ...plan(items, "r:" + id, r.title), icon: r.icon, note: r.note };
+  }
+  const api = { DRILLS, BY_ID, ROUTINES, routine, warmup, cooldown, restDay, seconds };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Mobility = api;
 })(typeof window !== "undefined" ? window : globalThis);

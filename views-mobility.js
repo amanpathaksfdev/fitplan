@@ -10,6 +10,7 @@ function drillVisual(d, cls = "") {
 /** Today's routine of a kind: warm (before), post (after) or rest (rest-day mobility). */
 function routineFor(kind, k) {
   const pr = P().profile || {}, o = { equipment: pr.equipment || "gym" }, wo = workoutOn(k);
+  if (kind.startsWith("r:")) return Mobility.routine(kind.slice(2), o);
   if (kind === "rest" || !wo) {
     const rec = muscleRecovery(k), tired = Object.entries(rec).filter(([, r]) => r.pct < 0.8).map(([m]) => m);
     return Mobility.restDay(tired, { ...o, desk: pr.job === "desk" });
@@ -22,6 +23,7 @@ const MOB_META = {
   post: { icon: "🧘", title: "Cool-down stretch", when: "After your last set", note: "Ease into a mild stretch (about 4/10), breathe slowly and don't bounce. Builds flexibility over the weeks." },
   rest: { icon: "🧘", title: "Rest-day mobility", when: "Any time today", note: "Focuses on what's still recovering and what a desk day tightens: hips, upper back and chest." },
 };
+const metaOf = kind => (kind.startsWith("r:") ? (r => ({ icon: r.icon, title: r.title, when: "Any time", note: r.note }))(Mobility.ROUTINES[kind.slice(2)]) : MOB_META[kind]);
 const mobDone = (k, kind) => !!((getLog(k).mobility || {})[kind]);
 function mobilityCard(kind, k) {
   const r = routineFor(kind, k), m = MOB_META[kind], done = mobDone(k, kind);
@@ -46,7 +48,7 @@ let flowTick = null;
 function flowStart(kind) {
   ensureAudio(); requestWake();
   const r = routineFor(kind, UI.viewDate);
-  UI.flow = { kind, k: UI.viewDate, items: r.items, i: 0, left: r.items[0].total - 10, running: true, title: MOB_META[kind].title };
+  UI.flow = { kind, k: UI.viewDate, items: r.items, i: 0, left: r.items[0].total - 10, running: true, title: metaOf(kind).title };
   flowSheet();
   clearInterval(flowTick); flowTick = setInterval(flowStep, 1000);
 }
@@ -112,4 +114,25 @@ function cooldownPrompt() {
     <p class="small mut">${r.items.length} stretches for the muscles you just trained, about ${r.minutes} min.</p>
     <div class="chips" style="justify-content:center;margin-bottom:10px">${r.items.slice(0, 6).map(d => `<span class="chip mp">${esc(d.name)}</span>`).join("")}</div>
     <button class="btn full okb" data-act="flowStart" data-kind="post">${icon("play", 14)} Start the stretch</button><button class="btn full ghost" style="margin-top:6px" data-act="closeSheet">Skip today</button></div>`);
+}
+
+// ---------- Mobility page ----------
+const MOB_GROUPS = [["Neck & traps", ["neck", "trapezius"]], ["Shoulders", ["front-deltoids", "back-deltoids"]], ["Chest", ["chest"]], ["Upper back", ["upper-back"]], ["Lower back", ["lower-back"]],
+  ["Arms", ["biceps", "triceps", "forearm"]], ["Core", ["abs", "obliques"]], ["Hips & glutes", ["gluteal", "abductors", "adductor"]], ["Quads & hip flexors", ["quadriceps"]], ["Hamstrings", ["hamstring"]], ["Calves", ["calves"]]];
+function viewMobility() {
+  const k = UI.viewDate, wo = workoutOn(k), f = UI.mob = UI.mob || { group: "", kind: "" };
+  const todays = wo ? ["warm", "post"] : ["rest"];
+  let h = `<div class="card"><h2>🧘 Today${wo ? ` · ${esc(wo.title)}` : " · rest day"}</h2><div class="mtiles">${todays.map(kind => { const r = routineFor(kind, k), m = MOB_META[kind];
+    return `<button class="mtile ${kind}" data-act="flowStart" data-kind="${kind}"><span>${m.icon}</span><b>${m.title}</b><i>${r.minutes} min · ${r.items.length} moves${mobDone(k, kind) ? " · ✓" : ""}</i></button>`; }).join("")}</div>
+    <div class="tiny mut" style="margin-top:6px">${wo ? "Built from today's muscles: dynamic moves before, static holds after." : "Targets what's still recovering, plus what a desk day tightens."}</div></div>`;
+  h += `<div class="card"><h2>⚡ Quick routines</h2><div class="mtiles">${Object.entries(Mobility.ROUTINES).map(([id, r]) => { const p = routineFor("r:" + id, k);
+    return `<button class="mtile" data-act="flowStart" data-kind="r:${id}"><span>${r.icon}</span><b>${esc(r.title)}</b><i>${p.minutes} min${mobDone(k, "r:" + id) ? " · ✓" : ""}</i></button>`; }).join("")}</div></div>`;
+  const want = f.group ? (MOB_GROUPS.find(g => g[0] === f.group) || [, []])[1] : null;
+  const list = Mobility.DRILLS.filter(d => !d.general && (!f.kind || d.kind === f.kind) && (!want || d.regions.some(r => want.includes(r))));
+  h += `<div class="card"><h2>📚 All moves <span class="badge">${list.length}</span></h2>
+    <div class="chips scroller" style="margin-bottom:6px">${[["", "All"], ["warm", "🔥 Warm-up"], ["stretch", "🧘 Stretch"]].map(([v, n]) => `<button class="chip ${f.kind === v ? "sel" : ""}" data-act="mobFilter" data-f="kind" data-v="${v}">${n}</button>`).join("")}</div>
+    <div class="chips scroller" style="margin-bottom:8px"><button class="chip ${!f.group ? "sel" : ""}" data-act="mobFilter" data-f="group" data-v="">Any muscle</button>${MOB_GROUPS.map(([g]) => `<button class="chip ${f.group === g ? "sel" : ""}" data-act="mobFilter" data-f="group" data-v="${esc(g)}">${esc(g)}</button>`).join("")}</div>
+    ${list.map(d => `<div class="mrow" data-act="drillInfo" data-id="${d.id}">${drillVisual(d, "thumb")}<div class="body"><b>${esc(d.name)}</b><div class="tiny mut">${d.kind === "warm" ? "Warm-up" : "Stretch"} · ${doseText(d)}</div></div>
+      <div class="mreg">${d.regions.slice(0, 2).map(x => `<span class="chip ${d.kind === "warm" ? "ms" : "mp"}">${esc(Body.label(x))}</span>`).join("")}</div></div>`).join("")}</div>`;
+  return h;
 }

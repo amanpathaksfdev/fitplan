@@ -127,7 +127,7 @@ function renderChrome() {
   document.getElementById("who").innerHTML = demoMode
     ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
     : S.active && PLAN[S.active] ? `<button class="on avbtn" data-act="tab" data-v="profile">${avatarHtml(22)} ${esc(S.active)}</button>` : "";
-  const tabs = NAV_TABS.filter(t => t[0] !== "profile");
+  const tabs = NAV_TABS.filter(t => t[0] !== "profile" && t[0] !== "mobility");
   document.getElementById("nav").innerHTML = tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${icon(ic, 22, id === UI.tab ? 2.3 : 1.9)}</span>${lb}</button>`).join("");
   document.body.classList.toggle("bottomnav", S.settings.nav === "bottom");
   const mb = document.querySelector("header .menu"); if (mb) mb.style.visibility = S.active && PLAN[S.active] ? "" : "hidden";
@@ -138,7 +138,7 @@ function render() {
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
   if (UI.tab === "money") UI.tab = "health";
   const main = document.getElementById("main");
-  main.innerHTML = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile }[UI.tab] || viewToday)();
+  main.innerHTML = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility }[UI.tab] || viewToday)();
   if (UI.tab === "profile") loadSnaps();
   decorate(main);
   if (UI.lastTab !== UI.tab) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; }
@@ -363,6 +363,7 @@ const actions = {
   flowNav: el => flowGo(Number(el.dataset.d)),
   flowClose: () => { UI.flow = null; clearInterval(flowTick); flowTick = null; releaseWake(); closeSheet(); render(); },
   drillInfo: el => drillSheet(el.dataset.id),
+  mobFilter: el => { UI.mob = UI.mob || {}; UI.mob[el.dataset.f] = el.dataset.v; render(); },
   recSet: el => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { [el.dataset.f]: Number(el.dataset.v) }); save(); recRefresh(); },
   recPain: () => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { pain: !(l.recovery || {}).pain }); save(); recRefresh(); },
   recApply: el => { const l = mutLog(UI.viewDate); l.recovery.applied = el.dataset.v; save(); render(); toast(el.dataset.v === "light" ? "Lighter session set. Check the Train tab" : "Recovery session set"); },
