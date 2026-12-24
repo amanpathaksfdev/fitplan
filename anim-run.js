@@ -7,7 +7,7 @@ const Fig = (() => {
   let last = 0;
   function tick(now) {
     requestAnimationFrame(tick);
-    if (now - last < 33 || document.hidden) return;
+    if (now - last < 33 || document.hidden || window.__figPause) return;
     last = now;
     live.forEach(el => {
       if (!el.isConnected) { live.delete(el); return; }

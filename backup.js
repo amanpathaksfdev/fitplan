@@ -10,7 +10,7 @@ const BDB = {
 const Backup = {
   /** Saves today's snapshot of all data (not photos) and keeps the newest 8. */
   snapshot(reason) {
-    return BDB.run("readwrite", st => st.put({ date: TODAY, at: new Date().toISOString(), reason: reason || "weekly", data: JSON.stringify(S) }))
+    return BDB.run("readwrite", st => st.put({ date: TODAY, at: new Date().toISOString(), reason: reason || "weekly", data: JSON.stringify(scrubbed()) }))
       .then(() => BDB.run("readonly", st => st.getAllKeys()))
       .then(keys => Promise.all(keys.sort().reverse().slice(SNAP_KEEP).map(k => BDB.run("readwrite", st => st.delete(k)))))
       .then(() => { S.settings.lastSnap = TODAY; save(); });
@@ -19,7 +19,8 @@ const Backup = {
   restore(date) {
     return BDB.run("readonly", st => st.get(date)).then(snap => {
       if (!snap) throw new Error("Snapshot not found");
-      return Backup.snapshot("before restore").then(() => { S = normalize(JSON.parse(snap.data)); save(); });
+      const tok = syncCfg().token; // keep this phone's sharing token: snapshots never contain it
+      return Backup.snapshot("before restore").then(() => { S = normalize(JSON.parse(snap.data)); if (S.settings.sync) S.settings.sync.token = tok; save(); });
     });
   },
   /** Once a week (and before risky changes): automatic, no tap needed. */
@@ -33,7 +34,7 @@ const Backup = {
   build(withPhotos) {
     const toUrl = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
     const photos = withPhotos ? PDB.all().then(all => Promise.all(all.map(p => toUrl(p.blob).then(url => ({ ...p, blob: undefined, dataUrl: url }))))).catch(() => []) : Promise.resolve([]);
-    return photos.then(ph => JSON.stringify({ ...S, photos: ph }));
+    return photos.then(ph => JSON.stringify({ ...scrubbed(), photos: ph }));
   },
   /** One tap: share sheet on phones (Save to Files / Google Drive / WhatsApp to yourself), download elsewhere. */
   saveToPhone(withPhotos = true) {

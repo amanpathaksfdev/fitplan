@@ -26,7 +26,7 @@ function settingsSheet() {
     <button class="btn sec" data-act="stepHelp">👟 How to sync steps</button>
     <h3>Backups & moving to a new phone</h3><p class="small mut">Weekly backups, restore and automatic snapshots are on your Profile page.</p>
     <button class="btn sec" data-act="tab" data-v="profile">💾 Open Data & backups</button>
-    <h3>Navigation</h3><label class="small"><input type="checkbox" data-setting="bottomNav" ${S.settings.nav === "bottom" ? "checked" : ""}> Also show the bottom tab bar (the side menu ☰ is always there)</label>
+    <h3>Navigation</h3><label class="small"><input type="checkbox" data-setting="bottomNav" ${S.settings.nav === "bottom" ? "checked" : ""}> Show the bottom tab bar (on by default; the side menu ☰ is always there)</label>
     <h3>Try it out</h3><div class="row wrap"><button class="btn ghost" data-act="demoLoad">Load demo data</button><button class="btn danger" data-act="reset">Reset ${esc(S.active)}'s data</button></div>
     <h3>Install on your phone</h3><p class="small mut"><b>Android (Chrome):</b> ⋮ → <i>Install app</i>. <b>iPhone (Safari):</b> Share → <i>Add to Home Screen</i>.</p>
     <button class="btn full" style="margin-top:8px" data-act="closeSheet">Done</button>
@@ -419,7 +419,9 @@ const actions = {
   shareReport: () => navigator.share({ text: UI.report }).catch(() => {}),
   copyReport: () => (navigator.clipboard ? navigator.clipboard.writeText(UI.report).then(() => toast("Copied: paste it in WhatsApp")) : toast("Copy not supported here")),
   ics: () => { download(`FitPlan-${S.active}-reminders.ics`, L.buildICS(S.active, reminderEvents()), "text/calendar"); toast("Calendar file downloaded: open it to add the reminders"); },
-  export: () => download(`fitplan-backup-${TODAY}.json`, JSON.stringify(S, null, 1), "application/json"),
+  export: () => download(`fitplan-backup-${TODAY}.json`, JSON.stringify(scrubbed(), null, 1), "application/json"),
+  syncTest: () => { const c = syncCfg(); if (!c.token) return toast("Paste the token first"); toast("Checking…"); Sync.test().then(n => { c.error = ""; save(); toast(`✅ Connected to ${n}`); render(); }).catch(e => { c.error = e.message; save(); render(); toast(e.message); }); },
+  syncNow: el => { el.disabled = true; el.textContent = "Uploading…"; Sync.upload("manual").then(r => { toast(`☁️ Shared${r.photos ? ` + ${r.photos} photos` : ""}`); render(); }).catch(e => { syncCfg().error = e.message; save(); render(); toast(e.message); }); },
   demoLoad: () => { if (confirm("Replace ALL data on this device with demo data? Export a backup first if you have real data.")) { S = makeDemo(); save(); closeSheet(); render(); toast("Demo data loaded"); } },
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
 };
@@ -503,7 +505,8 @@ document.addEventListener("change", e => {
     el.files[0].text().then(txt => {
       const d = JSON.parse(txt); if (!d || d.version !== 1 || !d.profiles) throw new Error("Not a FitPlan backup");
       const photos = d.photos; delete d.photos;
-      return (S.active ? Backup.snapshot("before import").catch(() => {}) : Promise.resolve()).then(() => { S = normalize(d); save(); return Backup.importPhotos(photos); })
+      const tok = S.settings && S.settings.sync ? S.settings.sync.token : "";
+      return (S.active ? Backup.snapshot("before import").catch(() => {}) : Promise.resolve()).then(() => { S = normalize(d); if (S.settings.sync) S.settings.sync.token = tok; save(); return Backup.importPhotos(photos); })
         .then(n => { Object.keys(S.profiles).forEach(p => { if (S.profiles[p].profile) PLAN[p] = buildPlan(S.profiles[p].profile); }); closeSheet(); render(); toast(`Backup restored${n ? ` with ${n} photos` : ""}`); });
     }).catch(err => toast("Import failed: " + err.message));
     el.value = "";
@@ -513,6 +516,7 @@ document.addEventListener("change", e => {
       .then(url => { D().avatar = url; save(); render(); toast("Profile photo updated"); }).catch(err => toast("Couldn't use that photo: " + err.message));
     el.value = "";
   }
+  if (el.dataset.sync) { const c = syncCfg(), f = el.dataset.sync; c[f] = el.type === "checkbox" ? el.checked : el.value.trim(); if (f === "on" && el.checked && !c.name) c.name = S.active; c.error = ""; save(); if (el.type === "checkbox") render(); else toast("Saved"); return; }
   if (el.dataset.personal) { const p = D().personal = D().personal || {}; p[el.dataset.personal] = el.value.trim(); save(); toast("Saved"); }
 });
 

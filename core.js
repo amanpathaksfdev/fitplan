@@ -23,7 +23,7 @@ function blankProfile() {
 function fresh() { return { version: 1, active: null, start: nextMonday(TODAY), settings: {}, profiles: {} }; }
 /** Fills in fields added in later versions so old backups keep working. */
 function normalize(s) {
-  s.settings = Object.assign({ theme: "auto", sound: true, bar: 20, ezBar: 10 }, s.settings || {});
+  s.settings = Object.assign({ theme: "auto", sound: true, bar: 20, ezBar: 10, nav: "bottom" }, s.settings || {});
   s.profiles = s.profiles || {};
   Object.keys(s.profiles).forEach(n => {
     const p = s.profiles[n] = Object.assign(blankProfile(), s.profiles[n] || {});
@@ -222,13 +222,13 @@ const PDB = {
   all() { return this.run("readonly", st => st.getAll()); },
   del(id) { return this.run("readwrite", st => st.delete(id)); },
 };
-function resizeImage(file, max = 1000) {
+function resizeImage(file, max = 1000, quality = 0.82) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
       const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
       c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); c.toBlob(b => (b ? res(b) : rej(new Error("Could not read image"))), "image/jpeg", 0.82);
+      URL.revokeObjectURL(url); c.toBlob(b => (b ? res(b) : rej(new Error("Could not read image"))), "image/jpeg", quality);
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Could not read image")); };
     img.src = url;
