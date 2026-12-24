@@ -299,3 +299,15 @@ body.draweropen #drawer { transform: none; } body.draweropen #scrim { opacity: 1
 .mtile { border: 0; border-radius: 18px; padding: 12px; text-align: left; background: var(--kpi); color: var(--ink); display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }
 .mtile span { font-size: 24px; } .mtile b { font-size: 14px; } .mtile i { font-style: normal; font-size: 11.5px; color: var(--mut); }
 .mtile.warm { background: var(--grad-cta); color: #fff; } .mtile.post, .mtile.rest { background: var(--grad-ok); color: #fff; } .mtile.warm i, .mtile.post i, .mtile.rest i { color: rgba(255, 255, 255, .85); }
+
+/* ===================== Animated figures ===================== */
+:root { --rigN: #c3c8de; --rigF: #a2a8c6; --rigT: #b5bbd5; --rigH: #aeb4cf; --rigEq: #4a4f6e; --rigBench: #8d92b3; --rigLine: #ffffff; }
+[data-theme="dark"] { --rigN: #5b6190; --rigF: #454a73; --rigT: #525884; --rigH: #4e5480; --rigEq: #c9cde6; --rigBench: #3a3e60; --rigLine: #16182c; }
+.fig { width: 100%; height: 100%; display: grid; place-items: center; } .fig .rig { width: 100%; height: 100%; display: block; }
+.rig polygon { stroke: var(--rigLine); stroke-width: .6; stroke-linejoin: round; } .rig .ln { fill: var(--rigN); } .rig .lf { fill: var(--rigF); } .rig .tr { fill: var(--rigT); } .rig .hdx { fill: var(--rigH); }
+.rig .p { fill: #ff3b5c; stroke: none; } .rig .s { fill: #ffa8a8; stroke: none; } .rig .fr { opacity: .72; }
+.rig .eq { fill: var(--rigEq); stroke: none; } .rig .pl { opacity: .82; } .rig .eqh { fill: var(--card); } .rig .eqb { stroke: var(--rigEq); stroke-width: 3; stroke-linecap: round; }
+.rig .cb { stroke: var(--mut); stroke-width: 1; } .rig .tw { stroke-dasharray: 2 2; } .rig .bn { fill: var(--rigBench); stroke: none; } .rig .fl { stroke: var(--line); stroke-width: 2; } .rig .wl { stroke: var(--line); stroke-width: 3; }
+.demo.figdemo { background: linear-gradient(160deg, var(--kpi), var(--sug)); aspect-ratio: 1 / 1; } .demo.figdemo.thumb { aspect-ratio: 1 / 1; } .demo.big.figdemo { aspect-ratio: 4 / 3; }
+.thumbs .demo.figdemo { flex: 0 0 64px; background: rgba(255, 255, 255, .9); }
+.exhead .demo.figdemo { width: 96px; height: 96px; }

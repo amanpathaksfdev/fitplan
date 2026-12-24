@@ -1,0 +1,101 @@
+/* Warm-up drills and stretches (keyed by the mobility drill id). Stretches ease in, then hold. © 2026 Aman Pathak. All rights reserved. */
+(function (root) {
+  const X = root.Anims || require("./anims.js"), { A, FL, line, stand, fstand } = X;
+  const M = X.MOB = {};
+  const knee = { to: [57, 184], toe: 268 }; // kneeling leg: knee on the floor, shin flat behind
+  const ALLF = { hip: [96, 145], trunk: 72, legN: knee, armN: { to: [142, 186], bend: 1 } };
+  const allf = (o = {}) => ({ ...ALLF, ...o });
+  const BACK = { hip: [104, 180], trunk: -90 }; // lying on the back, head left
+  const PRONE = { hip: [92, 180], trunk: 90 };
+  const SEAT = { hip: [78, 177], trunk: 0, legN: { to: [156, 184], toe: 70 } };
+  const hold = (a, b, d = [2, 3.5], h = [0.4, 2.2], eq) => ({ dur: d, hold: h, keys: [a, b], ...(eq ? { eq } : {}) });
+  const rep = (a, b, d = [0.9, 0.9], eq, view) => ({ dur: d, hold: [0.1, 0.1], keys: [a, b], ...(eq ? { eq } : {}), ...(view ? { view } : {}) });
+  Object.assign(M, {
+    // ---------- warm-up ----------
+    cardio: rep(stand({ legN: { to: [104, FL], flat: true }, legF: { to: [112, 158] }, armN: { sh: -35, el: 85 }, armF: { sh: 45, el: 85 } }),
+      stand({ legN: { to: [114, 158] }, legF: { to: [100, FL], flat: true }, armN: { sh: 45, el: 85 }, armF: { sh: -35, el: 85 } }), [0.35, 0.35]),
+    armcircles: { view: "front", dur: [0.9, 0.9], keys: [fstand({ armR: { sh: 25, el: 0 } }), fstand({ armR: { sh: 165, el: 0 } })] },
+    chestopen: rep(stand({ armN: { sh: 88, el: 0 } }), stand({ armN: { sh: -35, el: 0 } }), [0.7, 0.7]),
+    pullapart: A.pullapart,
+    scappush: rep({ ...line([20, 184], [142, 131]), legN: { to: [20, 184], toe: 150 }, armN: { to: [142, 186], bend: 1 } }, { ...line([20, 184], [142, 137]), legN: { to: [20, 184], toe: 150 }, armN: { to: [142, 186], bend: 1 } }, [0.8, 0.8]),
+    catcow: rep(allf({ trunk: 66, head: -35 }), allf({ trunk: 78, head: 30 }), [1.6, 1.6]),
+    backswing: rep(stand({ armN: { sh: 0, el: 0 } }), stand({ armN: { sh: 175, el: 0 } }), [0.8, 0.8]),
+    scappull: { eq: { pull: [104, 40] }, dur: [0.8, 0.8], hold: [0.1, 0.3], keys: [[100, 97], [100, 90]].map(s => ({ hip: [s[0] - 4.8, s[1] + 45.7], trunk: 6, legN: { hip: 10, knee: 30, ankle: 20 }, armN: { to: [104, 42] } })) },
+    wrist: rep(stand({ armN: { sh: 88, el: 0, wrist: -45 } }), stand({ armN: { sh: 88, el: 0, wrist: 45 } }), [0.4, 0.4]),
+    legswing: { eq: { wall: 66 }, dur: [0.6, 0.6], keys: [stand({ legN: { hip: -30, knee: 4 }, legF: { to: [98, FL], flat: true }, armN: { to: [68, 96] } }), stand({ legN: { hip: 72, knee: 4 }, legF: { to: [98, FL], flat: true }, armN: { to: [68, 96] } })] },
+    sideswing: { view: "front", dur: [0.6, 0.6], keys: [fstand({ legR: { hip: -22, knee: 2 }, legL: { to: [92, FL] } }), fstand({ legR: { hip: 42, knee: 2 }, legL: { to: [92, FL] } })] },
+    hipcircle: { view: "front", dur: [0.9, 0.9], keys: [fstand({ legR: { hip: 8, knee: 95 }, legL: { to: [92, FL] } }), fstand({ legR: { hip: 70, knee: 95 }, legL: { to: [92, FL] } })] },
+    wgs: hold({ hip: [96, 150], trunk: 52, legN: { to: [140, FL], flat: true }, legF: { to: [50, 180], toe: 120 }, armN: { to: [132, 186] }, armF: { to: [136, 186] } },
+      { hip: [96, 150], trunk: 52, legN: { to: [140, FL], flat: true }, legF: { to: [50, 180], toe: 120 }, armN: { to: [116, 64] }, armF: { to: [136, 186] } }, [1.2, 1.4], [0.3, 0.8]),
+    inchworm: hold({ hip: [68, 108], trunk: 148, legN: { to: [72, 184], toe: 90 }, armN: { to: [96, 186] } }, { ...line([70, 184], [190, 131]), legN: { to: [70, 184], toe: 150 }, armN: { to: [190, 186], bend: 1 } }, [2, 2], [0.4, 0.6]),
+    bwsquat: A.bwsquat,
+    bridge: A.bridge,
+    pelvictilt: A.bridge,
+    lungetwist: { eq: {}, dur: [1.4, 1.4], hold: [0.4, 0.6], keys: [stand({ legF: { to: [98, FL], flat: true }, armN: { sh: 88, el: 0 }, armF: { sh: 88, el: 0 } }),
+      { hip: [98, 142], trunk: 6, legN: { to: [135, FL], flat: true }, legF: { to: [64, 178], toe: 128 }, armN: { sh: 88, el: 70 }, armF: { sh: 70, el: 0 } }] },
+    ankle: rep(stand({ legF: { to: [116, 172], toe: 60 }, armN: { sh: 4, el: 6 } }), stand({ legF: { to: [116, 172], toe: 150 }, armN: { sh: 4, el: 6 } }), [0.5, 0.5]),
+    jacks: { view: "front", dur: [0.35, 0.35], keys: [fstand({ armR: { sh: 12, el: 4 }, legR: { to: [106, FL] } }), fstand({ hip: [100, 104], armR: { sh: 168, el: 4 }, legR: { to: [128, FL] } })] },
+    climbers: rep({ ...line([30, 184], [142, 131]), legN: { to: [118, 168] }, legF: { to: [30, 184], toe: 150 }, armN: { to: [142, 186], bend: 1 } },
+      { ...line([30, 184], [142, 131]), legN: { to: [30, 184], toe: 150 }, legF: { to: [118, 168] }, armN: { to: [142, 186], bend: 1 } }, [0.35, 0.35]),
+    elbowcircles: { view: "front", dur: [0.8, 0.8], keys: [fstand({ armR: { sh: 95, el: 150 } }), fstand({ armR: { sh: 55, el: 150 } })] },
+    openbook: hold(allf(), allf({ armN: { to: [150, 92] }, head: 20 }), [1.4, 1.4], [0.2, 0.8]),
+    wallslide: { view: "front", dur: [1.2, 1.2], hold: [0.2, 0.3], keys: [fstand({ armR: { sh: 92, el: 92 } }), fstand({ armR: { sh: 158, el: 14 } })] },
+    passthrough: { eq: { stick: true }, dur: [1.3, 1.3], hold: [0.2, 0.2], keys: [stand({ armN: { sh: 10, el: 0 } }), stand({ armN: { sh: 215, el: 0 } })] },
+    ninety: { view: "front", dur: [1.4, 1.4], hold: [0.3, 0.3], keys: [
+      { hip: [100, 176], legR: { to: [142, 182], bend: -1 }, legL: { to: [120, 182], bend: 1 }, armR: { sh: 20, el: 10 } },
+      { hip: [100, 176], legR: { to: [80, 182], bend: -1 }, legL: { to: [58, 182], bend: 1 }, armR: { sh: 20, el: 10 } }] },
+    cossack: { view: "front", dur: [1.5, 1.5], hold: [0.4, 0.4], keys: [
+      { hip: [80, 150], legR: { to: [152, FL] }, legL: { to: [76, FL] }, armR: { sh: 70, el: 30 } },
+      { hip: [120, 150], legR: { to: [124, FL] }, legL: { to: [48, FL] }, armR: { sh: 70, el: 30 } }] },
+    deepsquat: rep({ hip: [84, 160], trunk: 30, legN: { to: [104, FL], flat: true }, armN: { to: [120, 146] } }, { hip: [88, 160], trunk: 24, legN: { to: [104, FL], flat: true }, armN: { to: [122, 148] } }, [1.6, 1.6]),
+    kneehug: hold(stand({ legN: { to: [100, FL], toe: 90 }, legF: { to: [96, FL], toe: 90 }, armN: { to: [104, 160] } }),
+      stand({ hip: [96, 102], legN: { to: [118, 128], toe: 90 }, legF: { to: [96, 180], toe: 125 }, armN: { to: [124, 116] } }), [1, 1], [0.2, 0.6]),
+    birddog: hold(allf({ legF: knee, armF: { to: [138, 186], bend: 1 } }), allf({ legF: { to: [10, 140], toe: 200 }, armN: { to: [196, 128] }, armF: { to: [138, 186], bend: 1 } }), [1.4, 1.4], [0.2, 0.9]),
+    kneecircles: rep(stand({ hip: [92, 116], trunk: 10, legN: { to: [100, FL], flat: true } }), stand({ hip: [100, 116], trunk: 10, legN: { to: [100, FL], flat: true } }), [0.8, 0.8]),
+    // ---------- stretches ----------
+    doorchest: hold(stand({ hip: [96, 107], legN: { to: [118, FL], flat: true }, legF: { to: [86, FL], flat: true }, armN: { to: [70, 64], bend: -1 } }),
+      stand({ hip: [106, 109], trunk: 6, legN: { to: [118, FL], flat: true }, legF: { to: [86, FL], flat: true }, armN: { to: [70, 64], bend: -1 } }), undefined, undefined, { wall: 66 }),
+    elbowsback: hold(stand({ armN: { tl: [0.28, -14], bend: 1 } }), stand({ trunk: -6, armN: { tl: [0.28, -18], bend: 1 } })),
+    stickshoulder: hold(stand({ armN: { sh: -20, el: 0 } }), stand({ trunk: 14, armN: { sh: -62, el: 0 } }), undefined, undefined, { stick: true }),
+    crossbody: { view: "front", dur: [2, 3.5], hold: [0.4, 2.2], keys: [fstand({ armR: { to: [114, 150] }, armL: { to: [86, 150] } }), fstand({ armR: { to: [74, 70], bend: 1 }, armL: { to: [100, 76], bend: -1 } })] },
+    tricep: { view: "front", dur: [2, 3.5], hold: [0.4, 2.2], keys: [fstand({ armR: { sh: 8, el: 4 }, armL: { sh: 8, el: 4 } }), fstand({ armR: { sh: 172, el: 150 }, armL: { sh: 150, el: 120 } })] },
+    bicep: hold(stand({ armN: { sh: -20, el: 0 } }), stand({ trunk: 10, armN: { sh: -62, el: 0 } })),
+    forearm: hold(allf(), allf({ hip: [86, 152], trunk: 60 })),
+    lat: hold(stand({ hip: [96, 107], trunk: 20, armN: { to: [150, 66] } }), stand({ hip: [80, 114], trunk: 58, armN: { to: [150, 66] } }), undefined, undefined, { wall: 152 }),
+    upperback: hold(stand({ armN: { sh: 85, el: 0 } }), stand({ trunk: 14, head: -30, armN: { sh: 95, el: 0 } })),
+    neck: { view: "front", dur: [2, 3.5], hold: [0.4, 2.2], keys: [fstand({ head: 0, armL: { to: [80, 150] } }), fstand({ head: 26, armL: { to: [86, 34], bend: -1 } })] },
+    child: hold({ hip: [100, 146], trunk: 0, legN: knee, armN: { to: [102, 154] } }, { hip: [64, 170], trunk: 98, head: -6, legN: knee, armN: { to: [172, 186] } }, [2.5, 3.5], [0.3, 2]),
+    twist: hold({ ...SEAT, legF: { to: [116, 184], toe: 90 }, armN: { to: [96, 150] } }, { ...SEAT, trunk: -8, head: 14, legF: { to: [116, 184], toe: 90 }, armN: { to: [120, 158] } }),
+    kneeshug: hold({ ...BACK, legN: { hip: 100, knee: 100 }, armN: { sh: 0, el: 0 } }, { ...BACK, legN: { hip: 150, knee: 130 }, armN: { sh: 70, el: 60 } }),
+    cobra: hold({ ...PRONE, legN: { hip: 0, knee: 0 }, armN: { to: [124, 186], bend: 1 } }, { ...PRONE, trunk: 58, legN: { hip: -30, knee: 0 }, armN: { to: [124, 186], bend: 1 } }),
+    sidebend: { view: "front", dur: [2, 3.5], hold: [0.4, 2.2], keys: [fstand({ armR: { sh: 170, el: 0 } }), fstand({ trunk: -18, armR: { sh: 178, el: 10 } })] },
+    hipflexor: hold({ hip: [96, 146], trunk: 0, legN: { to: [128, FL], flat: true }, legF: knee, armN: { tl: [0.12, 10] } }, { hip: [104, 150], trunk: -4, legN: { to: [128, FL], flat: true }, legF: knee, armN: { tl: [0.12, 10] } }),
+    quad: hold({ ...PRONE, hip: [92, 178], legN: { hip: 0, knee: 20 }, armN: { sh: -30, el: 10 } }, { ...PRONE, hip: [92, 178], legN: { hip: 0, knee: 150 }, armN: { sh: -60, el: 10 } }),
+    hamstring: hold({ ...SEAT, armN: { to: [118, 150] } }, { ...SEAT, trunk: 58, armN: { to: [150, 174] } }),
+    hamstrap: hold({ ...BACK, legN: { hip: 55, knee: 0 }, legF: { hip: 0, knee: 0 }, armN: { sh: 60, el: 10 } }, { ...BACK, legN: { hip: 88, knee: 0 }, legF: { hip: 0, knee: 0 }, armN: { sh: 78, el: 30 } }, undefined, undefined, { towel: true }),
+    figure4: hold({ ...BACK, legN: { hip: 70, knee: 100 }, legF: { hip: 55, knee: 120 }, armN: { sh: 60, el: 40 } }, { ...BACK, legN: { hip: 110, knee: 100 }, legF: { hip: 90, knee: 120 }, armN: { sh: 90, el: 60 } }),
+    kneeacross: hold({ ...BACK, legN: { hip: 90, knee: 90 }, armN: { sh: 90, el: 0 } }, { ...BACK, legN: { hip: 60, knee: 100 }, armN: { sh: 90, el: 0 } }),
+    butterfly: { view: "front", dur: [2, 3.5], hold: [0.4, 2.2], keys: [{ hip: [100, 174], legR: { hip: 45, knee: 140 }, armR: { to: [104, 176] } }, { hip: [100, 174], legR: { hip: 78, knee: 150 }, armR: { to: [108, 178] } }] },
+    groin: { view: "front", dur: [2, 3.5], hold: [0.4, 2.2], keys: [fstand({ legR: { hip: 10, knee: 0 }, legL: { to: [92, FL] } }), fstand({ legR: { hip: 50, knee: 0 }, legL: { to: [92, FL] } })] },
+    itband: hold({ ...BACK, legN: { hip: 50, knee: 0 }, armN: { sh: 50, el: 20 } }, { ...BACK, legN: { hip: 80, knee: 0 }, armN: { sh: 70, el: 20 } }, undefined, undefined, { towel: true }),
+    calf: hold(stand({ hip: [96, 110], trunk: 12, legN: { to: [118, FL], flat: true }, legF: { to: [64, FL], flat: true }, armN: { to: [148, 82] } }),
+      stand({ hip: [104, 114], trunk: 24, legN: { to: [118, FL], flat: true }, legF: { to: [64, FL], flat: true }, armN: { to: [148, 82] } }), undefined, undefined, { wall: 150 }),
+    soleus: hold(stand({ hip: [96, 116], trunk: 12, legN: { to: [118, FL], flat: true }, legF: { to: [70, FL], flat: true }, armN: { to: [148, 86] } }),
+      stand({ hip: [98, 126], trunk: 16, legN: { to: [118, FL], flat: true }, legF: { to: [70, FL], flat: true }, armN: { to: [148, 90] } }), undefined, undefined, { wall: 150 }),
+    pigeon: hold({ hip: [90, 168], trunk: 0, legN: { to: [118, 184], toe: 90 }, legF: { to: [16, 184], toe: 268 }, armN: { to: [116, 186] } }, { hip: [90, 172], trunk: 70, legN: { to: [118, 184], toe: 90 }, legF: { to: [16, 184], toe: 268 }, armN: { to: [170, 186] } }),
+    frog: hold(allf(), allf({ hip: [84, 156], trunk: 80, armN: { to: [146, 186], bend: 1 } })),
+    thread: hold(allf(), allf({ trunk: 84, head: -15, armN: { to: [104, 182], bend: 1 } })),
+    puppy: hold(allf(), allf({ trunk: 104, armN: { to: [182, 186], bend: 1 } })),
+    couch: hold({ hip: [92, 160], trunk: 4, legN: { to: [130, FL], flat: true }, legF: { to: [58, 147], toe: 0 }, armN: { tl: [0.1, 10] } }, { hip: [96, 158], trunk: -4, legN: { to: [130, FL], flat: true }, legF: { to: [58, 147], toe: 0 }, armN: { tl: [0.1, 10] } }, undefined, undefined, { wall: 54 }),
+    wriststretch: hold(stand({ armN: { sh: 88, el: 0, wrist: 0 } }), stand({ armN: { sh: 88, el: 0, wrist: -60 } })),
+    happybaby: rep({ ...BACK, legN: { hip: 125, knee: 90 }, armN: { sh: 110, el: 20 } }, { ...BACK, legN: { hip: 135, knee: 95 }, armN: { sh: 118, el: 20 } }, [1.6, 1.6]),
+    runner: hold({ hip: [94, 150], trunk: 30, legN: { to: [136, FL], toe: 60 }, legF: knee, armN: { to: [122, 186] } }, { hip: [86, 158], trunk: 62, legN: { to: [136, FL], toe: 60 }, legF: knee, armN: { to: [128, 186] } }),
+    chin: hold(stand({ head: 0, armN: { tl: [1.18, -8], bend: -1 } }), stand({ head: -42, armN: { tl: [1.12, -4], bend: -1 } })),
+    overhead: hold(stand({ armN: { sh: 160, el: 10 } }), stand({ hip: [96, 104], trunk: -4, armN: { sh: 178, el: 0 } })),
+    seatedcalf: hold({ ...SEAT, legN: { to: [156, 184], toe: 70 }, armN: { to: [130, 160] } }, { ...SEAT, trunk: 20, legN: { to: [156, 184], toe: 40 }, armN: { to: [132, 160] } }, undefined, undefined, { towel: true }),
+    sidelat: { view: "front", dur: [2, 3.5], hold: [0.4, 2.2], keys: [fstand({ armR: { sh: 175, el: 0 }, armL: { sh: 175, el: 0 } }), fstand({ trunk: -22, armR: { sh: 180, el: 0 }, armL: { sh: 175, el: 10 } })] },
+    standquad: hold(stand({ legN: { to: [100, FL], flat: true }, legF: { to: [96, FL], flat: true }, armN: { to: [102, 160] } }), stand({ legN: { to: [86, 120], toe: 0 }, legF: { to: [96, FL], flat: true }, armN: { to: [86, 118] } }), undefined, undefined, { wall: 150 }),
+    standhip: hold(stand({ hip: [96, 112], legN: { to: [122, FL], flat: true }, legF: { to: [70, 180], toe: 120 }, armN: { sh: 170, el: 0 } }), stand({ hip: [104, 118], trunk: -6, legN: { to: [122, FL], flat: true }, legF: { to: [70, 180], toe: 120 }, armN: { sh: 178, el: 0 } })),
+    spinal: hold({ hip: [84, 145], trunk: 0, head: 0, legN: { to: [124, FL], flat: true }, armN: { tl: [1.18, -8], bend: -1 } }, { hip: [84, 145], trunk: 26, head: -30, legN: { to: [124, FL], flat: true }, armN: { tl: [1.12, -4], bend: -1 } }, undefined, undefined, { box: [[58, 150], [106, 150], [106, 190], [58, 190]] }),
+  });
+})(typeof window !== "undefined" ? window : globalThis);

@@ -1,7 +1,7 @@
 /* Sheets, demo data, rendering and event handling. */
 function recRefresh() { const b = document.getElementById("recbox"); if (b) { b.innerHTML = recoveryCard(UI.viewDate); decorate(b); } else render(); }
 function tickRow(el, on) { el.classList.toggle("done", !!on); el.querySelector(".box").textContent = on ? "✅" : "⬜"; }
-function openSheet(html) { const el = document.getElementById("sheet"); el.innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; decorate(el); }
+function openSheet(html) { const el = document.getElementById("sheet"); el.innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; decorate(el); Fig.mount(el); }
 function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
 
 function settingsSheet() {
@@ -140,7 +140,7 @@ function render() {
   const main = document.getElementById("main");
   main.innerHTML = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility }[UI.tab] || viewToday)();
   if (UI.tab === "profile") loadSnaps();
-  decorate(main);
+  decorate(main); Fig.mount(main);
   if (UI.lastTab !== UI.tab) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; }
   if (UI.tab === "body") loadPhotos();
   checkBadges();

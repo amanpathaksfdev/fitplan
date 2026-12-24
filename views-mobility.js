@@ -2,6 +2,7 @@
 const drillFrames = d => (d.lib ? [0, 1].map(i => `anim/mob-${d.id}-${i}.jpg`) : []);
 const doseText = d => (d.general ? "2–3 min, easy pace" : `${d.sec ? `${d.sec} s hold` : `${d.reps} reps`}${d.side ? " each side" : ""}`);
 function drillVisual(d, cls = "") {
+  if (Fig.has("mob", d.id)) return `<div class="demo figdemo ${cls}">${Fig.html("mob", d.id, { primary: d.regions.slice(0, 2), secondary: d.regions.slice(2) })}</div>`;
   const f = drillFrames(d);
   if (f.length) return `<div class="demo ${cls}">${f.map((src, i) => `<img src="${src}" loading="lazy" alt="${esc(d.name)}" class="f${i}">`).join("")}</div>`;
   return `<div class="demo ${cls} mapdemo">${Body.svg({ primary: d.regions.slice(0, 2), secondary: d.regions.slice(2), views: "auto" })}</div>`;
