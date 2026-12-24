@@ -49,22 +49,38 @@ const Sync = {
     if (!c.on || !c.token) throw new Error("Turn on sharing and add a token first");
     const who = safeName(c.name || S.active), base = `snapshots/${who}`;
     await GH.put(`${base}/${TODAY}/data.json`, b64utf8(JSON.stringify(scrubbed(), null, 1)), `${who}: ${reason} snapshot ${TODAY}`);
-    let sent = 0;
-    if (c.photos) {
-      const all = await PDB.all().catch(() => []), done = new Set(c.sent || []);
-      for (const p of all.filter(x => !done.has(x.id))) {
-        if (!p.blob) continue; // full stored quality (up to 1600 px, JPEG 88%)
-        await GH.put(`${base}/photos/${safeName(p.id)}-${p.date}-${safeName(p.pose)}.jpg`, await blobB64(p.blob), `${who}: photo ${p.date} ${p.pose}`);
-        c.sent = (c.sent || []).concat(p.id); sent++; save();
-      }
-    }
+    const sent = await Sync.pushPhotos();
     c.last = TODAY; c.error = ""; save();
     return { photos: sent };
+  },
+  /** Uploads every photo not sent yet (one at a time, never twice at once). Returns how many went up. */
+  pushPhotos() {
+    if (Sync._busy) return Sync._busy;
+    const c = syncCfg();
+    if (demoMode || !c.on || !c.token || c.photos === false) return Promise.resolve(0);
+    const who = safeName(c.name || S.active);
+    Sync._busy = (async () => {
+      let sent = 0;
+      const all = await PDB.all().catch(() => []), done = new Set(c.sent || []);
+      for (const p of all.filter(x => !done.has(x.id) && x.blob)) { // full stored quality (up to 1600 px, JPEG 88%)
+        await GH.put(`snapshots/${who}/photos/${safeName(p.id)}-${p.date}-${safeName(p.pose)}.jpg`, await blobB64(p.blob), `${who}: photo ${p.date} ${p.pose}`);
+        c.sent = (c.sent || []).concat(p.id); sent++; save();
+      }
+      return sent;
+    })().finally(() => { Sync._busy = null; });
+    return Sync._busy;
+  },
+  /** Right after a photo is saved: send it now; if that fails it stays queued for the next try. */
+  photoSaved() {
+    const c = syncCfg();
+    if (demoMode || !c.on || !c.token) return;
+    Sync.pushPhotos().then(n => { if (n) { c.error = ""; save(); } }).catch(e => { c.error = e.message; save(); });
   },
   /** Weekly, without a tap (runs on app start). */
   auto() {
     const c = syncCfg();
-    if (demoMode || !c.on || !c.token || (c.last && L.addDays(c.last, 7) > TODAY) || !navigator.onLine) return;
+    if (demoMode || !c.on || !c.token || !navigator.onLine) return;
+    if (c.last && L.addDays(c.last, 7) > TODAY) { Sync.photoSaved(); return; } // not due for the weekly copy: just send any queued photos
     Sync.upload("weekly").then(r => toast(`☁️ Weekly snapshot shared${r.photos ? ` (+${r.photos} photos)` : ""}`)).catch(e => { c.error = e.message; save(); });
   },
 };
@@ -79,3 +95,4 @@ function syncCard() {
     <div class="row wrap" style="margin-top:8px"><button class="btn sec sm" data-act="syncTest">Test connection</button><button class="btn sm okb" data-act="syncNow" ${c.on && c.token ? "" : "disabled"}>Upload now</button></div>
     <div class="tiny ${c.error ? "" : "mut"}" style="margin-top:6px${c.error ? ";color:var(--bad)" : ""}">${c.error ? "⚠️ " + esc(c.error) : c.last ? `Last shared ${esc(fmtDate(c.last))}` : "Not shared yet"}</div></div>`;
 }
+window.addEventListener("online", () => { if (S && S.settings) Sync.photoSaved(); }); // retry queued photos when back online

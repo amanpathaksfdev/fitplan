@@ -520,7 +520,7 @@ document.addEventListener("change", e => {
   if (el.id === "cmpA" || el.id === "cmpB") { UI[el.id] = el.value; loadPhotos(); return; }
   if (el.id === "photoFile" && el.files[0]) {
     resizeImage(el.files[0], 1600, 0.88).then(blob => PDB.put({ id: `${S.active}-${Date.now()}`, who: S.active, date: UI.viewDate, pose: UI.photoPose, blob }))
-      .then(() => { toast("Photo saved on this phone"); loadPhotos(); }).catch(err => toast("Couldn't save photo: " + err.message));
+      .then(() => { toast("Photo saved on this phone"); loadPhotos(); Sync.photoSaved(); }).catch(err => toast("Couldn't save photo: " + err.message));
     el.value = ""; return;
   }
   if (el.id === "importFile" && el.files[0]) {
@@ -543,7 +543,7 @@ document.addEventListener("change", e => {
   if (el.dataset.capture && el.files && el.files[0]) {
     const pose = el.dataset.capture;
     resizeImage(el.files[0], 1600, 0.88).then(blob => PDB.put({ id: `${S.active}-${Date.now()}`, who: S.active, date: TODAY, pose, blob }))
-      .then(() => { Object.keys(posePhotos).forEach(k => delete posePhotos[k]); toast(`📸 ${pose} saved to progress photos`); render(); }).catch(err => toast("Couldn't save photo: " + err.message));
+      .then(() => { Object.keys(posePhotos).forEach(k => delete posePhotos[k]); toast(`📸 ${pose} saved to progress photos`); render(); Sync.photoSaved(); }).catch(err => toast("Couldn't save photo: " + err.message));
     el.value = ""; return;
   }
   if (el.dataset.personal) { const p = D().personal = D().personal || {}; p[el.dataset.personal] = el.value.trim(); save(); toast("Saved"); }
