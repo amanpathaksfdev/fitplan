@@ -49,7 +49,7 @@ function reminderBox() {
   const inTxt = it => { const d = L.minutesOf(it.time) - nowAdj; return d >= 60 ? `in ${Math.floor(d / 60)} h ${d % 60} min` : `in ${d} min`; };
   return `<h2>⏰ Reminders</h2>${r.overdue.length ? r.overdue.slice(-3).map(it => `<div class="item"><div class="t">${esc(it.time)}</div>
       <div class="body"><b>${esc(it.title)}</b>${it.detail ? `<div class="${it.kind === "meal" ? "supp" : "tiny mut"}">${it.kind === "meal" ? "💊 " : ""}${esc(it.detail)}</div>` : ""}</div>
-      <button class="btn sm sec" data-act="doneRem" data-kind="${it.kind}" data-i="${it.i == null ? "" : it.i}">${{ weigh: "Log", water: "+250 ml", steps: "📋 Steps" }[it.kind] || "Done"}</button></div>`).join("")
+      <button class="btn sm sec" data-act="doneRem" data-kind="${it.kind}" data-i="${it.i == null ? "" : it.i}">${{ weigh: "Log", water: "+250 ml", steps: "📋 Steps", prep: "Open" }[it.kind] || "Done"}</button></div>`).join("")
     : `<div class="small" style="color:var(--ok)">✓ All caught up</div>`}
     ${r.next ? `<div class="small mut" style="margin-top:6px">Next: <b>${esc(r.next.time)} ${esc(r.next.title)}</b> ${inTxt(r.next)}${r.next.detail ? ` · ${r.next.kind === "meal" ? "💊 " : ""}${esc(r.next.detail)}` : ""}</div>` : ""}`;
 }

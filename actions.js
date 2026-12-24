@@ -174,6 +174,7 @@ const actions = {
   wToggle: el => { const f = el.dataset.f, a = UI.wiz.d[f] = UI.wiz.d[f] || [], i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); renderWizard(); },
   wNext: () => { const err = wizardError(); if (err) return toast(err); UI.wiz.step++; renderWizard(); document.querySelector(".wiz").scrollTop = 0; },
   wBack: () => { UI.wiz.step--; renderWizard(); },
+  wTester: () => { UI.wiz.tester = !UI.wiz.tester; renderWizard(); },
   wFinish: finishWizard,
   wClose: () => { UI.wiz = null; closeSheet(); render(); },
   suppToggle: el => {
@@ -305,6 +306,8 @@ const actions = {
     if (el.dataset.kind === "weigh") { UI.tab = "today"; render(); const w = document.querySelector('[data-field="weight"]'); if (w) w.focus(); return; }
     if (el.dataset.kind === "water") { const l = mutLog(UI.viewDate); l.water = Math.round(((l.water || 0) + 0.25) * 100) / 100; save(); render(); toast(`💧 ${l.water.toFixed(2)} L today`); return; }
     if (el.dataset.kind === "steps") { actions.pasteSteps(); return; }
+    if (el.dataset.kind === "night") { const l = mutLog(UI.viewDate); l.night = Object.assign(l.night || {}, { [el.dataset.i]: true }); save(); render(); toast("🌙 Done. Tomorrow's sorted"); return; }
+    if (el.dataset.kind === "prep") { prepSheet(); return; }
     const l = mutLog(UI.viewDate), i = Number(el.dataset.i), m = dayPlan(UI.viewDate).meals[i];
     if (m.kcal || m.protein) l.meals[i] = true;
     L.supplementItems({ meals: [m] }).forEach(s => { if (!/opt\./i.test(s.label)) l.supps[s.key] = true; });
@@ -420,7 +423,7 @@ const actions = {
   copyReport: () => (navigator.clipboard ? navigator.clipboard.writeText(UI.report).then(() => toast("Copied: paste it in WhatsApp")) : toast("Copy not supported here")),
   ics: () => { download(`FitPlan-${S.active}-reminders.ics`, L.buildICS(S.active, reminderEvents()), "text/calendar"); toast("Calendar file downloaded: open it to add the reminders"); },
   export: () => download(`fitplan-backup-${TODAY}.json`, JSON.stringify(scrubbed(), null, 1), "application/json"),
-  syncTest: () => { const c = syncCfg(); if (!c.token) return toast("Paste the token first"); toast("Checking…"); Sync.test().then(n => { c.error = ""; save(); toast(`✅ Connected to ${n}`); render(); }).catch(e => { c.error = e.message; save(); render(); toast(e.message); }); },
+  syncTest: () => { const c = syncCfg(), msg = document.getElementById("wsync-msg"); if (!c.token) return toast("Paste the token first"); toast("Checking…"); Sync.test().then(n => { c.error = ""; save(); toast(`✅ Connected to ${n}`); if (msg) msg.textContent = "✅ Connected"; else render(); }).catch(e => { c.error = e.message; save(); toast(e.message); if (msg) msg.textContent = "⚠️ " + e.message; else render(); }); },
   syncNow: el => { el.disabled = true; el.textContent = "Uploading…"; Sync.upload("manual").then(r => { toast(`☁️ Shared${r.photos ? ` + ${r.photos} photos` : ""}`); render(); }).catch(e => { syncCfg().error = e.message; save(); render(); toast(e.message); }); },
   demoLoad: () => { if (confirm("Replace ALL data on this device with demo data? Export a backup first if you have real data.")) { S = makeDemo(); save(); closeSheet(); render(); toast("Demo data loaded"); } },
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
@@ -497,7 +500,7 @@ document.addEventListener("change", e => {
   if (el.id === "photoPose") { UI.photoPose = el.value; loadPhotos(); return; }
   if (el.id === "cmpA" || el.id === "cmpB") { UI[el.id] = el.value; loadPhotos(); return; }
   if (el.id === "photoFile" && el.files[0]) {
-    resizeImage(el.files[0]).then(blob => PDB.put({ id: `${S.active}-${Date.now()}`, who: S.active, date: UI.viewDate, pose: UI.photoPose, blob }))
+    resizeImage(el.files[0], 1600, 0.88).then(blob => PDB.put({ id: `${S.active}-${Date.now()}`, who: S.active, date: UI.viewDate, pose: UI.photoPose, blob }))
       .then(() => { toast("Photo saved on this phone"); loadPhotos(); }).catch(err => toast("Couldn't save photo: " + err.message));
     el.value = ""; return;
   }
@@ -516,6 +519,7 @@ document.addEventListener("change", e => {
       .then(url => { D().avatar = url; save(); render(); toast("Profile photo updated"); }).catch(err => toast("Couldn't use that photo: " + err.message));
     el.value = "";
   }
+  if (el.dataset.wsync) { const c = syncCfg(), f = el.dataset.wsync; c[f] = el.type === "checkbox" ? el.checked : el.value.trim(); c.error = ""; save(); return; }
   if (el.dataset.sync) { const c = syncCfg(), f = el.dataset.sync; c[f] = el.type === "checkbox" ? el.checked : el.value.trim(); if (f === "on" && el.checked && !c.name) c.name = S.active; c.error = ""; save(); if (el.type === "checkbox") render(); else toast("Saved"); return; }
   if (el.dataset.personal) { const p = D().personal = D().personal || {}; p[el.dataset.personal] = el.value.trim(); save(); toast("Saved"); }
 });

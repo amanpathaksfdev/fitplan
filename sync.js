@@ -53,9 +53,8 @@ const Sync = {
     if (c.photos) {
       const all = await PDB.all().catch(() => []), done = new Set(c.sent || []);
       for (const p of all.filter(x => !done.has(x.id))) {
-        const small = await resizeImage(p.blob, 480, 0.6).catch(() => null);
-        if (!small) continue;
-        await GH.put(`${base}/photos/${safeName(p.id)}-${p.date}-${safeName(p.pose)}.jpg`, await blobB64(small), `${who}: photo ${p.date} ${p.pose}`);
+        if (!p.blob) continue; // full stored quality (up to 1600 px, JPEG 88%)
+        await GH.put(`${base}/photos/${safeName(p.id)}-${p.date}-${safeName(p.pose)}.jpg`, await blobB64(p.blob), `${who}: photo ${p.date} ${p.pose}`);
         c.sent = (c.sent || []).concat(p.id); sent++; save();
       }
     }
@@ -72,7 +71,7 @@ const Sync = {
 function syncCard() {
   const c = syncCfg();
   return `<div class="card"><h2>☁️ Share snapshots for testing</h2>
-    <div class="small">Sends a weekly copy of your FitPlan data${c.photos ? " and small (~480 px) progress photos" : ""} to the app owner's <b>private</b> GitHub repo, so they can test storage and fix issues. Off unless you turn it on. Turn it off anytime, and ask the owner to delete your folder.</div>
+    <div class="small">Sends a weekly copy of your FitPlan data${c.photos ? " and your progress photos (full quality)" : ""} to the app owner's <b>private</b> GitHub repo, so they can test storage and fix issues. Off unless you turn it on. Turn it off anytime, and ask the owner to delete your folder.</div>
     <label class="small" style="display:block;margin-top:8px"><input type="checkbox" data-sync="on" ${c.on ? "checked" : ""}> I agree to share my FitPlan data${c.photos ? " and progress photos" : ""} with the app owner</label>
     <label class="small" style="display:block;margin-top:4px"><input type="checkbox" data-sync="photos" ${c.photos ? "checked" : ""}> Include progress photos</label>
     <div class="grid2" style="margin-top:8px"><div><label class="f">Your name (folder)</label><input data-sync="name" value="${esc(c.name || S.active || "")}" placeholder="name"></div>

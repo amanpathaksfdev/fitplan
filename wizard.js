@@ -24,7 +24,8 @@ function wizardBody() {
       <p class="small mut">Your own diet, training and health plan, built from a few answers (about 2 minutes). Everything stays on this phone.</p>
       <div class="wfeat">${[["🍽️", "7-day Indian meal plan", "with recipes, swaps and a grocery list"], ["🏋️", "Workouts for your days and kit", "with starting weights and muscle maps"], ["🧘", "Warm-ups and stretches", "matched to the muscles you train"], ["🔋", "Recovery and progress", "readiness, strength levels and streaks"]]
         .map(([e, t, s]) => `<div><span>${e}</span><b>${t}</b><i>${s}</i></div>`).join("")}</div></div>
-      <label class="f" style="margin-top:12px">What should we call you?</label><input data-w="name" value="${esc(d.name || "")}" placeholder="Your name" autocomplete="off">`;
+      <label class="f" style="margin-top:12px">What should we call you?</label><input data-w="name" value="${esc(d.name || "")}" placeholder="Your name" autocomplete="off">
+      ${UI.wiz.editing ? "" : testerBlock()}`;
     case "Body": return `<h2>📏 About you</h2><div class="chips" style="margin-bottom:8px">${wChip("sex", "male", "Male")}${wChip("sex", "female", "Female")}</div>
       <div class="grid3">${wNum("age", "Age", 1, "years")}${wNum("height", "Height (cm)", 1, "cm")}${wNum("weight", "Weight (kg)", 0.1, "kg")}</div>
       <div class="tiny mut" style="margin-top:4px">Height in feet? 5′7″ ≈ 170 cm · 5′11″ ≈ 180 cm (1 inch = 2.54 cm)</div>
@@ -67,6 +68,16 @@ function wizardBody() {
   }
   return "";
 }
+/** First-run "I'm a tester" block: consent + token for weekly snapshot sharing (optional). */
+function testerBlock() {
+  const c = syncCfg(), open = UI.wiz.tester || c.token;
+  return `<div class="tester ${open ? "open" : ""}"><button class="chip" data-act="wTester">🧪 ${open ? "Testing FitPlan" : "I'm testing FitPlan (I was given a token)"}</button>
+    ${open ? `<div class="small mut" style="margin:6px 0">Your weekly data and progress photos go to the app owner's <b>private</b> repo so they can test and fix things. Nothing is sent unless you agree.</div>
+      <label class="small"><input type="checkbox" data-wsync="on" ${c.on ? "checked" : ""}> I agree to share my FitPlan data and progress photos</label>
+      <label class="small" style="display:block"><input type="checkbox" data-wsync="photos" ${c.photos !== false ? "checked" : ""}> Include progress photos</label>
+      <input type="password" data-wsync="token" value="${esc(c.token || "")}" placeholder="Paste token: github_pat_…" autocomplete="off" style="margin-top:6px">
+      <div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="syncTest">Test connection</button><span class="tiny mut" id="wsync-msg">${c.error ? "⚠️ " + esc(c.error) : ""}</span></div>` : ""}</div>`;
+}
 function renderWizard() {
   const st = UI.wiz.step, last = st === WIZ_STEPS.length - 1;
   document.getElementById("sheet").innerHTML = `<div class="sheet wizsheet"><div class="in wiz" data-stop>
@@ -98,4 +109,6 @@ function finishWizard() {
   PLAN[name] = buildPlan(d);
   normalize(S); save(); UI.wiz = null; closeSheet(); UI.tab = "today"; render();
   confetti(); toast(`Your plan is ready, ${name}! 🎉`);
+  const sc = syncCfg();
+  if (sc.on && sc.token && !sc.last) { sc.name = sc.name || name; save(); setTimeout(() => Sync.upload("first").then(r => toast(`☁️ Shared with the app owner${r.photos ? ` (+${r.photos} photos)` : ""}`)).catch(e => { sc.error = e.message; save(); toast("Sharing: " + e.message); }), 1500); }
 }
