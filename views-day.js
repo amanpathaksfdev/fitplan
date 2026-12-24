@@ -76,7 +76,7 @@ function viewToday() {
   const recent = D().recentFoods.length ? D().recentFoods : ["Boiled egg", "Whey protein", "Banana", "Roti / phulka", "Dal tadka / yellow dal", "Chai with sugar"];
   let h = dateBar(k);
   h += `<div class="card heroCard" id="scorebox">${scoreBox(k)}</div>`;
-  if (k === TODAY) h += `<div class="card" id="remindbox">${reminderBox()}</div>`;
+  if (k === TODAY) h += `<div class="card" id="remindbox">${reminderBox()}</div>` + prepNudge(k);
   if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">TODAY'S WORKOUT · 21:30</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
       ${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn okb" data-act="focusOpen">▶ Start</button>`}</div>
       <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div></div>`;

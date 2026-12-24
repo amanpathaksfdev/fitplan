@@ -414,6 +414,117 @@
     }).filter(Boolean);
   }
 
-  const api = { alternatives, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
+
+  // ---------- grocery list ----------
+  // How each ingredient is bought: [category, unit, purchase step, grams per unit (count items), label]
+  const BUY = {
+    paneerlf: ["Protein", "g", 200], paneer: ["Protein", "g", 200], tofu: ["Protein", "g", 200], soya: ["Protein", "g", 100], egg: ["Protein", "eggs", 6, 50, "Eggs"],
+    eggw: ["Protein", "eggs", 6, 33, "Eggs"], chicken: ["Protein", "g", 250], thigh: ["Protein", "g", 250], mince: ["Protein", "g", 250], fish: ["Protein", "g", 250],
+    milk: ["Dairy", "ml", 500], soymilk: ["Dairy", "ml", 1000], curd: ["Dairy", "g", 400], greek: ["Dairy", "g", 400, 0, "Greek yogurt (or hang 2× curd)"],
+    atta: ["Grains & dals", "g", 500], rice: ["Grains & dals", "g", 250], brice: ["Grains & dals", "g", 250], oats: ["Grains & dals", "g", 250], poha: ["Grains & dals", "g", 250],
+    rava: ["Grains & dals", "g", 250], besan: ["Grains & dals", "g", 250], quinoa: ["Grains & dals", "g", 250], muesli: ["Grains & dals", "g", 250],
+    bread: ["Grains & dals", "slices", 1, 30, "Whole-wheat bread"], idli: ["Grains & dals", "g", 500, 0, "Idli / dosa batter"], moong: ["Grains & dals", "g", 100],
+    masoor: ["Grains & dals", "g", 100], toor: ["Grains & dals", "g", 100], chanadal: ["Grains & dals", "g", 100], rajma: ["Grains & dals", "g", 100],
+    chickpea: ["Grains & dals", "g", 100], sprouts: ["Grains & dals", "g", 100, 0, "Whole moong (to sprout)"], roastchana: ["Snacks & nuts", "g", 100], makhana: ["Snacks & nuts", "g", 100],
+    peanut: ["Snacks & nuts", "g", 100], almond: ["Snacks & nuts", "g", 100], chia: ["Snacks & nuts", "g", 50], pb: ["Snacks & nuts", "g", 100], dates: ["Fruit", "g", 100],
+    onion: ["Vegetables", "g", 250], tomato: ["Vegetables", "g", 250], spinach: ["Vegetables", "g", 250], capsicum: ["Vegetables", "g", 250], peas: ["Vegetables", "g", 250],
+    potato: ["Vegetables", "g", 250], veg: ["Vegetables", "g", 250, 0, "Mixed vegetables (beans, carrot, cauliflower…)"], cucumber: ["Vegetables", "g", 250],
+    carrot: ["Vegetables", "g", 250], broccoli: ["Vegetables", "g", 250], banana: ["Fruit", "pcs", 1, 120, "Bananas"], apple: ["Fruit", "pcs", 1, 180, "Apples (or seasonal fruit)"],
+    oil: ["Pantry", "ml", 50], ghee: ["Pantry", "g", 50], sugar: ["Pantry", "g", 100], honey: ["Pantry", "g", 100],
+  };
+  const SKIP = new Set(["whey", "plantp"]); // supplements are bought separately
+  const CAT_ORDER = ["Protein", "Dairy", "Grains & dals", "Vegetables", "Fruit", "Snacks & nuts", "Packaged", "Pantry"];
+  /**
+   * Shopping list for meals cooked at home. days: [{ meals: [{ parts: [[id, qty]], where }] }]; people multiplies everything.
+   * Returns [{ category, items: [{ key, name, qty, unit, text }] }].
+   */
+  function groceryList(days, foods, people = 1) {
+    const grams = {}, packaged = {};
+    days.forEach(d => (d.meals || []).forEach(m => {
+      if (m.where === "out") return;
+      (m.parts || []).forEach(([id, q]) => {
+        if (String(id).startsWith("f:")) { packaged[id.slice(2)] = (packaged[id.slice(2)] || 0) + q * people; return; }
+        const dish = DISHES[id];
+        if (!dish) return;
+        dish.ing.forEach(([iid, g]) => { if (!SKIP.has(iid)) grams[iid] = (grams[iid] || 0) + g * q * people; });
+      });
+    }));
+    // whole eggs + egg whites are both bought as eggs
+    if (grams.eggw) { grams.egg = (grams.egg || 0) + (grams.eggw / 33) * 50; delete grams.eggw; }
+    const items = Object.entries(grams).map(([id, g]) => {
+      const [cat, unit, stepQ, per, label] = BUY[id] || ["Pantry", "g", 50], name = label || I[id][0];
+      if (unit === "eggs") { const n = Math.ceil(Math.ceil(g / 50) / stepQ) * stepQ; return { key: id, cat, name, qty: n, unit, text: `${n} eggs` }; }
+      if (unit === "pcs" || unit === "slices") { const n = Math.max(1, Math.ceil(g / per)); return { key: id, cat, name, qty: n, unit, text: unit === "slices" ? `${n} slices (${Math.ceil(n / 13)} loaf${n > 13 ? "s" : ""})` : `${n}` }; }
+      const q = Math.ceil((unit === "ml" && id === "oil" ? g / 0.92 : g) / stepQ) * stepQ;
+      const text = unit === "ml" ? (q >= 1000 ? `${(q / 1000).toFixed(q % 1000 ? 1 : 0)} L` : `${q} ml`) : q >= 1000 ? `${(q / 1000).toFixed(q % 1000 ? 2 : 0).replace(/0$/, "")} kg` : `${q} g`;
+      return { key: id, cat, name, qty: q, unit, text };
+    });
+    Object.entries(packaged).forEach(([name, q]) => {
+      const f = (foods || []).find(x => x.name === name);
+      if (!f || !/bar|drink|yogurt|protein/.test(f.tags || "")) return;
+      items.push({ key: "f:" + name, cat: "Packaged", name, qty: Math.ceil(q), unit: "pcs", text: `${Math.ceil(q)} × ${f.serving}` });
+    });
+    return CAT_ORDER.map(category => ({ category, items: items.filter(x => x.cat === category).sort((a, b) => a.name.localeCompare(b.name)) })).filter(g => g.items.length);
+  }
+
+  // ---------- meal-prep planner ----------
+  const PREP = {
+    dal: "dal", sambar: "dal", khichdi: "dal", rajma: "beans", chole: "beans",
+    matarpaneer: "masala", palakpaneer: "masala", palaktofu: "masala", soyacurry: "masala", soyakeema: "masala", chickencurry: "masala", chickenkeema: "masala", eggcurry: "masala", fishcurry: "masala",
+    paneertikka: "marinate", tofutikka: "marinate", chickentikka: "marinate", tandoorichicken: "marinate", fishtikka: "marinate", grilledchicken: "marinate",
+    boiledeggs: "eggs", soyachaat: "soya", upmasoya: "soya", greekcup: "curd", yogurtbowl: "curd", moongchilla: "soak", sproutschaat: "sprout",
+    proteinoats: "oats", oats: "oats", veganoats: "oats", roti: "dough",
+  };
+  const PROTEIN_ING = { paneertikka: "paneerlf", tofutikka: "tofu", chickentikka: "chicken", tandoorichicken: "thigh", fishtikka: "fish", grilledchicken: "chicken" };
+  const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const prevDay = wd => WD[(WD.indexOf(wd) + 6) % 7];
+  /**
+   * Batch-cooking plan. week: { Mon: {meals}, … } (home meals only count); sessions: weekdays for big prep (e.g. ["Sat", "Wed"]).
+   * Each session covers the days until the next session. Returns { sessions: [{ day, covers, tasks: [{ key, text, min }] }], nightly: { wd: [text] } }.
+   */
+  function prepPlan(week, sessions, people = 1) {
+    const order = sessions.map(s => WD.indexOf(s)).sort((a, b) => a - b).map(i => WD[i]);
+    const coverOf = s => { const i = WD.indexOf(s), nexts = order.map(x => WD.indexOf(x)).filter(x => x !== i); const nxt = nexts.find(x => x > i) ?? (nexts[0] != null ? nexts[0] + 7 : i + 7); const out = []; for (let k = i; k < nxt; k++) out.push(WD[k % 7]); return out; };
+    const uses = wd => ((week[wd] || {}).meals || []).filter(m => m.where !== "out").flatMap(m => (m.parts || []).filter(([id]) => DISHES[id]).map(([id, q]) => ({ id, q: q * people, meal: m.meal })));
+    const nightly = {};
+    const night = (wd, text) => { const p = prevDay(wd); (nightly[p] = nightly[p] || []).includes(text) || nightly[p].push(text); };
+    WD.forEach(wd => uses(wd).forEach(({ id, q }) => {
+      const k = PREP[id];
+      if (k === "oats") night(wd, `Make overnight oats for ${wd} breakfast (${Math.round((DISHES[id].ing.find(x => x[0] === "oats") || [0, 40])[1] * q)} g oats)`);
+      if (k === "soak") night(wd, `Soak ${Math.round(DISHES[id].ing[0][1] * q)} g moong dal for ${wd}'s chilla`);
+      if (k === "beans") night(wd, `Soak ${Math.round(DISHES[id].ing[0][1] * q)} g ${DISHES[id].name.toLowerCase()} overnight for ${wd}`);
+      if (["chickentikka", "tandoorichicken", "fishtikka", "grilledchicken", "chickencurry", "chickenkeema", "fishcurry"].includes(id)) night(wd, `Move ${wd}'s ${/fish/.test(id) ? "fish" : "chicken"} from freezer to fridge`);
+    }));
+    const out = order.map(day => {
+      const covers = coverOf(day), all = covers.flatMap(wd => uses(wd).map(u => ({ ...u, wd }))), tasks = [];
+      const sum = (filter, ing) => all.filter(filter).reduce((a, u) => a + (DISHES[u.id].ing.find(x => x[0] === ing) || [0, 0])[1] * u.q, 0);
+      const days = list => [...new Set(list.map(u => u.wd))].join(", ");
+      const dal = all.filter(u => PREP[u.id] === "dal"), dalG = dal.reduce((a, u) => a + DISHES[u.id].ing.filter(([i]) => ["moong", "toor", "masoor", "chanadal"].includes(i)).reduce((s, [, g]) => s + g, 0) * u.q, 0);
+      if (dalG) tasks.push({ key: "dal", text: `Pressure-cook ${Math.round(dalG)} g dal (moong + toor) with haldi & salt for ${days(dal)}. Store in portions, temper fresh.`, min: 20 });
+      const beans = all.filter(u => PREP[u.id] === "beans");
+      beans.forEach(u => tasks.push({ key: `beans-${u.wd}`, text: `Pressure-cook ${Math.round(DISHES[u.id].ing[0][1] * u.q)} g soaked ${DISHES[u.id].name.toLowerCase()} for ${u.wd} (soak the night before).`, min: 30 }));
+      const mas = all.filter(u => PREP[u.id] === "masala" || PREP[u.id] === "beans");
+      const on = sum(u => mas.includes(u), "onion"), to = sum(u => mas.includes(u), "tomato");
+      if (on + to > 0) tasks.push({ key: "masala", text: `Masala base: ${Math.round(on)} g onion + ${Math.round(to)} g tomato + ginger-garlic, cooked down with spices (keeps 4–5 days). Covers ${mas.length} curr${mas.length > 1 ? "ies" : "y"} (${days(mas)}).`, min: 25 });
+      const mar = all.filter(u => PREP[u.id] === "marinate").filter(u => (WD.indexOf(u.wd) - WD.indexOf(day) + 7) % 7 <= 2);
+      if (mar.length) { const by = {}; mar.forEach(u => { const k = PROTEIN_ING[u.id]; (by[k] = by[k] || { g: 0, days: [] }).g += DISHES[u.id].ing.find(x => x[0] === k)[1] * u.q; by[k].days.includes(u.wd) || by[k].days.push(u.wd); });
+        tasks.push({ key: "marinate", text: `Marinate in curd + spices: ${Object.entries(by).map(([k, v]) => `${Math.round(v.g)} g ${I[k][0].toLowerCase()} (${v.days.join(", ")})`).join(" · ")}. Keep it in the fridge 1–2 days at most; marinate later days the night before.`, min: 10 }); }
+      const eggs = Math.ceil(all.filter(u => u.id === "boiledeggs").reduce((a, u) => a + u.q, 0) + all.filter(u => u.id === "eggcurry").reduce((a, u) => a + 2 * u.q, 0));
+      if (eggs) tasks.push({ key: "eggs", text: `Boil ${eggs} eggs (10–12 min), keep them unpeeled in the fridge (good for 5 days).`, min: 15 });
+      const soyaG = sum(u => PREP[u.id] === "soya" || PREP[u.id] === "masala", "soya");
+      if (soyaG) tasks.push({ key: "soya", text: `Boil ${Math.round(soyaG)} g soya chunks 5 min, squeeze dry, refrigerate (3 days).`, min: 10 });
+      const g = sum(u => PREP[u.id] === "curd", "greek");
+      if (g) tasks.push({ key: "curd", text: `Hang ${Math.round(g * 2 / 100) * 100} g curd in muslin overnight to get ~${Math.round(g / 50) * 50} g Greek yogurt (4 days).`, min: 5 });
+      const rotis = all.filter(u => u.id === "roti").reduce((a, u) => a + u.q, 0), firstTwo = covers.slice(0, 2), dough = all.filter(u => u.id === "roti" && firstTwo.includes(u.wd)).reduce((a, u) => a + u.q, 0);
+      if (rotis) tasks.push({ key: "dough", text: `Knead dough for ${Math.round(dough)} rotis (${Math.round(dough * 30)} g atta) for ${firstTwo.join(" & ")}. Make fresh dough for later days.`, min: 10 });
+      const chop = ["capsicum", "broccoli", "veg", "spinach"].reduce((a, i) => a + sum(() => true, i), 0);
+      if (chop) tasks.push({ key: "chop", text: `Wash & chop ~${Math.round(chop / 50) * 50} g veg for cooking (capsicum, beans, broccoli, greens) into boxes. Cut salad veg fresh.`, min: 15 });
+      if (all.some(u => u.id === "sproutschaat")) tasks.push({ key: "sprout", text: `Soak whole moong today to sprout for ${days(all.filter(u => u.id === "sproutschaat"))} (sprouts in 1–2 days).`, min: 3 });
+      return { day, covers, tasks, minutes: tasks.reduce((a, t) => a + t.min, 0) };
+    });
+    return { sessions: out, nightly };
+  }
+
+  const api = { groceryList, prepPlan, alternatives, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Nutrition = api;
 })(typeof window !== "undefined" ? window : globalThis);

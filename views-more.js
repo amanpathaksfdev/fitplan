@@ -19,6 +19,7 @@ function viewEat() {
       const ok = r.tot && r.tot.protein >= t.proteinMin && r.tot.kcal >= t.kcalLo * 0.9 && r.tot.kcal <= t.kcalHi;
       return `<tr><td>${fmtDate(r.k)}</td><td class="r">${r.tot ? r.tot.kcal : "—"}</td><td class="r">${r.tot ? r1(r.tot.protein) + " g" : "—"}</td><td class="r">${r.tot && r.tot.kcal ? (ok ? "✅" : "⚠️") : ""}</td></tr>`;
     }).join("")}</table></div>`;
+  h += shopCard();
   h += recipesCard();
   if (D().customFoods.length) h += `<div class="card"><h2>My foods</h2>${D().customFoods.map((f, i) => `<div class="item"><div class="body small"><b>${esc(f.name)}</b></div><div class="kc">${f.kcal} kcal · ${f.protein} g</div><button class="chip" data-act="delMyFood" data-i="${i}">✕</button></div>`).join("")}</div>`;
   return h;

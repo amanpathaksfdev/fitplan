@@ -1,4 +1,5 @@
 /* Sheets, demo data, rendering and event handling. */
+function tickRow(el, on) { el.classList.toggle("done", !!on); el.querySelector(".box").textContent = on ? "✅" : "⬜"; }
 function openSheet(html) { document.getElementById("sheet").innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; }
 function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
 
@@ -311,10 +312,19 @@ const actions = {
   tStop: stopTimer,
   plates: () => platesSheet(),
   eatDay: el => { UI.eatDay = el.dataset.v; render(); },
+  openGrocery: () => grocerySheet(),
+  openPrep: () => prepSheet(),
+  gTick: el => { const g = groceryState(), k = el.dataset.k; if (g.checked[k]) delete g.checked[k]; else { g.checked[k] = true; g.at = g.at || TODAY; } save(); tickRow(el, g.checked[k]);
+    const left = groceryList().flatMap(c => c.items).filter(x => !g.checked[x.key]).length, n = document.getElementById("g-left"); if (n) n.textContent = left; if (!left) { confetti(); toast("All shopping done 🎉"); } },
+  gPeople: el => { groceryState().people = Number(el.dataset.v); save(); grocerySheet(); },
+  gClear: () => { const g = groceryState(); g.checked = {}; g.at = null; save(); grocerySheet(); },
+  gCopy: () => { const list = groceryList(); navigator.clipboard.writeText(groceryText(list, false)).then(() => toast("List copied"), () => toast("Couldn't copy")); },
+  prepTick: el => { const p = prepState(), k = el.dataset.k; if (p.done[k]) delete p.done[k]; else { p.done[k] = true; p.at = p.at || TODAY; } save(); tickRow(el, p.done[k]); },
+  prepDay: el => { const p = prepState(), v = el.dataset.v; p.days = p.days.includes(v) ? p.days.filter(x => x !== v) : p.days.concat(v); if (!p.days.length) p.days = [v]; p.done = {}; save(); prepSheet(); },
   editMeal: el => mealSheet(el.dataset.day, Number(el.dataset.i)),
   saveMeal: () => {
     const { day, i } = UI.editMeal, e = D().mealEdits[day] = D().mealEdits[day] || {};
-    e[i] = { meal: document.getElementById("me-meal").value.trim(), desc: document.getElementById("me-desc").value.trim(), kcal: num(document.getElementById("me-kcal").value) || 0, protein: num(document.getElementById("me-p").value) || 0 };
+    e[i] = { meal: document.getElementById("me-meal").value.trim(), desc: document.getElementById("me-desc").value.trim(), kcal: num(document.getElementById("me-kcal").value) || 0, protein: num(document.getElementById("me-p").value) || 0, parts: [], name: "" };
     save(); closeSheet(); render(); toast("Meal updated");
   },
   resetMeal: () => { const { day, i } = UI.editMeal; if (D().mealEdits[day]) delete D().mealEdits[day][i]; save(); closeSheet(); render(); },
