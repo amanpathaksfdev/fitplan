@@ -89,8 +89,10 @@ function viewToday() {
   h += `<div class="card" id="recbox">${recoveryCard(k)}</div>` + deloadCard(k) + muscleRecoveryCard(k);
   if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">TODAY'S WORKOUT · 21:30</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
       ${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button>`}</div>
-      <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div></div>`;
-  else h += `<div class="card"><h2>😌 Rest day</h2><div class="small">8–10k steps + a 15-min stretch. Recovery is when muscle grows.</div></div>`;
+      <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div>
+      <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm glass" data-act="flowStart" data-kind="warm">🔥 Warm-up ${routineFor("warm", k).minutes} min${mobDone(k, "warm") ? " ✓" : ""}</button><button class="btn sm glass" data-act="flowStart" data-kind="post">🧘 Stretch ${routineFor("post", k).minutes} min${mobDone(k, "post") ? " ✓" : ""}</button></div></div>`;
+  else h += `<div class="card"><h2>😌 Rest day</h2><div class="small">8–10k steps + mobility. Recovery is when muscle grows.</div>
+      <button class="btn full okb" style="margin-top:8px" data-act="flowStart" data-kind="rest">${icon("play", 14)} ${routineFor("rest", k).minutes}-min mobility routine${mobDone(k, "rest") ? " ✓" : ""}</button></div>`;
   h += `<div class="card"><h2>⚡ Quick log</h2><div class="grid2">
     <div><label class="f">Water (target ${t.water} L)</label><div class="stepper"><button data-act="water" data-d="-0.25">−</button><span class="v">${(l.water || 0).toFixed(2)} L</span><button data-act="water" data-d="0.25">+</button></div></div>
     <div><label class="f">Steps (target ${Number(t.steps).toLocaleString("en-IN")})</label><div class="row" style="gap:4px"><input type="number" inputmode="numeric" data-field="steps" value="${l.steps || ""}" placeholder="0"><button class="btn sec sm" style="flex:none" data-act="pasteSteps" title="Paste steps copied by your Health shortcut">📋</button></div></div>
@@ -154,10 +156,11 @@ function viewTrain() {
   else if (wo && dk === L.weekdayKey(k) && !(getLog(k).recovery || {}).energy && k === TODAY) h += `<div class="note info">🔋 Do the 10-second recovery check-in on the Today tab and today's session adjusts to how you feel.</div>`;
   h += deloadCard(k);
   if (wi.block > 1 && wi.week === 1) h += `<div class="note good">🎉 <b>Block ${wi.block} starts today.</b> New targets are based on your best lifts so far.</div>`;
-  if (!wo) return h + `<div class="card"><h2>😌 Rest day</h2><p class="small">8–10k steps plus a 15-min follow-along stretch. Want to train anyway? Tap <b>＋ Exercise</b>.</p><a href="https://www.youtube.com/watch?v=L_xrDAtykMI" target="_blank" rel="noopener">▶ 15-min stretch (Tom Merrick)</a></div>`;
+  if (!wo) return h + `<div class="card"><h2>😌 Rest day</h2><p class="small">8–10k steps plus the mobility routine below. Want to train anyway? Tap <b>＋ Exercise</b>.</p></div>` + mobilityCard("rest", k);
   h += `<div class="card wocard"><div class="row between"><div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
-    <button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button></div><div class="tiny mut" style="margin-top:6px">Focus mode: one exercise at a time with big buttons, an animated demo and an automatic rest timer.</div></div>` + workoutTargetsCard(wo, k);
+    <button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button></div><div class="tiny mut" style="margin-top:6px">Focus mode: one exercise at a time with big buttons, an animated demo and an automatic rest timer.</div></div>` + workoutTargetsCard(wo, k) + mobilityCard("warm", k);
   wo.exercises.forEach(ex => { h += exCard(ex, k, wi, l); });
+  h += mobilityCard("post", k);
   h += `<button class="btn full ${l.workout.done ? "sec" : "okb"}" data-act="woDone">${l.workout.done ? "Workout done ✓ (tap to undo)" : "Finish workout ✓"}</button>`;
   return h;
 }

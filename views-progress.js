@@ -19,6 +19,7 @@ function recoveryCard(k) {
     <div class="row" style="gap:12px;margin-top:6px">${ring(rd.score)}<div class="small" style="flex:1">${esc(wo ? rd.text : rd.mode === "go" ? "Well recovered. Enjoy the rest day." : "Rest day today: walk, stretch and get to bed on time.")}</div></div>
     ${wo && lighter ? (applied ? `<div class="note good" style="margin-top:8px">✓ <b>${r.applied === "light" ? "Lighter" : "Recovery"} session is on.</b> The Train tab shows fewer sets and lighter weights. <button class="chip" data-act="recUndo">Undo</button></div>`
       : `<button class="btn full" style="margin-top:8px" data-act="recApply" data-v="${rd.mode}">Use the ${rd.mode === "light" ? "lighter" : "recovery"} session today</button>`) : ""}
+    ${wo && rd.mode === "recover" ? `<button class="btn full okb" style="margin-top:8px" data-act="flowStart" data-kind="rest">🧘 Or do a ${routineFor("rest", k).minutes}-min mobility routine instead</button>` : ""}
     ${rd.tips.length ? `<ul class="small" style="margin:8px 0 0 16px;padding:0">${rd.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     <details style="margin-top:6px"><summary class="small">Change today's answers</summary>${rows}</details>`;
 }

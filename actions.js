@@ -230,7 +230,7 @@ const actions = {
     if (!more && (UI.focus || 0) < wo.exercises.length - 1) { UI.focus++; UI.focusDraft = null; }
     focusSheet();
   },
-  fFinish: () => { closeSheet(); const l = mutLog(UI.viewDate); if (!l.workout.done) actions.woDone(); else render(); },
+  fFinish: () => { closeSheet(); const l = mutLog(UI.viewDate); if (!l.workout.done) actions.woDone(); else render(); if (!mobDone(UI.viewDate, "post")) cooldownPrompt(); },
   grpSend: () => { const msg = document.getElementById("grp-msg").value.trim(); if (!msg) return toast("Type a message first"); window.open(waLink(msg), "_blank"); },
   pastePartner: () => {
     const fail = () => toast("Copy your partner's whole WhatsApp message first, then tap Paste");
@@ -261,7 +261,7 @@ const actions = {
   day: el => { UI.viewDate = L.addDays(UI.viewDate, Number(el.dataset.d)); UI.trainDay = null; render(); },
   today: () => { UI.viewDate = TODAY; UI.trainDay = null; render(); },
   settings: settingsSheet,
-  closeSheet: () => { closeSheet(); render(); },
+  closeSheet: () => { if (UI.flow) return actions.flowClose(); closeSheet(); render(); },
   water: el => { const l = mutLog(UI.viewDate); l.water = Math.max(0, Math.round(((l.water || 0) + Number(el.dataset.d)) * 100) / 100); save(); render(); },
   meal: el => { const l = mutLog(UI.viewDate); l.meals[el.dataset.i] = !l.meals[el.dataset.i]; save(); render(); },
   supp: el => { const l = mutLog(UI.viewDate); l.supps[el.dataset.key] = !l.supps[el.dataset.key]; save(); render(); },
@@ -318,6 +318,11 @@ const actions = {
   plates: () => platesSheet(),
   eatDay: el => { UI.eatDay = el.dataset.v; render(); },
   openGrocery: () => grocerySheet(),
+  flowStart: el => flowStart(el.dataset.kind),
+  flowPause: () => { if (!UI.flow) return; UI.flow.running = !UI.flow.running; flowPaint(); },
+  flowNav: el => flowGo(Number(el.dataset.d)),
+  flowClose: () => { UI.flow = null; clearInterval(flowTick); flowTick = null; releaseWake(); closeSheet(); render(); },
+  drillInfo: el => drillSheet(el.dataset.id),
   recSet: el => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { [el.dataset.f]: Number(el.dataset.v) }); save(); recRefresh(); },
   recPain: () => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { pain: !(l.recovery || {}).pain }); save(); recRefresh(); },
   recApply: el => { const l = mutLog(UI.viewDate); l.recovery.applied = el.dataset.v; save(); render(); toast(el.dataset.v === "light" ? "Lighter session set. Check the Train tab" : "Recovery session set"); },
