@@ -125,7 +125,7 @@ function viewStats() {
   h += `<div class="grid2" style="margin-bottom:12px">${kpi("Streak", `${st} day${st === 1 ? "" : "s"}`, (scoreFor(k) || 0) >= 70 ? "daily score ≥ 70%" : "≥ 70% days · today in progress")}
     ${kpi("Avg score (7 days)", sc7.length ? Math.round(sc7.reduce((a, b) => a + b, 0) / sc7.length) + "%" : "—", `${sc7.length} days logged`)}
     ${kpi("Workouts this week", `${doneW} / ${planned}`, wi.w >= 1 ? wi.label : "program week")}${kpi("PRs", prs.length, `${allDone} workouts logged`)}</div>`;
-  h += challengeCard() + badgesCard() + volumeCard(k);
+  h += challengeCard() + badgesCard() + strengthLevelsCard() + recoveryTrendCard(k) + volumeCard(k);
   h += `<div class="card"><h2>Calories (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].kcal })), band: [t.kcalLo, t.kcalHi] })}<div class="tiny mut">Green band = your target range (${t.kcalLo}–${t.kcalHi} kcal).</div></div>`;
   h += `<div class="card"><h2>Protein (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].protein })), band: [t.proteinMin, t.protein, 1.4] })}<div class="tiny mut">Green = at or above your ${t.proteinMin} g minimum.</div></div>`;
   const heat = Array.from({ length: 28 }, (_, i) => L.addDays(k, i - 27));

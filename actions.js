@@ -1,4 +1,5 @@
 /* Sheets, demo data, rendering and event handling. */
+function recRefresh() { const b = document.getElementById("recbox"); if (b) b.innerHTML = recoveryCard(UI.viewDate); else render(); }
 function tickRow(el, on) { el.classList.toggle("done", !!on); el.querySelector(".box").textContent = on ? "✅" : "⬜"; }
 function openSheet(html) { document.getElementById("sheet").innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; }
 function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
@@ -220,7 +221,7 @@ const actions = {
     (sets[ex.name] = sets[ex.name] || [])[s] = set; save();
     if (L.isPR(set, hist)) { confetti(); toast(`🏆 New PR! ${ex.name}: ${set.w} kg × ${set.r}`); }
     if (navigator.vibrate) navigator.vibrate(15);
-    const n = Math.max(L.setsFor(ex.n, weekInfo(UI.viewDate).ph), sets[ex.name].length), more = sets[ex.name].filter(x => x && x.r > 0).length < n;
+    const n = Math.max(L.setsFor(ex.n, dayPhase(UI.viewDate)), sets[ex.name].length), more = sets[ex.name].filter(x => x && x.r > 0).length < n;
     if (more || (UI.focus || 0) < wo.exercises.length - 1) startTimer(L.restSeconds(ex.rest), ex.name);
     if (!more && (UI.focus || 0) < wo.exercises.length - 1) { UI.focus++; UI.focusDraft = null; }
     focusSheet();
@@ -297,7 +298,7 @@ const actions = {
   trainDay: el => { UI.trainDay = el.dataset.v; render(); },
   addSet: el => {
     const sets = mutLog(UI.viewDate).workout.sets, n = el.dataset.ex, ex = findEx(n), cur = sets[n] || [];
-    while (cur.length < L.setsFor(ex.n, weekInfo(UI.viewDate).ph)) cur.push({});
+    while (cur.length < L.setsFor(ex.n, dayPhase(UI.viewDate))) cur.push({});
     cur.push({}); sets[n] = cur; save(); render();
   },
   woDone: () => {
@@ -313,6 +314,14 @@ const actions = {
   plates: () => platesSheet(),
   eatDay: el => { UI.eatDay = el.dataset.v; render(); },
   openGrocery: () => grocerySheet(),
+  recSet: el => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { [el.dataset.f]: Number(el.dataset.v) }); save(); recRefresh(); },
+  recPain: () => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { pain: !(l.recovery || {}).pain }); save(); recRefresh(); },
+  recApply: el => { const l = mutLog(UI.viewDate); l.recovery.applied = el.dataset.v; save(); render(); toast(el.dataset.v === "light" ? "Lighter session set. Check the Train tab" : "Recovery session set"); },
+  recUndo: () => { const l = mutLog(UI.viewDate); if (l.recovery) delete l.recovery.applied; save(); render(); toast("Back to the normal session"); },
+  deloadSet: el => { const mon = weekStartOf(el.dataset.v === "next" ? L.addDays(UI.viewDate, 7) : UI.viewDate); D().deloads = [...new Set((D().deloads || []).concat(mon))]; save(); render(); toast(`Deload week from ${fmtDate(mon)}. Half the sets, about 10% lighter`); },
+  deloadCancel: () => { const mon = weekStartOf(UI.viewDate); D().deloads = (D().deloads || []).filter(d => d !== mon); save(); render(); toast("Deload cancelled"); },
+  deloadSnooze: () => { D().deloadSnooze = L.addDays(UI.viewDate, 7); save(); render(); toast("OK. I'll ask again in a week if it's still needed"); },
+  strengthOpen: el => strengthSheet(el.dataset.id),
   openPrep: () => prepSheet(),
   gTick: el => { const g = groceryState(), k = el.dataset.k; if (g.checked[k]) delete g.checked[k]; else { g.checked[k] = true; g.at = g.at || TODAY; } save(); tickRow(el, g.checked[k]);
     const left = groceryList().flatMap(c => c.items).filter(x => !g.checked[x.key]).length, n = document.getElementById("g-left"); if (n) n.textContent = left; if (!left) { confetti(); toast("All shopping done 🎉"); } },
@@ -380,6 +389,7 @@ document.addEventListener("change", e => {
   if (el.dataset.wtest) { UI.wiz.d.tests[el.dataset.wtest] = { value: num(el.value), date: TODAY }; document.getElementById("wizbody").innerHTML = wizardBody(); return; }
   if (el.dataset.test) { const t = D().tests = D().tests || {}; t[el.dataset.test] = Object.assign(t[el.dataset.test] || {}, { value: num(el.value), date: (t[el.dataset.test] || {}).date || TODAY }); save(); render(); return; }
   if (el.dataset.testdate) { const t = D().tests = D().tests || {}; t[el.dataset.testdate] = Object.assign(t[el.dataset.testdate] || {}, { date: el.value }); save(); render(); return; }
+  if (el.dataset.rec) { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { [el.dataset.rec]: num(el.value) }); save(); recRefresh(); return; }
   if (el.dataset.ing) { UI.recipe.ing[Number(el.dataset.ing)][1] = num(el.value) || 0; UI.recipe.name = document.getElementById("rb-name").value; renderBuilder(); return; }
   if (el.id === "rb-serv" || el.id === "rb-name") { UI.recipe.name = document.getElementById("rb-name").value; UI.recipe.servings = Math.max(1, num(document.getElementById("rb-serv").value) || 1); UI.recipe.method = document.getElementById("rb-method").value; renderBuilder(); return; }
   if (el.dataset.field) { const l = mutLog(UI.viewDate); l[el.dataset.field] = el.dataset.field === "notes" ? el.value : num(el.value); save(); refreshToday(); return; }

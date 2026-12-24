@@ -77,6 +77,7 @@ function viewToday() {
   let h = dateBar(k);
   h += `<div class="card heroCard" id="scorebox">${scoreBox(k)}</div>`;
   if (k === TODAY) h += `<div class="card" id="remindbox">${reminderBox()}</div>` + prepNudge(k);
+  h += `<div class="card" id="recbox">${recoveryCard(k)}</div>` + deloadCard(k);
   if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">TODAY'S WORKOUT · 21:30</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
       ${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn okb" data-act="focusOpen">▶ Start</button>`}</div>
       <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div></div>`;
@@ -133,13 +134,16 @@ function exCard(ex, k, wi, l) {
 }
 
 function viewTrain() {
-  const k = UI.viewDate, dk = UI.trainDay || L.weekdayKey(k), wo = workoutFor(dk), wi = weekInfo(k), l = getLog(k);
+  const k = UI.viewDate, dk = UI.trainDay || L.weekdayKey(k), wo = workoutFor(dk), wi = { ...weekInfo(k), ph: dayPhase(k) }, l = getLog(k);
   let h = dateBar(k);
   h += `<div class="chips scroller" style="margin-bottom:10px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="trainDay" data-v="${d}">${d}</button>`).join("")}</div>
     <div class="row" style="margin-bottom:10px"><button class="btn sec sm" style="flex:1" data-act="libraryOpen">📚 Library (${EXLIB.length})</button><button class="btn sec sm" style="flex:1" data-act="plates">🧮 Plates</button><button class="btn sec sm" style="flex:1" data-act="exAdd" data-day="${dk}">＋ Exercise</button></div>`;
   if (dk !== L.weekdayKey(k)) h += `<div class="note info">Showing ${dk}'s workout. Sets you log are saved to <b>${fmtDate(k)}</b>.</div>`;
   if (wi.ph === "ramp") h += `<div class="note"><b>Ramp-in week:</b> 1 set fewer than normal, stop with 2–3 reps in the tank.</div>`;
-  if (wi.ph === "deload") h += `<div class="note info"><b>Deload week:</b> half the sets, about 10% lighter. Recover and come back stronger.</div>`;
+  if (wi.ph === "deload") h += `<div class="note info"><b>Deload week${(D().deloads || []).includes(weekStartOf(k)) ? " (your call from the check-in)" : ""}:</b> half the sets, about 10% lighter. Recover and come back stronger.${(D().deloads || []).includes(weekStartOf(k)) ? ' <button class="chip" data-act="deloadCancel">Cancel deload</button>' : ""}</div>`;
+  if (wi.ph === "light" || wi.ph === "recover") h += `<div class="note">🔋 <b>${wi.ph === "light" ? "Lighter session" : "Recovery session"} (from your check-in):</b> ${wi.ph === "light" ? "1 set fewer and about 10% lighter" : "half the sets and about 20% lighter"}. Stop well short of failure. <button class="chip" data-act="recUndo">Back to normal</button></div>`;
+  else if (wo && dk === L.weekdayKey(k) && !(getLog(k).recovery || {}).energy && k === TODAY) h += `<div class="note info">🔋 Do the 10-second recovery check-in on the Today tab and today's session adjusts to how you feel.</div>`;
+  h += deloadCard(k);
   if (wi.block > 1 && wi.week === 1) h += `<div class="note good">🎉 <b>Block ${wi.block} starts today.</b> New targets are based on your best lifts so far.</div>`;
   if (!wo) return h + `<div class="card"><h2>😌 Rest day</h2><p class="small">8–10k steps plus a 15-min follow-along stretch. Want to train anyway? Tap <b>＋ Exercise</b>.</p><a href="https://www.youtube.com/watch?v=L_xrDAtykMI" target="_blank" rel="noopener">▶ 15-min stretch (Tom Merrick)</a></div>`;
   h += `<div class="card wocard"><div class="row between"><div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>

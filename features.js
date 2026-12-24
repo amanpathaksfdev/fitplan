@@ -86,7 +86,7 @@ function libDetail(id) {
 function focusSheet() {
   const k = UI.viewDate, wo = workoutFor(UI.trainDay || L.weekdayKey(k));
   if (!wo) return;
-  const i = Math.min(UI.focus || 0, wo.exercises.length - 1), ex = wo.exercises[i], wi = weekInfo(k), hist = exHistory(ex.name, k);
+  const i = Math.min(UI.focus || 0, wo.exercises.length - 1), ex = wo.exercises[i], wi = { ...weekInfo(k), ph: dayPhase(k) }, hist = exHistory(ex.name, k);
   const sug = L.suggestWeight(ex, hist, wi.ph), n = L.setsFor(ex.n, wi.ph), logged = (getLog(k).workout.sets || {})[ex.name] || [];
   const rows = Math.max(n, logged.length), inc = L.increment(ex, sug.weight || 10), next = Array.from({ length: rows }, (_, s) => s).find(s => !(logged[s] && logged[s].r > 0));
   const warm = warmupText(ex, sug.weight), plates = platesText(ex, sug.weight), target = blockTargetFor(ex, k);

@@ -24,7 +24,8 @@
 
   function setsFor(n, ph) {
     if (ph === "ramp") return Math.max(n - 1, 1);
-    if (ph === "deload") return Math.ceil(n / 2);
+    if (ph === "deload" || ph === "recover") return Math.ceil(n / 2);
+    if (ph === "light") return Math.max(n - 1, 2);
     return n;
   }
 
@@ -71,6 +72,9 @@
     if (ph === "deload") {
       weight = roundTo(weight * 0.9, increment(ex, weight));
       reason = "Deload week: about 10% lighter, half the sets";
+    } else if (ph === "light" || ph === "recover") {
+      weight = roundTo(weight * (ph === "light" ? 0.9 : 0.8), increment(ex, weight));
+      reason = ph === "light" ? "Lighter session (check-in): about 10% lighter, 1 set fewer" : "Recovery session (check-in): about 20% lighter, half the sets";
     }
     return { weight, reason };
   }

@@ -29,6 +29,7 @@ function normalize(s) {
     const p = s.profiles[n] = Object.assign(blankProfile(), s.profiles[n] || {});
     p.adjust = Object.assign({ kcalDelta: 0, manual: {}, history: [] }, p.adjust || {});
     p.overrides = Object.assign({ prices: {}, enabled: {}, food: {} }, p.overrides || {});
+    p.deloads = p.deloads || [];
   });
   if (!s.profiles[s.active]) s.active = Object.keys(s.profiles)[0] || null;
   return s;
@@ -71,8 +72,12 @@ const num = v => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
 const r1 = v => Math.round(v * 10) / 10;
 
 /** Rolling plan: block 1, 2, 3… of 12 weeks each, continuing forever. */
+/** Deloads you chose (from the recovery check-in) replace the next planned deload within 3 weeks. */
 function weekInfo(k) {
-  const b = L.blockInfo(S.start, k), ph = L.blockPhase(b.block, b.week);
+  const b = L.blockInfo(S.start, k), mine = (S.active && S.profiles[S.active] && S.profiles[S.active].deloads) || [], mon = weekStartOf(k);
+  let ph = L.blockPhase(b.block, b.week);
+  if (mine.includes(mon)) ph = "deload";
+  else if (ph === "deload" && mine.some(d => d < mon && d >= L.addDays(mon, -21))) ph = "normal";
   const label = b.abs === 0 ? `Plan starts ${fmtDate(S.start)}` : b.block === 1 ? `Week ${b.week} of 12` : `Block ${b.block} · Week ${b.week} of 12`;
   return { w: b.abs, block: b.block, week: b.week, ph, label, phLabel: b.abs ? { ramp: "Ramp-in", deload: "Deload", normal: "Training" }[ph] : "" };
 }

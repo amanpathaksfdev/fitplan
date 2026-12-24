@@ -94,3 +94,7 @@ h2.sect { font-size: 16px; color: var(--pri-d); margin: 18px 4px 8px; }
 .swap { border-top: 1px solid var(--line2); padding: 8px 0; } .swap:first-of-type { border-top: 0; }
 .tick { cursor: pointer; } .tick .box { font-size: 18px; width: 26px; flex: none; }
 .tick.done b, .tick.done .body { text-decoration: line-through; opacity: .5; } .tick.done .kc { opacity: .5; }
+.recrow { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 6px; margin: 4px 0; } .recrow .chip { padding: 5px 8px; font-size: 12px; }
+.lvl { padding: 8px 0; border-top: 1px solid var(--line2); cursor: pointer; } .lvl:first-of-type { border-top: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; } .legend i, i.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.card.deload { border: 2px solid var(--warn); }
