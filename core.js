@@ -17,7 +17,7 @@ const UI = { tab: params.get("tab") || "today", viewDate: params.get("date") || 
 function nextMonday(k) { let d = k; while (L.weekdayKey(d) !== "Mon") d = L.addDays(d, 1); return d; }
 function blankProfile() {
   return { logs: {}, overrides: { prices: {}, enabled: {}, food: {} }, spends: [], purchases: {}, vitD: [],
-           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [] };
+           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, goal: { mode: "cut" } };
 }
 function fresh() { return { version: 1, active: "Aman", start: nextMonday(TODAY), settings: {}, profiles: {} }; }
 /** Fills in fields added in later versions so old backups keep working. */
@@ -41,7 +41,11 @@ function save() { if (!demoMode) localStorage.setItem(STORE, JSON.stringify(S));
 
 const P = () => PLAN[S.active];
 const D = () => S.profiles[S.active];
-const targets = () => L.effectiveTargets(P().targets, D().adjust);
+/** Daily targets: the plan + check-in changes; in Maintain / Lean bulk mode calories follow the maintenance estimate. */
+function targets() {
+  const base = L.effectiveTargets(P().targets, D().adjust), g = goalMode();
+  return g === "cut" ? base : { ...base, ...L.goalCalories(maintEstimate(), g) };
+}
 const emptyLog = () => ({ meals: {}, extra: [], supps: {}, workout: { sets: {}, done: false } });
 function getLog(k) { return D().logs[k] || emptyLog(); }
 function mutLog(k) {
@@ -54,7 +58,7 @@ function mutLog(k) {
 }
 function dayPlanFor(wd, prof, name) { return L.mergeDay(PLAN[name || S.active].days[wd], ((prof || D()).mealEdits || {})[wd]); }
 const dayPlan = k => dayPlanFor(L.weekdayKey(k));
-const allExercises = () => Object.values(P().workouts).filter(Boolean).flatMap(w => w.exercises);
+const allExercises = () => WEEK.map(d => workoutFor(d)).filter(Boolean).flatMap(w => w.exercises);
 const findEx = name => allExercises().find(e => e.name === name);
 
 // ---------- formatting ----------
@@ -65,10 +69,11 @@ const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
 const num = v => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
 const r1 = v => Math.round(v * 10) / 10;
 
+/** Rolling plan: block 1, 2, 3… of 12 weeks each, continuing forever. */
 function weekInfo(k) {
-  const w = L.programWeek(S.start, k), active = w >= 1 && w <= 12, ph = active ? L.phase(w) : "normal";
-  const label = w === 0 ? `Plan starts ${fmtDate(S.start)}` : w > 12 ? `Week ${w} · 12-week plan complete 🎉` : `Week ${w} of 12`;
-  return { w, ph, label, phLabel: active ? { ramp: "Ramp-in", deload: "Deload", normal: "Training" }[ph] : "" };
+  const b = L.blockInfo(S.start, k), ph = L.blockPhase(b.block, b.week);
+  const label = b.abs === 0 ? `Plan starts ${fmtDate(S.start)}` : b.block === 1 ? `Week ${b.week} of 12` : `Block ${b.block} · Week ${b.week} of 12`;
+  return { w: b.abs, block: b.block, week: b.week, ph, label, phLabel: b.abs ? { ramp: "Ramp-in", deload: "Deload", normal: "Training" }[ph] : "" };
 }
 
 // ---------- derived data ----------
@@ -274,7 +279,7 @@ function reportText() {
   for (let i = 0; i < 7; i++) {
     const k = L.addDays(start, i), l = D().logs[k], sc = l ? L.dailyScore(dayPlan(k), l, t) : null;
     days.push({ logged: !!l, score: sc ? sc.score : 0, kcal: sc ? sc.totals.kcal : 0, protein: sc ? sc.totals.protein : 0, steps: (l && l.steps) || 0,
-      sleep: (l && l.sleep) || 0, workoutPlanned: !!P().workouts[L.weekdayKey(k)], workoutDone: !!(l && l.workout && l.workout.done) });
+      sleep: (l && l.sleep) || 0, workoutPlanned: !!workoutFor(L.weekdayKey(k)), workoutDone: !!(l && l.workout && l.workout.done) });
   }
   const ma = L.movingAverage(weights()), at = k => { const c = ma.filter(x => x.date <= k); return c.length ? c[c.length - 1].value : null; };
   return L.weeklyReport({ name: S.active, weekLabel: weekInfo(end).label, rangeLabel: `${shortDate(start)} – ${shortDate(end)}`, days,

@@ -13,6 +13,9 @@ function settingsSheet() {
       <div><label class="f">Rest-timer sound</label><select data-setting="sound"><option value="1" ${S.settings.sound ? "selected" : ""}>On</option><option value="0" ${S.settings.sound ? "" : "selected"}>Off</option></select></div>
       <div><label class="f">Barbell weight (kg)</label><input type="number" inputmode="decimal" data-setting="bar" value="${S.settings.bar}"></div>
       <div><label class="f">EZ bar weight (kg)</label><input type="number" inputmode="decimal" data-setting="ezBar" value="${S.settings.ezBar}"></div></div>
+    <h3>Goal for this block</h3><div class="grid2"><div><label class="f">Mode</label><select data-setting="goal">${[["cut", "Cut (lose fat)"], ["maintain", "Maintain"], ["bulk", "Lean bulk (+250 kcal)"]].map(([v, n]) => `<option value="${v}" ${goalMode() === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div><label class="f">Goal weight (kg)</label><input type="number" inputmode="decimal" step="0.5" data-setting="goalWeight" value="${goalWeight()}"></div></div>
+    <p class="tiny mut">The plan keeps rolling after 12 weeks as Block 2, 3… with new strength targets from your best lifts. Maintain and Lean bulk use your measured maintenance calories.</p>
     <h3>Daily targets</h3><div class="grid2">${TARGET_FIELDS.map(([f, lb]) => `<div><label class="f">${lb} <span class="mut">(plan ${plan[f]})</span></label><input type="number" inputmode="decimal" data-target="${f}" value="${t[f]}"></div>`).join("")}</div>
     <button class="btn ghost" style="margin-top:8px" data-act="resetTargets">Reset targets to the plan</button>
     <h3>Reminders on your phone</h3><p class="small mut">Download a calendar file with every meal, supplement, water, gym and bedtime reminder (repeating, with alerts). Open it and tap <b>Add all</b> (iPhone) or import it into Google Calendar (Android).</p>
@@ -129,6 +132,7 @@ function render() {
   applyTheme(); renderChrome();
   document.getElementById("main").innerHTML = { today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, money: viewMoney, stats: viewStats }[UI.tab]();
   if (UI.tab === "body") loadPhotos();
+  checkBadges();
 }
 function refreshToday() {
   [["scorebox", scoreBox], ["nutribox", nutriBox]].forEach(([id, fn]) => { const el = document.getElementById(id); if (el) el.innerHTML = fn(UI.viewDate); });
@@ -141,6 +145,62 @@ function addFoodToLog(f, m) {
   const rec = D().recentFoods.filter(n => n !== f.name); rec.unshift(f.name); D().recentFoods = rec.slice(0, 8);
 }
 const actions = {
+  qWeigh: () => { UI.tab = "today"; render(); const w = document.querySelector('[data-field="weight"]'); if (w) { w.scrollIntoView({ block: "center" }); w.focus(); } },
+  demo: el => demoSheet(el.dataset.ex),
+  libraryOpen: () => librarySheet({ mode: "browse", q: "", muscle: "", equip: "" }),
+  libMuscle: el => { UI.lib.muscle = UI.lib.muscle === el.dataset.v ? "" : el.dataset.v; librarySheet(); },
+  libEquip: el => { UI.lib.equip = UI.lib.equip === el.dataset.v ? "" : el.dataset.v; librarySheet(); },
+  libOpen: el => libDetail(el.dataset.id),
+  libBack: () => librarySheet(),
+  exSwap: el => {
+    const wd = el.dataset.day, i = Number(el.dataset.i), base = PLAN[S.active].workouts[wd].exercises[i], m = (base.muscles || [])[0] || "";
+    librarySheet({ mode: "swap", day: wd, slot: i, fromName: base.name, q: "", equip: "", muscle: LIB_MUSCLE[m] || "" });
+  },
+  exAdd: el => librarySheet({ mode: "add", day: el.dataset.day, q: "", muscle: "", equip: "" }),
+  libUse: el => {
+    const e = EXLIB.find(x => x.id === el.dataset.id), c = UI.lib, d = D();
+    if (c.mode === "swap") { const slot = PLAN[S.active].workouts[c.day].exercises[c.slot]; d.exSwaps = d.exSwaps || {}; (d.exSwaps[c.day] = d.exSwaps[c.day] || {})[c.slot] = libToExercise(e, slot); toast(`Swapped in ${e.n}`); }
+    else { d.exExtra = d.exExtra || {}; (d.exExtra[c.day] = d.exExtra[c.day] || []).push(libToExercise(e)); toast(`Added ${e.n} to ${c.day}`); }
+    save(); closeSheet(); UI.tab = "train"; UI.trainDay = c.day === L.weekdayKey(UI.viewDate) ? null : c.day; render();
+  },
+  libAddTo: el => { UI.lib = Object.assign(UI.lib || {}, { mode: "add", day: el.dataset.day }); actions.libUse(el); },
+  exRemove: el => { const a = D().exExtra[el.dataset.day]; a.splice(Number(el.dataset.i), 1); save(); render(); },
+  exRestore: el => { delete D().exSwaps[el.dataset.day][el.dataset.i]; save(); render(); toast("Back to the plan's exercise"); },
+  focusOpen: () => { UI.focus = 0; UI.focusDraft = null; focusSheet(); },
+  fNav: el => { UI.focus = Math.max(0, (UI.focus || 0) + Number(el.dataset.d)); UI.focusDraft = null; focusSheet(); },
+  fStep: el => { const f = el.dataset.f, d = Number(el.dataset.d); UI.focusDraft[f] = Math.max(0, Math.round((UI.focusDraft[f] + d) * 100) / 100); document.getElementById(`f-${f}`).textContent = UI.focusDraft[f]; if (navigator.vibrate) navigator.vibrate(8); },
+  fLog: el => {
+    const wo = workoutFor(UI.trainDay || L.weekdayKey(UI.viewDate)), ex = wo.exercises[UI.focus || 0], s = Number(el.dataset.s), sets = mutLog(UI.viewDate).workout.sets;
+    const hist = exHistory(ex.name, UI.viewDate), set = { w: UI.focusDraft.w, r: UI.focusDraft.r };
+    (sets[ex.name] = sets[ex.name] || [])[s] = set; save();
+    if (L.isPR(set, hist)) { confetti(); toast(`🏆 New PR! ${ex.name}: ${set.w} kg × ${set.r}`); }
+    if (navigator.vibrate) navigator.vibrate(15);
+    const n = Math.max(L.setsFor(ex.n, weekInfo(UI.viewDate).ph), sets[ex.name].length), more = sets[ex.name].filter(x => x && x.r > 0).length < n;
+    if (more || (UI.focus || 0) < wo.exercises.length - 1) startTimer(L.restSeconds(ex.rest), ex.name);
+    if (!more && (UI.focus || 0) < wo.exercises.length - 1) { UI.focus++; UI.focusDraft = null; }
+    focusSheet();
+  },
+  fFinish: () => { closeSheet(); const l = mutLog(UI.viewDate); if (!l.workout.done) actions.woDone(); else render(); },
+  grpSend: () => { const msg = document.getElementById("grp-msg").value.trim(); if (!msg) return toast("Type a message first"); window.open(waLink(msg), "_blank"); },
+  pastePartner: () => {
+    const fail = () => toast("Copy your partner's whole WhatsApp message first, then tap Paste");
+    if (!navigator.clipboard || !navigator.clipboard.readText) return fail();
+    navigator.clipboard.readText().then(txt => {
+      const p = parseChallengeCode(txt);
+      if (!p) return fail();
+      if (p.who === S.active) return toast("That's your own code. Paste your partner's");
+      S.partner = S.partner || {}; S.partner[p.who] = p; save(); render(); toast(`Got ${p.who}'s week ⚔️`);
+    }).catch(fail);
+  },
+  checkin: checkinSheet,
+  copyCheckin: () => (navigator.clipboard ? navigator.clipboard.writeText(UI.checkin).then(() => toast("Copied: paste it in WhatsApp")) : toast("Copy not supported here")),
+  useAdaptive: el => {
+    const a = D().adjust, v = Number(el.dataset.v), prev = JSON.parse(JSON.stringify(a.manual || {}));
+    a.manual = Object.assign({}, a.manual, { kcal: v - a.kcalDelta, kcalLo: v - 50 - a.kcalDelta, kcalHi: v + 100 - a.kcalDelta });
+    a.history.push({ date: UI.viewDate, delta: 0, kind: "adaptive", kcal: v, prevManual: prev }); save(); render(); toast(`New calorie target: ${v} kcal`);
+  },
+  setGoal: el => { D().goal = Object.assign(D().goal || {}, { mode: el.dataset.v }); save(); render(); toast(`Goal: ${{ cut: "Cut", maintain: "Maintain", bulk: "Lean bulk" }[el.dataset.v]}`); },
+
   who: el => { S.active = el.dataset.v; UI.statEx = null; UI.cmpA = UI.cmpB = null; save(); render(); },
   pickMe: el => {
     if (el.dataset.confirm && !confirm(`Make this ${el.dataset.v}'s phone? ${S.active}'s data stays saved here.`)) return;
@@ -195,7 +255,13 @@ const actions = {
     while (cur.length < L.setsFor(ex.n, weekInfo(UI.viewDate).ph)) cur.push({});
     cur.push({}); sets[n] = cur; save(); render();
   },
-  woDone: () => { const l = mutLog(UI.viewDate); l.workout.done = !l.workout.done; save(); render(); if (l.workout.done) { toast("Workout logged 💪"); stopTimer(); } },
+  woDone: () => {
+    const l = mutLog(UI.viewDate); l.workout.done = !l.workout.done; save(); render();
+    if (!l.workout.done) return;
+    toast("Workout logged 💪"); stopTimer();
+    const wo = workoutFor(UI.trainDay || L.weekdayKey(UI.viewDate)), prs = allPRs().filter(p => p.date === UI.viewDate);
+    setTimeout(() => sharePrompt(`💪 ${S.active} finished ${wo ? wo.title : "the workout"}${prs.length ? ` · 🏆 ${prs.length} PR${prs.length > 1 ? "s" : ""}: ${prs.slice(0, 3).map(p => `${p.ex} ${p.w}×${p.r}`).join(", ")}` : ""}`, "Workout logged 💪"), 400);
+  },
   tStart: el => { const ex = findEx(el.dataset.ex); startTimer(L.restSeconds(ex.rest), ex.name); },
   tAdj: el => { if (timer) { timer.end += Number(el.dataset.d) * 1000; timer.total = Math.max(timer.total, Math.round((timer.end - Date.now()) / 1000)); updateTimer(); } },
   tStop: stopTimer,
@@ -214,7 +280,7 @@ const actions = {
     a.kcalDelta += adv.delta; a.history.push({ date: UI.viewDate, delta: adv.delta }); save(); render();
     toast(`New calorie target: ${targets().kcal} kcal`);
   },
-  undoAdjust: () => { const a = D().adjust, last = a.history.pop(); if (last) a.kcalDelta -= last.delta; save(); render(); },
+  undoAdjust: () => { const a = D().adjust, last = a.history.pop(); if (last) { a.kcalDelta -= last.delta || 0; if (last.prevManual) a.manual = last.prevManual; } save(); render(); },
   resetTargets: () => { if (confirm("Reset all targets (including check-in calorie changes) back to the plan?")) { D().adjust = { kcalDelta: 0, manual: {}, history: [] }; save(); settingsSheet(); } },
   suppOn: el => { const o = D().overrides, s = L.budget(P(), o).supps.find(x => x.id === el.dataset.id); o.enabled[s.id] = !s.on; save(); render(); },
   addSpend: () => {
@@ -247,6 +313,7 @@ document.addEventListener("click", e => {
 document.addEventListener("input", e => {
   if (e.target.id === "food-q") document.getElementById("food-results").innerHTML = foodResults(e.target.value.trim());
   if (e.target.id === "pc-w") updatePlates();
+  if (e.target.id === "lib-q") { UI.lib.q = e.target.value; renderLibResults(); }
 });
 
 document.addEventListener("change", e => {
@@ -280,6 +347,8 @@ document.addEventListener("change", e => {
     if (f === "theme") { S.settings.theme = el.value; applyTheme(); }
     if (f === "sound") S.settings.sound = el.value === "1";
     if ((f === "bar" || f === "ezBar") && num(el.value) != null) S.settings[f] = num(el.value);
+    if (f === "goal") D().goal = Object.assign(D().goal || {}, { mode: el.value });
+    if (f === "goalWeight" && num(el.value) != null) D().goal = Object.assign(D().goal || {}, { weight: num(el.value) });
     save(); toast("Saved"); return;
   }
   if (el.id === "pc-bar") { updatePlates(); return; }
@@ -297,22 +366,3 @@ document.addEventListener("change", e => {
   }
 });
 
-// Keep reminders fresh while the app stays open on Today.
-setInterval(() => { if (UI.tab === "today" && UI.viewDate === TODAY) { const rb = document.getElementById("remindbox"); if (rb) rb.innerHTML = reminderBox(); } }, 60000);
-if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => S.settings.theme === "auto" && applyTheme());
-
-S = demoMode ? makeDemo() : load();
-if (params.get("who") && PLAN[params.get("who")]) S.active = params.get("who");
-// Step sync link: …/index.html?steps=8423 saves today's steps, then cleans the address bar.
-const linkSteps = parseSteps(params.get("steps"));
-if (linkSteps != null) {
-  setSteps(TODAY, linkSteps);
-  setTimeout(() => toast(`👟 ${linkSteps.toLocaleString("en-IN")} steps saved for today`), 300);
-  params.delete("steps"); window.history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : ""));
-}
-if (params.get("theme")) S.settings.theme = params.get("theme");
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
-if (S.settings.me && PLAN[S.settings.me]) S.active = S.settings.me;
-render();
-if (!demoMode && !params.get("who") && !S.settings.me) welcomeSheet();
-window.__fitplan = { state: () => S, render };

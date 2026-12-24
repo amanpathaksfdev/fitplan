@@ -44,8 +44,9 @@
    * history: past sessions (oldest first), each { date, sets: [{ w, r }] }.
    */
   function suggestWeight(ex, history, ph) {
-    if (ex.start == null) return { weight: null, reason: ex.startLabel };
     const sessions = (history || []).filter(s => s.sets && s.sets.some(x => x.w > 0 && x.r > 0));
+    // No plan weight (bodyweight or library exercise): progress only once you've logged a weight.
+    if (ex.start == null && !sessions.length) return { weight: null, reason: ex.startLabel };
     let weight, reason;
     if (!sessions.length) {
       weight = ex.start;
@@ -330,9 +331,145 @@
     return out.join("\r\n") + "\r\n";
   }
 
+
+  // ---------- rolling 12-week blocks ----------
+  /** Block 1, 2, 3… of 12 weeks each, counted from the plan start date. */
+  function blockInfo(startKey, k) {
+    const abs = programWeek(startKey, k);
+    if (abs === 0) return { block: 0, week: 0, abs: 0 };
+    return { block: Math.floor((abs - 1) / 12) + 1, week: ((abs - 1) % 12) + 1, abs };
+  }
+  /** Block 1: ramp-in weeks 1–2, deloads in weeks 7 and 12. Later blocks: deload every 6th week. */
+  function blockPhase(block, week) {
+    if (block <= 0) return "normal";
+    if (block === 1) return phase(week);
+    return week === 6 || week === 12 ? "deload" : "normal";
+  }
+  /** Strength target for a block: block 1 uses the plan; later blocks build on your best top set with smaller jumps. */
+  function blockTarget(ex, block, bestTop) {
+    if (ex.target == null) return null;
+    if (block <= 1) return ex.target;
+    const base = Math.max(bestTop || 0, ex.target), inc = increment(ex, base);
+    const gain = (ex.target / ex.start - 1) * Math.pow(0.7, block - 1);
+    return Math.max(roundTo(base * (1 + gain), inc), base + inc);
+  }
+  /** Calorie targets for the block goal, from a maintenance estimate. */
+  function goalCalories(maintenance, goal) {
+    const off = { cut: -550, maintain: 0, bulk: 250 }[goal] || 0, kcal = Math.round((maintenance + off) / 10) * 10;
+    return { kcal, kcalLo: kcal - (goal === "maintain" ? 100 : 50), kcalHi: kcal + 100 };
+  }
+
+  // ---------- adaptive maintenance (MacroFactor-style) ----------
+  /**
+   * Maintenance ≈ average logged intake − (weight slope × 7,700 kcal/kg).
+   * The slope is a least-squares line through the raw weigh-ins: it ignores day-to-day water noise
+   * without the lag a moving average adds during steady loss.
+   * intakes: [{date, kcal}] (days with food logged) · weighIns: [{date, value}] (raw morning weights).
+   */
+  function adaptiveTDEE(intakes, weighIns, endKey, days = 21) {
+    const from = addDays(endKey, -(days - 1));
+    const food = intakes.filter(x => x.date >= from && x.date <= endKey && x.kcal > 0);
+    const wts = weighIns.filter(x => x.date >= from && x.date <= endKey);
+    if (food.length < 10 || wts.length < 8) return null;
+    const xs = wts.map(p => daysBetween(from, p.date)), ys = wts.map(p => p.value);
+    if (Math.max(...xs) - Math.min(...xs) < 10) return null;
+    const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+    const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+    const avgIntake = food.reduce((a, x) => a + x.kcal, 0) / food.length;
+    return { tdee: Math.round((avgIntake - slope * 7700) / 10) * 10, avgIntake: Math.round(avgIntake),
+             weeklyChange: slope * 7, days: food.length, confidence: food.length >= 17 && wts.length >= 14 ? "high" : "medium" };
+  }
+
+  // ---------- muscle volume ----------
+  const MUSCLE_RULES = [
+    [/bench|chest fly|cable fly/i, { Chest: 1, Triceps: 0.5, Shoulders: 0.5 }], [/incline.*press/i, { Chest: 1, Shoulders: 0.5, Triceps: 0.5 }],
+    [/dips/i, { Chest: 0.5, Triceps: 1 }], [/overhead press|shoulder press/i, { Shoulders: 1, Triceps: 0.5 }],
+    [/lateral raise/i, { Shoulders: 1 }], [/face pull|rear-delt/i, { Shoulders: 1, Back: 0.5 }],
+    [/pushdown|triceps|skull/i, { Triceps: 1 }], [/straight-arm/i, { Back: 1 }],
+    [/row|pulldown|pull-ups/i, { Back: 1, Biceps: 0.5 }], [/leg curl/i, { Hamstrings: 1 }], [/curl/i, { Biceps: 1 }],
+    [/romanian/i, { Hamstrings: 1, Glutes: 1 }], [/deadlift/i, { Hamstrings: 1, Glutes: 1, Back: 0.5 }],
+    [/squat|leg press/i, { Quads: 1, Glutes: 0.5 }], [/leg extension/i, { Quads: 1 }],
+    [/hip thrust/i, { Glutes: 1, Hamstrings: 0.5 }], [/calf/i, { Calves: 1 }], [/plank|leg raise/i, { Abs: 1 }],
+  ];
+  const MUSCLE_RANGE = { Chest: [10, 20], Back: [10, 20], Shoulders: [10, 20], Biceps: [8, 16], Triceps: [8, 16], Quads: [10, 20], Hamstrings: [8, 16], Glutes: [8, 16], Calves: [6, 16], Abs: [6, 16] };
+  function musclesFor(name) { const r = MUSCLE_RULES.find(([re]) => re.test(name)); return r ? r[1] : {}; }
+  /** Weighted hard sets per muscle: sessions = [{ex, sets}] (only sets with reps count). */
+  function muscleVolume(sessions) {
+    const v = Object.fromEntries(Object.keys(MUSCLE_RANGE).map(m => [m, 0]));
+    sessions.forEach(s => {
+      const n = (s.sets || []).filter(x => x && x.r > 0).length;
+      Object.entries(s.muscles || musclesFor(s.ex)).forEach(([m, f]) => { if (m in v) v[m] += n * f; });
+    });
+    return Object.entries(v).map(([m, sets]) => ({ muscle: m, sets: Math.round(sets * 10) / 10, lo: MUSCLE_RANGE[m][0], hi: MUSCLE_RANGE[m][1] }));
+  }
+
+  /** Warm-up ramp for a working weight: empty bar, then ~50%, 70%, 85%. */
+  function warmupSets(work, bar, inc = 2.5) {
+    if (!(work > 0)) return [];
+    const out = [];
+    if (bar > 0 && work >= bar + 15) out.push({ w: bar, r: 10 });
+    [[0.5, 8], [0.7, 5], [0.85, 2]].forEach(([p, r]) => {
+      const w = Math.max(bar, roundTo(work * p, inc));
+      if (w < work && (!out.length || w > out[out.length - 1].w)) out.push({ w, r });
+    });
+    return out;
+  }
+
+  // ---------- badges ----------
+  const BADGES = [
+    ["streak", "🔥", "Streak", "days in a row ≥ 70%", [3, 7, 14, 30]], ["workouts", "🏋️", "Workouts", "workouts done", [1, 10, 25, 50, 72, 100]],
+    ["prs", "🏆", "Records", "personal records", [1, 10, 25, 50]], ["proteinDays", "🥚", "Protein", "days at protein target", [7, 30, 60]],
+    ["stepDays", "👟", "Steps", "days at step target", [7, 30, 60]], ["waterDays", "💧", "Hydration", "days at water target", [7, 30]],
+    ["kgLost", "⚖️", "Weight down", "kg lost (7-day avg)", [1, 3, 5]], ["blocks", "🎓", "Blocks", "12-week blocks finished", [1, 2, 4]],
+  ];
+  /** Every badge tier with earned/progress, from summary stats. */
+  function badges(stats) {
+    return BADGES.flatMap(([key, icon, name, desc, tiers]) => tiers.map(need => {
+      const v = stats[key] || 0;
+      return { id: `${key}-${need}`, icon, name: `${name} ${need}`, desc: `${need} ${desc}`, earned: v >= need, progress: Math.min(1, v / need), value: v, need };
+    }));
+  }
+  /** Longest run of consecutive dates (sorted keys) that pass. */
+  function bestStreak(keys, pass) {
+    let best = 0, cur = 0, prev = null;
+    [...keys].sort().forEach(k => {
+      if (!pass(k)) { cur = 0; prev = k; return; }
+      cur = prev && daysBetween(prev, k) === 1 && cur > 0 ? cur + 1 : 1; prev = k; best = Math.max(best, cur);
+    });
+    return best;
+  }
+
+  // ---------- partner challenge ----------
+  const CHALLENGES = [["workouts", "🏋️ Workouts"], ["proteinDays", "🥚 Protein days"], ["stepDays", "👟 Step days"], ["waterDays", "💧 Water days"], ["avgScore", "✅ Avg score"], ["prs", "🏆 PRs"]];
+  /** Head-to-head for the week: each category won by the higher number (ties count for nobody). */
+  function challenge(me, them) {
+    const rows = CHALLENGES.map(([k, label]) => {
+      const a = me[k] || 0, b = them[k] || 0;
+      return { key: k, label, me: a, them: b, winner: a > b ? "me" : b > a ? "them" : "tie" };
+    });
+    const mine = rows.filter(r => r.winner === "me").length, theirs = rows.filter(r => r.winner === "them").length;
+    return { rows, mine, theirs, result: mine > theirs ? "me" : theirs > mine ? "them" : "tie" };
+  }
+
+  /** Short daily check-in message for the WhatsApp group. */
+  function checkinText(c) {
+    const ok = b => (b ? "✅" : "⬜");
+    const fmt = n => Math.round(n).toLocaleString("en-IN");
+    return [`💪 *${c.name}'s check-in*: ${c.dateLabel}`,
+      `${ok(c.protein >= c.proteinMin)} Protein ${fmt(c.protein)}/${fmt(c.proteinMin)} g`,
+      `${ok(c.kcal >= c.kcalLo && c.kcal <= c.kcalHi)} Calories ${fmt(c.kcal)} kcal (target ${fmt(c.kcalTarget)})`,
+      `${ok(c.steps >= c.stepsTarget)} Steps ${fmt(c.steps)}/${fmt(c.stepsTarget)}`,
+      `${ok(c.water >= c.waterTarget)} Water ${c.water.toFixed(2)}/${c.waterTarget} L`,
+      c.workout ? `${ok(c.workoutDone)} ${c.workout}` : "😌 Rest day",
+      ...(c.prs && c.prs.length ? [`🏆 PR: ${c.prs.join(", ")}`] : []),
+      ...(c.weight ? [`⚖️ ${c.weight} kg`] : []),
+      `Score: ${c.score}%`].join("\n");
+  }
+
   const api = { dateKey, parseKey, addDays, daysBetween, weekdayKey, programWeek, phase, setsFor, increment, roundTo, e1rm,
                 suggestWeight, movingAverage, weeklyRate, checkinAdvice, dayTotals, supplementItems, dailyScore, budget, daysLeft,
                 streak, vitaminD, restSeconds, platesPerSide, navyBodyFat, effectiveTargets, canAdjust, mergeDay,
-                bestSet, isPR, findPRs, weeklyReport, searchFoods, minutesOf, reminders, buildICS };
+                bestSet, isPR, findPRs, weeklyReport, searchFoods, minutesOf, reminders, buildICS,
+                blockInfo, blockPhase, blockTarget, goalCalories, adaptiveTDEE, musclesFor, muscleVolume, warmupSets, badges, bestStreak, challenge, checkinText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Logic = api;
 })(typeof window !== "undefined" ? window : globalThis);
