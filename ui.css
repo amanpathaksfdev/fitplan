@@ -90,3 +90,5 @@ a.chip { display: inline-block; color: var(--pri-d); font-weight: 600; }
 .mac .bar { height: 7px; }
 h2.sect { font-size: 16px; color: var(--pri-d); margin: 18px 4px 8px; }
 .badge.good { background: var(--okbg); color: var(--ok); } .badge.bad { background: var(--badbg); color: var(--bad); }
+.rcard { background: var(--kpi); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-top: 8px; }
+.swap { border-top: 1px solid var(--line2); padding: 8px 0; } .swap:first-of-type { border-top: 0; }

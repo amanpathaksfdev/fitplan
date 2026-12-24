@@ -23,6 +23,9 @@
       ranges: p => (p.sex === "female" ? [[0.5, "warn", "Low"], [1.1, "good", "Normal"], [Infinity, "warn", "High: tell your doctor if you take creatine"]] : [[0.7, "warn", "Low"], [1.3, "good", "Normal"], [Infinity, "warn", "High: tell your doctor if you take creatine"]]) },
     { id: "alt", name: "ALT / SGPT (liver)", unit: "U/L", why: "Liver screen before herbal supplements.", months: 12,
       ranges: () => [[41, "good", "Normal"], [Infinity, "warn", "High: avoid herbal supplements and ask your doctor"]] },
+    { id: "testo", name: "Testosterone (total)", unit: "ng/dL", why: "Take it at 7–10 am, fasting. Low levels sap energy, libido and muscle gain; high levels in women can signal PCOS. If your report is in ng/mL, multiply by 100.", months: 12,
+      ranges: p => (p.sex === "female" ? [[15, "warn", "Low"], [70, "good", "Normal"], [Infinity, "warn", "High: often seen with PCOS, so see your doctor"]]
+        : [[264, "bad", "Low: repeat a morning test and see a doctor (endocrinologist)"], [916, "good", "Normal"], [Infinity, "warn", "High: discuss with your doctor"]]) },
     { id: "uric", name: "Uric acid", unit: "mg/dL", why: "Check before shilajit; high levels cause gout.", months: 12,
       ranges: p => (p.sex === "female" ? [[6, "good", "Normal"], [Infinity, "warn", "High"]] : [[7, "good", "Normal"], [Infinity, "warn", "High"]]) },
   ];
@@ -123,6 +126,8 @@
       const bad = (CONTRA[id] || []).filter(has);
       if (bad.length) add(id, "avoid", `Not suggested with your health conditions: ${bad.join(", ")}.`);
       else if (id === "shilajit" && val("uric") != null && interpret("uric", val("uric"), p).level !== "good") add(id, "avoid", "Your uric acid is high, so skip shilajit.");
+      else if (id === "shilajit" && val("testo") != null && p.sex !== "female" && val("testo") < 264) add(id, "doctor", `Testosterone ${val("testo")} ng/dL is low. That needs a doctor's check (sleep, weight, thyroid, hormones), not supplements.`);
+      else if (id === "shilajit" && val("testo") != null && p.sex !== "female") add(id, "consider", `Your testosterone (${val("testo")} ng/dL) is normal, so shilajit is unlikely to add much. Optional.`);
       else add(id, "consider", id === "shilajit" ? "Optional, with weak evidence. Test uric acid and liver first, and buy only lab-tested." : "Optional, for stress and sleep. Check thyroid (TSH) first.");
     });
     add("electrolytes", "consider", "For hot days and heavy sweating.");
@@ -132,6 +137,7 @@
   function baselineTests(p) {
     const ids = ["vitd", "b12", "hb", "hba1c", "ldl", "tg", "tsh", "creatinine", "alt"];
     if (p.sex === "female") ids.splice(2, 0, "ferritin");
+    if (p.sex !== "female" || (p.conditions || []).includes("pcos")) ids.push("testo");
     if ((p.supps || []).includes("shilajit")) ids.push("uric");
     return TESTS.filter(t => ids.includes(t.id));
   }

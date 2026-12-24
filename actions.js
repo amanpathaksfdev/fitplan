@@ -145,6 +145,16 @@ function addFoodToLog(f, m) {
   const rec = D().recentFoods.filter(n => n !== f.name); rec.unshift(f.name); D().recentFoods = rec.slice(0, 8);
 }
 const actions = {
+  mealDetail: el => mealDetailSheet(el.dataset.day, Number(el.dataset.i)),
+  mealSwap: el => {
+    const { wd, i } = UI.mealCtx, alt = mealAlternatives(wd, i)[Number(el.dataset.k)];
+    if (!alt) return;
+    const e = D().mealEdits[wd] = D().mealEdits[wd] || {};
+    e[i] = { name: alt.name, desc: alt.desc, kcal: Math.round(alt.kcal), protein: Math.round(alt.protein), carbs: Math.round(alt.carbs), fat: Math.round(alt.fat), fiber: Math.round(alt.fiber), parts: alt.parts, recipes: alt.recipes };
+    save(); render(); mealDetailSheet(wd, i); toast(`Swapped to ${alt.name}`);
+  },
+  mealReset: () => { const { wd, i } = UI.mealCtx; if (D().mealEdits[wd]) delete D().mealEdits[wd][i]; save(); render(); mealDetailSheet(wd, i); toast("Back to the plan's meal"); },
+
   startWizard: () => openWizard(S.settings.me || (Object.keys(S.profiles).find(n => !S.profiles[n].profile)) || null),
   editProfile: () => openWizard(S.active),
   addPerson: () => openWizard(null, true),

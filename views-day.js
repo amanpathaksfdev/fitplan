@@ -91,7 +91,7 @@ function viewToday() {
     if (!m.kcal && !m.protein) return "";
     const on = !!l.meals[i];
     return `<div class="item ${on ? "done" : ""}" data-act="meal" data-i="${i}">${chk(on)}<div class="t">${esc(m.time)}</div>
-      <div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}<div class="small">${esc(m.desc)}</div>${recipeChips(m)}</div><div class="kc">${m.kcal} kcal<br>${m.protein} g P</div></div>`;
+      <div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}<div class="small">${esc(m.desc)}</div><div class="chips" style="margin-top:4px"><button class="chip" data-act="mealDetail" data-day="${L.weekdayKey(k)}" data-i="${i}">⇄ Swap · 📖 Recipe</button></div></div><div class="kc">${m.kcal} kcal<br>${m.protein} g P</div></div>`;
   }).join("")}</div>`;
   h += `<div class="card"><h2>➕ Add food</h2><input id="food-q" placeholder="🔍 Search 230+ foods: paneer, roti, egg, biryani…" autocomplete="off">
     <div class="results" id="food-results"></div>

@@ -6,8 +6,8 @@ function viewEat() {
   let h = `<div class="card"><h2>🎯 Daily targets</h2><div class="grid3">${kpi("Calories", ct.kcal.toLocaleString("en-IN"), `${ct.kcalLo}–${ct.kcalHi}`)}${kpi("Protein", ct.protein + " g", `min ${ct.proteinMin} g`)}${kpi("Carbs", (ct.carbs || 0) + " g", "")}
     ${kpi("Fat", (ct.fat || 0) + " g", "")}${kpi("Fiber", (ct.fiber || 0) + " g", "")}${kpi("Water", ct.water + " L", "")}</div></div>`;
   h += `<div class="card"><h2>🍽️ Meal plan</h2><div class="chips" style="margin-bottom:8px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="eatDay" data-v="${d}">${d}</button>`).join("")}</div>
-    <div class="small mut">${esc(dp.title)} · ${esc(dp.tag)} · planned ${total.kcal} kcal / ${total.p} g protein · tap ✎ to swap a meal</div>
-    ${dp.meals.map((m, i) => (m.kcal || m.protein) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}
+    <div class="small mut">${esc(dp.title)} · ${esc(dp.tag)} · planned ${total.kcal} kcal / ${total.p} g protein · tap a meal for its recipe and swaps</div>
+    ${dp.meals.map((m, i) => (m.kcal || m.protein) ? `<div class="item" data-act="mealDetail" data-day="${dk}" data-i="${i}"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}
       <div class="small">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}${recipeChips(m)}</div><div class="kc">${m.kcal} kcal<br>P ${m.protein} · C ${m.carbs || 0} · F ${m.fat || 0}</div>
       <button class="chip" data-act="editMeal" data-day="${dk}" data-i="${i}">✎</button></div>` : "").join("")}</div>`;
   const days = Array.from({ length: 7 }, (_, i) => L.addDays(UI.viewDate, i - 6));

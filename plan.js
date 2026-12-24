@@ -68,7 +68,8 @@ function buildPlan(prof) {
   const days = {};
   WEEKDAYS.forEach(wd => {
     const gym = !!wk.workouts[wd], list = meals[wd].meals.map(m => ({ time: m.time, meal: m.meal, name: m.name, desc: m.desc, kcal: Math.round(m.kcal),
-      protein: Math.round(m.protein), carbs: Math.round(m.carbs), fat: Math.round(m.fat), fiber: Math.round(m.fiber), supp: "", parts: m.parts, recipes: m.recipes }));
+      protein: Math.round(m.protein), carbs: Math.round(m.carbs), fat: Math.round(m.fat), fiber: Math.round(m.fiber), supp: "", parts: m.parts, recipes: m.recipes,
+      slotKind: m.slotKind, where: m.where, goalKcal: m.goalKcal, goalProtein: m.goalProtein }));
     placeSupplements(list, prof, gym, wd);
     days[wd] = { title: { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" }[wd], tag: gym ? wk.workouts[wd].title : "Rest", gym, meals: list };
   });

@@ -228,6 +228,11 @@
     { s: "P", n: "Plant protein + banana", parts: [["plantshake", 1, "p"], ["banana", 1, "c"]], where: "any", whey: "plant" },
     { s: "P", n: "Whey + 2 boiled eggs (egg stall)", parts: [["whey", 1, "p"], ["boiledeggs", 2, "x"]], where: "out", whey: true },
     { s: "P", n: "Greek yogurt + banana", parts: [["greekcup", 1, "p"], ["banana", 1, "c"]], where: "home" },
+    { s: "P", n: "Whey in milk", parts: [["whey", 1, "p"], ["milkglass", 1, "x"]], where: "home", whey: true },
+    { s: "P", n: "Whey + dates", parts: [["whey", 1, "p"], ["dates", 2, "c"]], where: "any", whey: true },
+    { s: "P", n: "Whey + peanut-butter toast", parts: [["whey", 1, "p"], ["pbtoast", 0.5, "c"]], where: "home", whey: true },
+    { s: "P", n: "Boiled eggs + banana", parts: [["boiledeggs", 2, "p"], ["banana", 1, "c"]], where: "any" },
+    { s: "P", n: "Paneer cubes + banana", parts: [["paneercubes", 1, "p"], ["banana", 1, "c"]], where: "home" },
     { s: "P", n: "Milk + banana + dates", parts: [["milkglass", 1, "p"], ["banana", 1, "c"], ["dates", 1, "x"]], where: "home" },
     { s: "P", n: "Soy milk + banana", parts: [["soymilkglass", 1, "p"], ["banana", 1, "c"]], where: "any" },
   ];
@@ -369,7 +374,7 @@
         for (let tries = 0; used.has(t.n) && tries < list.length; tries++) t = list[++idx % list.length];
         used.add(t.n);
         const share = SHARE[slot] / total, m = fitTemplate(t, targets.kcal * share, targets.protein * share, foods);
-        return { time, meal: `${label}${where === "out" ? " (outside)" : ""}`, name: t.n, t, ...m };
+        return { time, meal: `${label}${where === "out" ? " (outside)" : ""}`, name: t.n, t, slotKind: kind, where, goalKcal: Math.round(targets.kcal * share), goalProtein: Math.round(targets.protein * share), ...m };
       }).filter(Boolean);
       balanceDay(meals, targets.kcal, foods, targets.protein);
       // Protein safety net: top up the snack with the best protein option if the day falls short.
@@ -388,6 +393,27 @@
     return out;
   }
 
-  const api = { preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
+  /** Swap options for a planned meal: other meals for the same slot, scaled to the same calories and protein. */
+  function alternatives(prof, targets, meal, foods, count = 5) {
+    const density = targets.protein / targets.kcal;
+    let list = candidates(meal.slotKind, meal.where, prof, foods, density);
+    if (!list.length) list = candidates(meal.slotKind, "home", prof, foods, density);
+    return list.filter(t => t.n !== meal.name).map(t => {
+      const m = fitTemplate(t, meal.goalKcal, meal.goalProtein, foods);
+      return { name: t.n, desc: m.desc, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, fiber: m.fiber, recipes: m.recipes,
+               parts: t.parts.map((p, i) => [p[0], m.q[i]]), score: Math.abs(m.kcal - meal.goalKcal) / meal.goalKcal + Math.max(0, meal.goalProtein - m.protein) / Math.max(1, meal.goalProtein) };
+    }).filter(a => Math.abs(a.kcal - meal.goalKcal) / meal.goalKcal <= 0.3 && a.protein >= meal.goalProtein * 0.6)
+      .sort((a, b) => a.score - b.score).slice(0, count);
+  }
+  /** Recipe cards for a meal: each cooked dish with ingredients scaled to the planned portion. */
+  function mealRecipes(parts) {
+    return (parts || []).map(([id, q]) => {
+      const d = DISHES[id];
+      if (!d || !d.method) return null;
+      return { id, name: d.name, portion: describe(d, q), time: d.time, method: d.method, ing: d.ing.map(([iid, g]) => ({ name: I[iid][0], grams: Math.round(g * q) })) };
+    }).filter(Boolean);
+  }
+
+  const api = { alternatives, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Nutrition = api;
 })(typeof window !== "undefined" ? window : globalThis);
