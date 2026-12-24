@@ -127,7 +127,7 @@ function renderChrome() {
   document.getElementById("who").innerHTML = demoMode
     ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
     : S.active && PLAN[S.active] ? `<button class="on avbtn" data-act="tab" data-v="profile">${avatarHtml(22)} ${esc(S.active)}</button>` : "";
-  const tabs = NAV_TABS.filter(t => t[0] !== "profile" && t[0] !== "mobility");
+  const tabs = NAV_TABS.filter(t => !["profile", "mobility", "posing"].includes(t[0]));
   document.getElementById("nav").innerHTML = tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${icon(ic, 22, id === UI.tab ? 2.3 : 1.9)}</span>${lb}</button>`).join("");
   document.body.classList.toggle("bottomnav", S.settings.nav === "bottom");
   const mb = document.querySelector("header .menu"); if (mb) mb.style.visibility = S.active && PLAN[S.active] ? "" : "hidden";
@@ -138,8 +138,9 @@ function render() {
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
   if (UI.tab === "money") UI.tab = "health";
   const main = document.getElementById("main");
-  main.innerHTML = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility }[UI.tab] || viewToday)();
+  main.innerHTML = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing }[UI.tab] || viewToday)();
   if (UI.tab === "profile") loadSnaps();
+  if (UI.tab === "posing") loadPosePhotos();
   decorate(main); Fig.mount(main); hookLazy(main);
   if (UI.lastTab !== UI.tab) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; }
   if (UI.tab === "body") loadPhotos();
@@ -385,6 +386,8 @@ const actions = {
   flowNav: el => flowGo(Number(el.dataset.d)),
   flowClose: () => { UI.flow = null; clearInterval(flowTick); flowTick = null; releaseWake(); closeSheet(); render(); },
   drillInfo: el => drillSheet(el.dataset.id),
+  poseGroup: el => { UI.poseGroup = el.dataset.v; render(); window.scrollTo(0, 0); },
+  ytPlay: el => { el.outerHTML = `<div class="yt ${el.classList.contains("short") ? "short" : ""}"><iframe src="https://www.youtube-nocookie.com/embed/${el.dataset.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`; },
   mobFilter: el => { UI.mob = UI.mob || {}; UI.mob[el.dataset.f] = el.dataset.v; render(); },
   recSet: el => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { [el.dataset.f]: Number(el.dataset.v) }); save(); recRefresh(); },
   recPain: () => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { pain: !(l.recovery || {}).pain }); save(); recRefresh(); },
@@ -530,6 +533,12 @@ document.addEventListener("change", e => {
   }
   if (el.dataset.wsync) { const c = syncCfg(), f = el.dataset.wsync; c[f] = el.type === "checkbox" ? el.checked : el.value.trim(); c.error = ""; save(); return; }
   if (el.dataset.sync) { const c = syncCfg(), f = el.dataset.sync; c[f] = el.type === "checkbox" ? el.checked : el.value.trim(); if (f === "on" && el.checked && !c.name) c.name = S.active; c.error = ""; save(); if (el.type === "checkbox") render(); else toast("Saved"); return; }
+  if (el.dataset.capture && el.files && el.files[0]) {
+    const pose = el.dataset.capture;
+    resizeImage(el.files[0], 1600, 0.88).then(blob => PDB.put({ id: `${S.active}-${Date.now()}`, who: S.active, date: TODAY, pose, blob }))
+      .then(() => { Object.keys(posePhotos).forEach(k => delete posePhotos[k]); toast(`📸 ${pose} saved to progress photos`); render(); }).catch(err => toast("Couldn't save photo: " + err.message));
+    el.value = ""; return;
+  }
   if (el.dataset.personal) { const p = D().personal = D().personal || {}; p[el.dataset.personal] = el.value.trim(); save(); toast("Saved"); }
 });
 

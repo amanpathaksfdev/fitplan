@@ -1,5 +1,5 @@
 /* Side menu: a hideable drawer on phones (☰ or swipe from the left edge), docked on wide screens. Add new pages to NAV_TABS / NAV_TOOLS. */
-const NAV_TABS = [["today", "today", "Today"], ["train", "train", "Train"], ["mobility", "stretch", "Mobility"], ["eat", "food", "Food"], ["body", "body", "Body"], ["health", "health", "Health"], ["stats", "stats", "Stats"], ["profile", "user", "Profile"]];
+const NAV_TABS = [["today", "today", "Today"], ["train", "train", "Train"], ["mobility", "stretch", "Mobility"], ["eat", "food", "Food"], ["body", "body", "Body"], ["health", "health", "Health"], ["stats", "stats", "Stats"], ["posing", "pose", "Posing"], ["profile", "user", "Profile"]];
 const NAV_TOOLS = [["schedOpen", "📅", "Reschedule today"], ["openGrocery", "🛒", "Grocery list"], ["openPrep", "🔪", "Meal prep"], ["libraryOpen", "📚", "Exercise library"], ["plates", "🧮", "Plate calculator"], ["settings", "⚙️", "Settings"]];
 const isWide = () => window.matchMedia("(min-width: 900px)").matches;
 const drawerIsOpen = () => (isWide() ? !document.body.classList.contains("dockoff") : document.body.classList.contains("draweropen"));
