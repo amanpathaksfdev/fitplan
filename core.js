@@ -1,0 +1,283 @@
+/* FitPlan core: state, helpers, charts, timer, photos, reports. Shared globals used by views.js and actions.js. */
+const L = window.Logic, PLAN = window.PLAN, FOODS = window.FOODS || [];
+const STORE = "fitplan_v1";
+const TODAY = L.dateKey(new Date());
+const params = new URLSearchParams(location.search);
+const demoMode = params.get("demo") === "1";
+const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const SPEND_CATS = ["Supplements", "Groceries", "Eating out", "Gym", "Other"];
+const MEAS = [["waist", "Waist (at navel)"], ["neck", "Neck"], ["chest", "Chest"], ["arm", "Arm (flexed)"], ["thigh", "Thigh"], ["hips", "Hips"]];
+const TARGET_FIELDS = [["kcal", "Calories target"], ["kcalLo", "Calories min"], ["kcalHi", "Calories max"], ["protein", "Protein target (g)"],
+  ["proteinMin", "Protein minimum (g)"], ["water", "Water (L)"], ["steps", "Steps"], ["sleep", "Sleep (h)"]];
+
+const UI = { tab: params.get("tab") || "today", viewDate: params.get("date") || TODAY, trainDay: null, eatDay: null, statEx: null,
+  editMeal: null, report: "", photoPose: "Front", cmpA: null, cmpB: null, celebrated: new Set(), photoUrls: [] };
+
+// ---------- state ----------
+function nextMonday(k) { let d = k; while (L.weekdayKey(d) !== "Mon") d = L.addDays(d, 1); return d; }
+function blankProfile() {
+  return { logs: {}, overrides: { prices: {}, enabled: {}, food: {} }, spends: [], purchases: {}, vitD: [],
+           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [] };
+}
+function fresh() { return { version: 1, active: "Aman", start: nextMonday(TODAY), settings: {}, profiles: {} }; }
+/** Fills in fields added in later versions so old backups keep working. */
+function normalize(s) {
+  s.settings = Object.assign({ theme: "auto", sound: true, bar: 20, ezBar: 10 }, s.settings || {});
+  s.profiles = s.profiles || {};
+  Object.keys(PLAN).forEach(n => {
+    const p = s.profiles[n] = Object.assign(blankProfile(), s.profiles[n] || {});
+    p.adjust = Object.assign({ kcalDelta: 0, manual: {}, history: [] }, p.adjust || {});
+    p.overrides = Object.assign({ prices: {}, enabled: {}, food: {} }, p.overrides || {});
+  });
+  if (!PLAN[s.active]) s.active = "Aman";
+  return s;
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.version === 1 && s.profiles) return normalize(s); } catch (e) { /* corrupt or empty: start fresh */ }
+  return normalize(fresh());
+}
+let S;
+function save() { if (!demoMode) localStorage.setItem(STORE, JSON.stringify(S)); }
+
+const P = () => PLAN[S.active];
+const D = () => S.profiles[S.active];
+const targets = () => L.effectiveTargets(P().targets, D().adjust);
+const emptyLog = () => ({ meals: {}, extra: [], supps: {}, workout: { sets: {}, done: false } });
+function getLog(k) { return D().logs[k] || emptyLog(); }
+function mutLog(k) {
+  const d = D();
+  if (!d.logs[k]) d.logs[k] = emptyLog();
+  const l = d.logs[k];
+  l.meals = l.meals || {}; l.extra = l.extra || []; l.supps = l.supps || {};
+  l.workout = l.workout || { sets: {}, done: false }; l.workout.sets = l.workout.sets || {};
+  return l;
+}
+function dayPlanFor(wd, prof, name) { return L.mergeDay(PLAN[name || S.active].days[wd], ((prof || D()).mealEdits || {})[wd]); }
+const dayPlan = k => dayPlanFor(L.weekdayKey(k));
+const allExercises = () => Object.values(P().workouts).filter(Boolean).flatMap(w => w.exercises);
+const findEx = name => allExercises().find(e => e.name === name);
+
+// ---------- formatting ----------
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = k => L.parseKey(k).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+const shortDate = k => L.parseKey(k).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
+const num = v => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
+const r1 = v => Math.round(v * 10) / 10;
+
+function weekInfo(k) {
+  const w = L.programWeek(S.start, k), active = w >= 1 && w <= 12, ph = active ? L.phase(w) : "normal";
+  const label = w === 0 ? `Plan starts ${fmtDate(S.start)}` : w > 12 ? `Week ${w} · 12-week plan complete 🎉` : `Week ${w} of 12`;
+  return { w, ph, label, phLabel: active ? { ramp: "Ramp-in", deload: "Deload", normal: "Training" }[ph] : "" };
+}
+
+// ---------- derived data ----------
+function exHistory(exName, beforeKey, prof) {
+  const logs = (prof || D()).logs;
+  return Object.keys(logs).sort().filter(k => k < beforeKey).map(k => {
+    const sets = (((logs[k].workout || {}).sets || {})[exName] || []).filter(x => x && x.r > 0);
+    return { date: k, sets };
+  }).filter(s => s.sets.length);
+}
+function scoreFor(k) { const l = D().logs[k]; return l ? L.dailyScore(dayPlan(k), l, targets()).score : null; }
+function weights() { const logs = D().logs; return Object.keys(logs).sort().filter(k => logs[k].weight > 0).map(k => ({ date: k, value: logs[k].weight })); }
+function series(field) { const logs = D().logs; return Object.keys(logs).sort().filter(k => logs[k][field] > 0).map(k => ({ date: k, value: logs[k][field] })); }
+function latest(field) { const s = series(field); return s.length ? s[s.length - 1] : null; }
+/** Today counts toward the streak only once it reaches 70%. */
+function streakNow(k) { return L.streak(scoreFor, (scoreFor(k) || 0) >= 70 ? k : L.addDays(k, -1)); }
+function allPRs() {
+  const byEx = {};
+  Object.entries(D().logs).forEach(([k, l]) => Object.entries((l.workout || {}).sets || {}).forEach(([ex, sets]) => {
+    (byEx[ex] = byEx[ex] || []).push({ date: k, sets: (sets || []).filter(Boolean) });
+  }));
+  return L.findPRs(byEx).sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+function currentAdvice(k) { return L.checkinAdvice(L.weeklyRate(weights(), k), P().advice); }
+
+// ---------- charts ----------
+function lineChart({ series: ser, from, to, height = 190, hlines = [] }) {
+  if (!ser.some(s => s.points.length)) return `<div class="mut small">No data yet. Start logging and your chart appears here.</div>`;
+  const vals = ser.flatMap(s => s.points.map(p => p.value)).concat(hlines.map(h => h.value));
+  const W = 600, H = height, pl = 38, pr = 10, pt = 10, pb = 22, span = Math.max(L.daysBetween(from, to), 1);
+  let mn = Math.min(...vals), mx = Math.max(...vals);
+  if (mn === mx) { mn -= 1; mx += 1; }
+  const pad = (mx - mn) * 0.1; mn -= pad; mx += pad;
+  const x = k => pl + (L.daysBetween(from, k) / span) * (W - pl - pr), y = v => pt + (1 - (v - mn) / (mx - mn)) * (H - pt - pb);
+  let g = "";
+  for (let i = 0; i <= 3; i++) { const v = mn + (mx - mn) * i / 3, yy = y(v); g += `<line class="gl" x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text x="${pl - 4}" y="${yy + 3}" text-anchor="end">${v.toFixed(mx - mn < 10 ? 1 : 0)}</text>`; }
+  [from, L.addDays(from, Math.round(span / 2)), to].forEach((k, i) => g += `<text x="${x(k)}" y="${H - 6}" text-anchor="${["start", "middle", "end"][i]}">${shortDate(k)}</text>`);
+  hlines.forEach(h => g += `<line x1="${pl}" x2="${W - pr}" y1="${y(h.value)}" y2="${y(h.value)}" stroke="${h.color}" stroke-dasharray="5 4"/><text x="${W - pr}" y="${y(h.value) - 4}" text-anchor="end" style="fill:${h.color}">${esc(h.label)}</text>`);
+  ser.forEach(s => {
+    const pts = s.points.filter(p => p.date >= from && p.date <= to);
+    if (s.line !== false && pts.length > 1) g += `<path d="${pts.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)} ${y(p.value).toFixed(1)}`).join(" ")}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.5}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""}/>`;
+    if (s.dots) pts.forEach(p => g += `<circle cx="${x(p.date)}" cy="${y(p.value)}" r="3" fill="${s.color}"/>`);
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+}
+function barChart({ items, band, height = 170, color = "#d69e2e" }) {
+  const W = 600, H = height, pl = 38, pr = 8, pt = 10, pb = 22;
+  const mx = Math.max(...items.map(i => i.value || 0), band ? band[1] * 1.1 : 0, 1), bw = (W - pl - pr) / items.length, y = v => pt + (1 - v / mx) * (H - pt - pb);
+  let g = band ? `<rect class="band" x="${pl}" width="${W - pl - pr}" y="${y(band[1])}" height="${y(band[0]) - y(band[1])}"/><text x="${pl - 4}" y="${y(band[1]) + 3}" text-anchor="end">${band[1]}</text><text x="${pl - 4}" y="${y(band[0]) + 3}" text-anchor="end">${band[0]}</text>` : "";
+  items.forEach((it, i) => {
+    const v = it.value || 0, ok = band ? v >= band[0] && v <= band[1] * (band[2] || 1) : true;
+    if (v) g += `<rect x="${pl + i * bw + bw * 0.18}" width="${bw * 0.64}" y="${y(v)}" height="${H - pb - y(v)}" rx="3" fill="${ok ? "#2f9e6b" : color}"/>`;
+    if (i % 2 === 0 || items.length <= 8) g += `<text x="${pl + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(it.label)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
+}
+function ring(p) {
+  const r = 32, c = 2 * Math.PI * r, col = p >= 80 ? "#2f9e6b" : p >= 50 ? "#d69e2e" : "#e05252";
+  return `<svg class="ring" viewBox="0 0 78 78"><circle class="trk" cx="39" cy="39" r="${r}" fill="none" stroke-width="9"/>`
+    + `<circle cx="39" cy="39" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 39 39)"/>`
+    + `<text class="lbl" x="39" y="45" text-anchor="middle" style="font-size:18px;font-weight:800">${p}%</text></svg>`;
+}
+const bar = (v, target, o = {}) => `<div class="bar"><i class="${o.over && v > o.over ? "over" : v >= (o.okAt || target) ? "ok" : ""}" style="width:${Math.min(100, (v / target) * 100)}%"></i></div>`;
+const kpi = (k, v, s) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+const chk = (on, pr) => `<span class="chk ${on ? "on" : ""} ${pr ? "pr" : ""}">${pr ? "🏆" : on ? "✓" : ""}</span>`;
+
+// ---------- theme, sound, feedback ----------
+function applyTheme() {
+  const t = S.settings.theme, dark = t === "dark" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0b3d5c" : "#0b5c7a";
+}
+let audio = null;
+function ensureAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch (e) { audio = null; } }
+function beep() {
+  if (!S.settings.sound || !audio) return;
+  [0, 0.35, 0.7].forEach(t => {
+    const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + t;
+    o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.3, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.25); o.start(at); o.stop(at + 0.26);
+  });
+}
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+function confetti() {
+  const em = ["🎉", "🏆", "💪", "⭐", "🔥"];
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement("span"); s.className = "confetti"; s.textContent = em[i % em.length];
+    s.style.left = Math.random() * 100 + "vw"; s.style.animationDelay = Math.random() * 0.4 + "s";
+    document.body.appendChild(s); setTimeout(() => s.remove(), 2200);
+  }
+}
+
+// ---------- rest timer (keeps the screen awake while counting) ----------
+let timer = null, timerTick = null, wakeLock = null;
+async function requestWake() { try { if ("wakeLock" in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) { wakeLock = null; } }
+function releaseWake() { try { if (wakeLock) wakeLock.release(); } catch (e) { /* already released */ } wakeLock = null; }
+function startTimer(sec, label) { ensureAudio(); timer = { end: Date.now() + sec * 1000, total: sec, label }; if (!timerTick) timerTick = setInterval(updateTimer, 250); requestWake(); updateTimer(true); }
+function stopTimer() { timer = null; clearInterval(timerTick); timerTick = null; document.getElementById("timer").innerHTML = ""; releaseWake(); }
+function updateTimer(rebuild) {
+  const el = document.getElementById("timer");
+  if (!timer) { el.innerHTML = ""; return; }
+  if (rebuild || !el.firstChild) el.innerHTML = `<div class="tbar"><div><div class="tiny">Rest · <span class="tl"></span></div><b class="tt"></b></div>
+    <div class="row"><button data-act="tAdj" data-d="-15">−15s</button><button data-act="tAdj" data-d="15">+15s</button><button data-act="tStop">✕</button></div><i></i></div>`;
+  const left = Math.max(0, Math.round((timer.end - Date.now()) / 1000));
+  el.querySelector(".tl").textContent = timer.label;
+  el.querySelector(".tt").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  el.querySelector("i").style.width = `${(100 * left) / timer.total}%`;
+  if (left === 0) { beep(); if (navigator.vibrate) navigator.vibrate([300, 120, 300]); toast("Rest over: next set 💪"); stopTimer(); }
+}
+
+// ---------- plates ----------
+function barFor(ex) { if (/EZ/i.test(ex.name)) return S.settings.ezBar; if (/leg press/i.test(ex.name)) return 0; return S.settings.bar; }
+function platesText(ex, w) {
+  if (w == null || !(ex.kind === "bb" || /leg press/i.test(ex.name))) return "";
+  const b = barFor(ex), r = L.platesPerSide(w, b);
+  if (r.underBar) return `Lighter than the bar (${b} kg)`;
+  if (!r.perSide.length) return b ? `Empty bar (${b} kg)` : "";
+  return `Each side: ${r.perSide.join(" + ")} kg${b ? ` · bar ${b} kg` : " · sled not counted"}${/smith/i.test(ex.name) ? " · Smith bars vary" : ""}${r.remainder ? ` · ${r.remainder} kg short` : ""}`;
+}
+
+// ---------- progress photos (IndexedDB, stays on this phone) ----------
+const PDB = {
+  db: null,
+  open() { return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { const r = indexedDB.open("fitplan_photos", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos", { keyPath: "id" }); r.onsuccess = () => { this.db = r.result; res(r.result); }; r.onerror = () => rej(r.error); }); },
+  run(mode, fn) { return this.open().then(db => new Promise((res, rej) => { const q = fn(db.transaction("photos", mode).objectStore("photos")); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); })); },
+  put(p) { return this.run("readwrite", st => st.put(p)); },
+  all() { return this.run("readonly", st => st.getAll()); },
+  del(id) { return this.run("readwrite", st => st.delete(id)); },
+};
+function resizeImage(file, max = 1000) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob(b => (b ? res(b) : rej(new Error("Could not read image"))), "image/jpeg", 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Could not read image")); };
+    img.src = url;
+  });
+}
+
+// ---------- reminders + calendar ----------
+function reminderItems(k) {
+  const dp = dayPlan(k), l = getLog(k), t = targets(), water = l.water || 0, steps = l.steps || 0;
+  const items = [{ time: "08:00", title: "Morning weigh-in", detail: "after the toilet, before food", done: !!l.weight, kind: "weigh" }];
+  // Water checkpoints spread the day's target; step checkpoints match the plan's walks.
+  [["11:00", 0.3], ["14:00", 0.55], ["17:00", 0.75], ["20:00", 1]].forEach(([time, f]) =>
+    items.push({ time, title: `💧 Water: ${r1(t.water * f)} L by now`, detail: `you're at ${r1(water)} L`, done: water >= t.water * f - 0.01, kind: "water" }));
+  items.push({ time: "13:45", title: "🚶 10-min walk after lunch", detail: `aim for ${Math.round(t.steps * 0.4).toLocaleString("en-IN")}+ steps by now`, done: steps >= t.steps * 0.4, kind: "steps" });
+  items.push({ time: "20:00", title: "🚶 15–20 min walk after dinner", detail: `aim for ${Math.round(t.steps * 0.7).toLocaleString("en-IN")}+ steps by now`, done: steps >= t.steps * 0.7, kind: "steps" });
+  items.push({ time: "23:40", title: "📲 Log today's steps", detail: "📋 Paste from your Health shortcut", done: steps > 0, kind: "steps" });
+  dp.meals.forEach((m, i) => {
+    if (!(m.kcal || m.protein || m.supp)) return;
+    const supps = L.supplementItems({ meals: [m] }).filter(s => !/opt\./i.test(s.label));
+    const done = (!(m.kcal || m.protein) || !!l.meals[i]) && supps.every(s => l.supps[s.key]);
+    items.push({ time: m.time, title: m.meal, detail: m.supp, done, kind: "meal", i });
+  });
+  return items;
+}
+function reminderEvents() {
+  const BY = { Mon: "MO", Tue: "TU", Wed: "WE", Thu: "TH", Fri: "FR", Sat: "SA", Sun: "SU" }, base = [S.start, TODAY].sort()[1], groups = {};
+  const firstOn = days => { let d = base; for (let i = 0; i < 7; i++) { if (days.includes(L.weekdayKey(d))) return d; d = L.addDays(d, 1); } return base; };
+  let d3Time = "19:30";
+  WEEK.forEach((wd, wi) => dayPlanFor(wd).meals.forEach(m => {
+    if (!(m.kcal || m.protein || m.supp)) return;
+    if (/Vitamin D3/i.test(m.supp || "")) d3Time = m.time;
+    const supp = (m.supp || "").split(" · ").filter(s => s && !/Vitamin D3/i.test(s)).join(" · ");
+    const title = `${m.meal}${supp ? ` · 💊 ${supp}` : ""}`, day = L.minutesOf(m.time) >= 1440 ? WEEK[(wi + 1) % 7] : wd, key = `${m.time}|${title}`;
+    (groups[key] = groups[key] || { time: m.time, title, desc: m.desc, days: [] }).days.push(day);
+  }));
+  const ev = Object.values(groups).map(g => ({ title: g.title, desc: g.desc, time: g.time, startKey: firstOn(g.days), rrule: `FREQ=WEEKLY;BYDAY=${g.days.map(x => BY[x]).join(",")}` }));
+  ev.push({ title: "⚖️ Weigh in (after toilet, before food)", time: "08:00", startKey: base, rrule: "FREQ=DAILY" });
+  ["10:00", "12:00", "14:00", "16:00", "18:00", "20:30"].forEach(t => ev.push({ title: "💧 Drink a glass of water (~500 ml)", time: t, startKey: base, rrule: "FREQ=DAILY" }));
+  ev.push({ title: "🚶 10-min walk after lunch", time: "13:45", startKey: base, rrule: "FREQ=DAILY" });
+  ev.push({ title: "🚶 15–20 min walk together after dinner", time: "20:00", startKey: base, rrule: "FREQ=DAILY" });
+  ev.push({ title: "👟 Step check: are you near your target? Walk during calls", time: "17:30", startKey: base, rrule: "FREQ=DAILY" });
+  ev.push({ title: "📲 Log today's steps in FitPlan (run the Health shortcut, then Paste)", time: "23:40", startKey: base, rrule: "FREQ=DAILY" });
+  const prepDay = S.active === "Mohit" ? "Sun" : "Sat";
+  ev.push({ title: "🛒 Weekly shop + food prep + fill pill organiser", time: "11:00", startKey: firstOn([prepDay]), rrule: `FREQ=WEEKLY;BYDAY=${BY[prepDay]}` });
+  ev.push({ title: "📏 Measure waist & neck + progress photos", time: "08:05", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });
+  const sun = firstOn(["Sun"]);
+  ev.push({ title: "💊 Vitamin D3 60K (weekly course) with dinner", time: d3Time, startKey: sun, rrule: "FREQ=WEEKLY;BYDAY=SU;COUNT=8" });
+  let m = L.addDays(sun, 56); while (L.weekdayKey(m) !== "Sun" || Number(m.slice(8)) > 7) m = L.addDays(m, 1);
+  ev.push({ title: "💊 Vitamin D3 60K (monthly) with dinner · retest vitamin D", time: d3Time, startKey: m, rrule: "FREQ=MONTHLY;BYDAY=1SU;COUNT=10" });
+  return ev;
+}
+/** First whole number in a text, e.g. "8,423 steps" → 8423. Returns null if it isn't a believable step count. */
+function parseSteps(text) {
+  const m = String(text || "").replace(/[,\s]/g, "").match(/\d+/);
+  const n = m ? Number(m[0]) : NaN;
+  return n > 0 && n < 100000 ? n : null;
+}
+function setSteps(k, n) { mutLog(k).steps = n; save(); }
+function download(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+// ---------- weekly report ----------
+function reportText() {
+  const end = UI.viewDate, start = L.addDays(end, -6), t = targets(), days = [];
+  for (let i = 0; i < 7; i++) {
+    const k = L.addDays(start, i), l = D().logs[k], sc = l ? L.dailyScore(dayPlan(k), l, t) : null;
+    days.push({ logged: !!l, score: sc ? sc.score : 0, kcal: sc ? sc.totals.kcal : 0, protein: sc ? sc.totals.protein : 0, steps: (l && l.steps) || 0,
+      sleep: (l && l.sleep) || 0, workoutPlanned: !!P().workouts[L.weekdayKey(k)], workoutDone: !!(l && l.workout && l.workout.done) });
+  }
+  const ma = L.movingAverage(weights()), at = k => { const c = ma.filter(x => x.date <= k); return c.length ? c[c.length - 1].value : null; };
+  return L.weeklyReport({ name: S.active, weekLabel: weekInfo(end).label, rangeLabel: `${shortDate(start)} – ${shortDate(end)}`, days,
+    weightNow: at(end), weightPrev: at(L.addDays(end, -7)), targets: t, streak: streakNow(end),
+    prs: allPRs().filter(p => p.date >= start && p.date <= end), advice: currentAdvice(end).text });
+}

@@ -1,0 +1,138 @@
+/* Food, Body, Money and Stats views. */
+function viewEat() {
+  const dk = UI.eatDay || L.weekdayKey(UI.viewDate), dp = dayPlanFor(dk), t = targets();
+  const total = dp.meals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein }), { kcal: 0, p: 0 });
+  let h = `<div class="card"><h2>Meal plan</h2><div class="chips" style="margin-bottom:8px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="eatDay" data-v="${d}">${d}</button>`).join("")}</div>
+    <div class="small mut">${esc(dp.title)} · ${esc(dp.tag)} · planned ${total.kcal} kcal / ${total.p} g protein · tap ✎ to swap a meal</div>
+    ${dp.meals.map((m, i) => (m.kcal || m.protein) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}
+      <div class="small">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div><div class="kc">${m.kcal} kcal<br>${m.protein} g</div>
+      <button class="chip" data-act="editMeal" data-day="${dk}" data-i="${i}">✎</button></div>` : "").join("")}</div>`;
+  const days = Array.from({ length: 7 }, (_, i) => L.addDays(UI.viewDate, i - 6));
+  const rows = days.map(k => ({ k, tot: D().logs[k] ? L.dayTotals(dayPlan(k), D().logs[k]) : null }));
+  const logged = rows.filter(r => r.tot && (r.tot.kcal || r.tot.protein));
+  const avg = f => (logged.length ? Math.round(logged.reduce((a, r) => a + r.tot[f], 0) / logged.length) : 0);
+  h += `<div class="card"><h2>Last 7 days</h2><div class="grid2" style="margin-bottom:8px">${kpi("Avg calories", logged.length ? avg("kcal") : "—", `target ${t.kcal}`)}${kpi("Avg protein", logged.length ? avg("protein") + " g" : "—", `minimum ${t.proteinMin} g`)}</div>
+    <table><tr><th>Day</th><th class="r">kcal</th><th class="r">Protein</th><th class="r">On target</th></tr>${rows.map(r => {
+      const ok = r.tot && r.tot.protein >= t.proteinMin && r.tot.kcal >= t.kcalLo * 0.9 && r.tot.kcal <= t.kcalHi;
+      return `<tr><td>${fmtDate(r.k)}</td><td class="r">${r.tot ? r.tot.kcal : "—"}</td><td class="r">${r.tot ? r1(r.tot.protein) + " g" : "—"}</td><td class="r">${r.tot && r.tot.kcal ? (ok ? "✅" : "⚠️") : ""}</td></tr>`;
+    }).join("")}</table></div>`;
+  if (D().customFoods.length) h += `<div class="card"><h2>My foods</h2>${D().customFoods.map((f, i) => `<div class="item"><div class="body small"><b>${esc(f.name)}</b></div><div class="kc">${f.kcal} kcal · ${f.protein} g</div><button class="chip" data-act="delMyFood" data-i="${i}">✕</button></div>`).join("")}</div>`;
+  return h;
+}
+
+function viewBody() {
+  const p = P(), pts = weights(), ma = L.movingAverage(pts), k = UI.viewDate, adv = currentAdvice(k), rate = L.weeklyRate(pts, k), adj = D().adjust, t = targets();
+  const startW = pts.length ? pts[0].value : p.bwStart, nowW = ma.length ? ma[ma.length - 1].value : startW, end = L.addDays(S.start, 84);
+  const from = [S.start, pts.length ? pts[0].date : S.start, L.addDays(k, -28)].sort()[0], to = [end, k].sort()[1], l = getLog(k);
+  const eta = rate != null && rate < 0 && nowW > p.goal ? fmtDate(L.addDays(k, Math.round(((nowW - p.goal) / -rate) * 7))) : null;
+  const lastAdj = adj.history[adj.history.length - 1];
+  let adjHtml = "";
+  if (adv.delta) adjHtml = L.canAdjust(adj.history, k)
+    ? `<button class="btn ${adv.delta < 0 ? "" : "okb"} full" style="margin-top:8px" data-act="applyAdjust">Apply: ${adv.delta > 0 ? "+" : ""}${adv.delta} kcal → new target ${t.kcal + adv.delta} kcal</button>`
+    : `<div class="tiny mut" style="margin-top:6px">Last change on ${fmtDate(lastAdj.date)}. Give it 2 weeks; next change possible from ${fmtDate(L.addDays(lastAdj.date, 14))}.</div>`;
+  let h = `<div class="card"><h2>Weight <span class="badge ${adv.level === "good" ? "good" : adv.level === "warn" ? "warn" : ""}">${rate == null ? "collecting data" : (rate > 0 ? "+" : "") + rate.toFixed(2) + " kg/wk"}</span></h2>
+    <input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="${fmtDate(k)} morning weight (kg)" style="margin-bottom:10px">
+    <div class="grid3" style="margin-bottom:10px">${kpi("Start", startW.toFixed(1), "kg")}${kpi("Now (7-day avg)", nowW.toFixed(1), `${nowW - startW >= 0 ? "+" : ""}${(nowW - startW).toFixed(1)} kg`)}${kpi("Goal", p.goal, `${Math.max(0, nowW - p.goal).toFixed(1)} kg to go`)}</div>
+    ${lineChart({ from, to, series: [{ points: [{ date: S.start, value: p.bwStart }, { date: end, value: p.goal }], color: "#9fb3c8", dash: "6 5", width: 2 },
+      { points: pts, color: "#7fb7cc", line: false, dots: true }, { points: ma, color: "#2b8fb8" }], hlines: [{ value: p.goal, color: "#2f9e6b", label: `goal ${p.goal} kg` }] })}
+    <div class="tiny mut">Dots = daily weigh-ins · solid line = 7-day average · dashed = the plan (${p.bwStart} → ${p.goal} kg over 12 weeks)</div>
+    <div class="note ${adv.level === "good" ? "good" : adv.level === "warn" ? "warn" : "info"}" style="margin-top:10px"><b>Check-in:</b> ${esc(adv.text)}${eta ? `<br>At this rate you reach ${p.goal} kg around <b>${eta}</b>.` : ""}${adjHtml}</div>
+    ${adj.history.length ? `<div class="tiny mut">Calorie changes: ${adj.history.map(a => `${shortDate(a.date)} ${a.delta > 0 ? "+" : ""}${a.delta}`).join(" · ")} · now ${t.kcal} kcal <a href="#" data-act="undoAdjust">undo last</a></div>` : ""}</div>`;
+  const wv = latest("waist"), nv = latest("neck"), bf = wv && nv ? L.navyBodyFat(p.height, wv.value, nv.value) : null;
+  h += `<div class="card"><h2>Measurements (cm) <span class="tiny mut">${fmtDate(k)}</span></h2><div class="grid3">${MEAS.map(([f, lb]) => `<div><label class="f">${lb}</label><input type="number" inputmode="decimal" step="0.5" data-field="${f}" value="${l[f] || ""}" placeholder="cm"></div>`).join("")}</div>
+    <table style="margin-top:10px"><tr><th>Measure</th><th class="r">First</th><th class="r">Latest</th><th class="r">Change</th></tr>${MEAS.map(([f, lb]) => {
+      const s = series(f); if (!s.length) return "";
+      const d = s[s.length - 1].value - s[0].value;
+      return `<tr><td>${lb}</td><td class="r">${s[0].value}</td><td class="r">${s[s.length - 1].value}</td><td class="r" style="color:${(f === "waist" || f === "hips") ? (d <= 0 ? "var(--ok)" : "var(--bad)") : (d >= 0 ? "var(--ok)" : "var(--mut)")}">${d > 0 ? "+" : ""}${d.toFixed(1)}</td></tr>`;
+    }).join("") || `<tr><td colspan="4" class="mut">Measure once a week (Sunday morning). Waist + neck give a body-fat estimate.</td></tr>`}</table>
+    ${bf != null ? `<div class="note info" style="margin-top:10px"><b>Estimated body fat: ${bf.toFixed(1)}%</b> (US Navy method, from waist ${wv.value} cm + neck ${nv.value} cm + height ${p.height} cm) · lean mass ≈ ${(nowW * (1 - bf / 100)).toFixed(1)} kg. It's an estimate, so watch the trend, not the exact number.</div>` : ""}</div>`;
+  h += `<div class="card"><h2>Progress photos</h2><div class="small mut">Same spot, same light, every 2 weeks. Photos stay on this phone only (they're not in backups).</div>
+    <div class="row" style="margin:8px 0"><select id="photoPose">${["Front", "Side", "Back"].map(x => `<option ${x === UI.photoPose ? "selected" : ""}>${x}</option>`).join("")}</select>
+    <label class="btn" style="flex:none">📷 Add photo<input type="file" id="photoFile" accept="image/*" class="hide"></label></div><div id="photos" class="small mut">Loading photos…</div></div>`;
+  h += `<div class="card"><h2>Recent weigh-ins</h2><table><tr><th>Date</th><th class="r">Weight</th><th class="r">7-day avg</th></tr>${ma.slice(-10).reverse().map(m => `<tr><td>${fmtDate(m.date)}</td><td class="r">${pts.find(q => q.date === m.date).value.toFixed(1)}</td><td class="r">${m.value.toFixed(1)}</td></tr>`).join("") || `<tr><td colspan="3" class="mut">No weigh-ins yet.</td></tr>`}</table></div>`;
+  return h;
+}
+
+/** Fills the photo gallery after the Body view renders (IndexedDB is async). */
+function loadPhotos() {
+  const box = document.getElementById("photos");
+  if (!box) return;
+  UI.photoUrls.forEach(u => URL.revokeObjectURL(u)); UI.photoUrls = [];
+  PDB.all().then(all => {
+    const mine = all.filter(x => x.who === S.active).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    if (!mine.length) { box.innerHTML = "No photos yet."; return; }
+    const url = ph => { const u = URL.createObjectURL(ph.blob); UI.photoUrls.push(u); return u; };
+    const dates = [...new Set(mine.map(x => x.date))];
+    const pose = UI.photoPose, a = UI.cmpA || dates[dates.length - 1], b = UI.cmpB || dates[0];
+    const pick = d => mine.find(x => x.date === d && x.pose === pose);
+    let h = `<div class="photos">${mine.slice(0, 12).map(ph => `<figure><img src="${url(ph)}" alt="${esc(ph.pose)}"><figcaption>${shortDate(ph.date)} · ${esc(ph.pose)}</figcaption><button data-act="delPhoto" data-id="${esc(ph.id)}">✕</button></figure>`).join("")}</div>`;
+    if (dates.length > 1) {
+      const sel = (id, v) => `<select id="${id}">${dates.map(d => `<option value="${d}" ${d === v ? "selected" : ""}>${fmtDate(d)}</option>`).join("")}</select>`;
+      const pa = pick(a), pb = pick(b);
+      h += `<h3>Compare (${esc(pose)})</h3><div class="cmp"><div>${sel("cmpA", a)}${pa ? `<img src="${url(pa)}" style="margin-top:6px">` : `<div class="tiny mut">No ${pose} photo</div>`}</div>
+        <div>${sel("cmpB", b)}${pb ? `<img src="${url(pb)}" style="margin-top:6px">` : `<div class="tiny mut">No ${pose} photo</div>`}</div></div>`;
+    }
+    box.innerHTML = h;
+  }).catch(e => { box.textContent = "Photos unavailable in this browser: " + e.message; });
+}
+
+function viewMoney() {
+  const other = S.active === "Aman" ? "Mohit" : "Aman", b = L.budget(P(), D().overrides), b2 = L.budget(PLAN[other], S.profiles[other].overrides);
+  const month = UI.viewDate.slice(0, 7), spends = D().spends.filter(s => s.date.slice(0, 7) === month), spent = spends.reduce((a, s) => a + s.amount, 0);
+  const byCat = SPEND_CATS.map(c => ({ c, v: spends.filter(s => s.cat === c).reduce((a, s) => a + s.amount, 0) }));
+  let h = `<div class="grid2" style="margin-bottom:12px">${kpi("Your monthly budget", inr(b.total), `supps ${inr(b.suppTotal)} · food ${inr(b.foodTotal)}`)}${kpi("Both of you", inr(b.total + b2.total), `${other}: ${inr(b2.total)}`)}
+    ${kpi("12-week plan (you)", inr((b.total * 84) / 30), "≈ 2.8 months")}${kpi(`Spent in ${L.parseKey(UI.viewDate).toLocaleDateString("en-IN", { month: "short" })}`, inr(spent), spent > b.total ? "⚠️ over budget" : `${inr(Math.max(0, b.total - spent))} left`)}</div>`;
+  h += `<div class="card"><h2>Supplements (per month)</h2><div class="tiny mut" style="margin-bottom:4px">Tap ✓ to include an item, and edit the price if yours differs.</div><table>
+    <tr><th></th><th>Item</th><th class="r">Pack ₹</th><th class="r">/ month</th></tr>${b.supps.map(s => `<tr><td data-act="suppOn" data-id="${esc(s.id)}">${chk(s.on)}</td>
+      <td><b>${esc(s.name)}</b><div class="tiny mut">${esc(s.product)} · ${esc(s.take)}</div></td><td class="r"><input class="price" type="number" inputmode="numeric" data-price="${esc(s.id)}" value="${s.price}"></td>
+      <td class="r">${s.on ? inr(s.monthly) : `<span class="mut">${inr(s.monthly)}</span>`}</td></tr>`).join("")}
+    <tr><td></td><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.suppTotal)}</b></td></tr></table></div>`;
+  h += `<div class="card"><h2>Food (estimates, edit weekly ₹)</h2><table><tr><th>Item</th><th class="r">Weekly ₹</th><th class="r">/ month</th></tr>${b.food.map(f => `<tr><td>${esc(f.name)}</td>
+    <td class="r"><input class="price" type="number" inputmode="numeric" data-food="${esc(f.id)}" value="${f.weekly}"></td><td class="r">${inr(f.monthly)}</td></tr>`).join("")}
+    <tr><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.foodTotal)}</b></td></tr></table></div>`;
+  h += `<div class="card"><h2>Log a spend</h2><div class="grid2"><div><label class="f">Date</label><input type="date" id="sp-date" value="${UI.viewDate}"></div>
+    <div><label class="f">Category</label><select id="sp-cat">${SPEND_CATS.map(c => `<option>${c}</option>`).join("")}</select></div>
+    <div><label class="f">Amount ₹</label><input type="number" inputmode="numeric" id="sp-amt" placeholder="0"></div><div><label class="f">Note</label><input id="sp-note" placeholder="e.g. Avvatar 2 kg"></div></div>
+    <button class="btn full" style="margin-top:8px" data-act="addSpend">Add spend</button>
+    <h3>This month by category</h3>${byCat.filter(c => c.v).map(c => `<div class="row between small"><span>${c.c}</span><b>${inr(c.v)}</b></div>`).join("") || `<div class="mut small">Nothing logged this month.</div>`}
+    ${spends.length ? `<h3>Entries</h3>${[...spends].sort((a, c) => (a.date < c.date ? 1 : -1)).map(s => `<div class="item"><div class="t">${shortDate(s.date)}</div><div class="body small"><b>${esc(s.cat)}</b> ${esc(s.note || "")}</div><div class="kc"><b>${inr(s.amount)}</b></div><button class="chip" data-act="delSpend" data-id="${esc(s.id)}">✕</button></div>`).join("")}` : ""}</div>`;
+  h += `<div class="card"><h2>Restock tracker</h2><div class="tiny mut" style="margin-bottom:6px">Set the date you opened each pack and the app counts down the days left.</div>${b.supps.filter(s => s.on).map(s => {
+    const bought = D().purchases[s.id], left = L.daysLeft(s, bought, UI.viewDate), cls = left == null ? "" : left <= 0 ? "bad" : left <= 7 ? "warn" : "good";
+    return `<div class="item"><div class="body"><b>${esc(s.name)}</b><div class="tiny mut">${esc(s.pack)}</div></div><input type="date" data-buy="${esc(s.id)}" value="${bought || ""}" style="width:140px">
+      <span class="badge ${cls}" style="min-width:64px;text-align:center">${left == null ? "—" : left <= 0 ? "Buy now" : left + " days"}</span></div>`;
+  }).join("")}</div>`;
+  return h;
+}
+
+function viewStats() {
+  const t = targets(), k = UI.viewDate, wi = weekInfo(k), last14 = Array.from({ length: 14 }, (_, i) => L.addDays(k, i - 13));
+  const tot = last14.map(d => (D().logs[d] ? L.dayTotals(dayPlan(d), D().logs[d]) : { kcal: 0, protein: 0 }));
+  const sc7 = Array.from({ length: 7 }, (_, i) => scoreFor(L.addDays(k, -i))).filter(x => x != null);
+  const weekStart = L.addDays(S.start, Math.max(wi.w - 1, 0) * 7);
+  let doneW = 0, planned = 0;
+  for (let i = 0; i < 7; i++) { const d = L.addDays(weekStart, i); if (P().workouts[L.weekdayKey(d)]) { planned++; if (D().logs[d] && D().logs[d].workout && D().logs[d].workout.done) doneW++; } }
+  const allDone = Object.values(D().logs).filter(l => l.workout && l.workout.done).length, st = streakNow(k), prs = allPRs();
+  let h = `<button class="btn full okb" style="margin-bottom:12px" data-act="report">📤 Share weekly report on WhatsApp</button>`;
+  h += `<div class="grid2" style="margin-bottom:12px">${kpi("Streak", `${st} day${st === 1 ? "" : "s"}`, (scoreFor(k) || 0) >= 70 ? "daily score ≥ 70%" : "≥ 70% days · today in progress")}
+    ${kpi("Avg score (7 days)", sc7.length ? Math.round(sc7.reduce((a, b) => a + b, 0) / sc7.length) + "%" : "—", `${sc7.length} days logged`)}
+    ${kpi("Workouts this week", `${doneW} / ${planned}`, wi.w >= 1 && wi.w <= 12 ? wi.label : "program week")}${kpi("PRs", prs.length, `${allDone} workouts logged`)}</div>`;
+  h += `<div class="card"><h2>Calories (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].kcal })), band: [t.kcalLo, t.kcalHi] })}<div class="tiny mut">Green band = your target range (${t.kcalLo}–${t.kcalHi} kcal).</div></div>`;
+  h += `<div class="card"><h2>Protein (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].protein })), band: [t.proteinMin, t.protein, 1.4] })}<div class="tiny mut">Green = at or above your ${t.proteinMin} g minimum.</div></div>`;
+  const heat = Array.from({ length: 28 }, (_, i) => L.addDays(k, i - 27));
+  h += `<div class="card"><h2>Consistency (28 days)</h2><div class="heat">${heat.map(d => { const s = scoreFor(d), c = s == null ? "var(--chip)" : s >= 80 ? "#2f9e6b" : s >= 50 ? "#d69e2e" : "#e05252";
+    return `<div style="background:${c};color:${s == null ? "var(--mut)" : "#fff"}" title="${fmtDate(d)}: ${s == null ? "no log" : s + "%"}">${L.parseKey(d).getDate()}</div>`; }).join("")}</div>
+    <div class="tiny mut" style="margin-top:6px">Green ≥ 80% · amber ≥ 50% · red below 50% · grey = nothing logged</div></div>`;
+  const names = [...new Set(allExercises().filter(e => e.start != null).map(e => e.name))], ex = findEx(UI.statEx || names[0]);
+  const hist = exHistory(ex.name, "9999-99-99"), top = hist.map(s => ({ date: s.date, value: Math.max(...s.sets.map(x => x.w || 0)) }));
+  const best = hist.flatMap(s => s.sets).reduce((a, x) => Math.max(a, L.e1rm(x.w || 0, x.r)), 0);
+  h += `<div class="card"><h2>Strength progress</h2><select id="statEx">${names.map(n => `<option ${n === ex.name ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+    ${top.length ? lineChart({ from: [S.start, top[0].date].sort()[0], to: [L.addDays(S.start, 84), k].sort()[1], series: [{ points: top, color: "#2b8fb8", dots: true }],
+      hlines: [{ value: ex.start, color: "#9fb3c8", label: `start ${ex.start} kg` }, { value: ex.target, color: "#2f9e6b", label: `wk-12 target ${ex.target} kg` }] })
+      + `<div class="small">Top set: <b>${top[top.length - 1].value} kg</b> · best estimated 1-rep max: <b>${best.toFixed(1)} kg</b> · sessions: ${top.length}</div>`
+      : `<div class="mut small" style="margin-top:8px">Log this exercise in Train to see your progress line against the week-12 target (${ex.target} kg).</div>`}</div>`;
+  h += `<div class="card"><h2>🏆 Personal records</h2>${prs.length ? prs.slice(0, 10).map(p => `<div class="item"><div class="t">${shortDate(p.date)}</div><div class="body small"><b>${esc(p.ex)}</b></div><div class="kc"><b>${p.w} kg × ${p.r}</b><br>e1RM ${p.e1.toFixed(1)}</div></div>`).join("")
+    : `<div class="small mut">Beat your best set on any lift and it shows up here.</div>`}</div>`;
+  const vd = L.vitaminD(D().vitD, k);
+  h += `<div class="card"><h2>Vitamin D3 60K course</h2><div class="small">${vd.phase} · doses taken: <b>${vd.taken}</b> · next: <b>${fmtDate(vd.next)}</b>${vd.retest ? `<br>${vd.retest}` : ""}</div></div>`;
+  return h;
+}
