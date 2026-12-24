@@ -30,6 +30,7 @@ function normalize(s) {
     p.adjust = Object.assign({ kcalDelta: 0, manual: {}, history: [] }, p.adjust || {});
     p.overrides = Object.assign({ prices: {}, enabled: {}, food: {} }, p.overrides || {});
     p.deloads = p.deloads || [];
+    p.sched = p.sched || {};
   });
   if (!s.profiles[s.active]) s.active = Object.keys(s.profiles)[0] || null;
   return s;
@@ -59,7 +60,19 @@ function mutLog(k) {
   return l;
 }
 function dayPlanFor(wd, prof, name) { return L.mergeDay(PLAN[name || S.active].days[wd], ((prof || D()).mealEdits || {})[wd]); }
-const dayPlan = k => dayPlanFor(L.weekdayKey(k));
+/** The weekday template actually trained on a date (after skips and moves), or null for rest. */
+const schedOf = () => (D().sched = D().sched || {});
+const sourceWd = k => Sched.sourceOf(D().sched, k, L.weekdayKey(k), wd => !!workoutFor(wd));
+const workoutOn = k => { const s = sourceWd(k); return s ? workoutFor(s) : null; };
+/** Workout shown in Train / focus: a weekday picked in the Train tab, else the date's real session. */
+const woFor = k => (UI.trainDay ? workoutFor(UI.trainDay) : workoutOn(k));
+const gymAtOn = k => ((D().sched || {})[k] || {}).at || Sched.gymAt(P().profile);
+/** A date's meals: the weekday's plan, re-timed around that day's real session (or none). */
+const dayPlan = k => {
+  const wd = L.weekdayKey(k), base = dayPlanFor(wd), wo = workoutOn(k);
+  if (!wo && !base.gym) return base;
+  return { ...base, gym: !!wo, tag: wo ? wo.title : "Rest", meals: Sched.retime(base.meals, { gym: !!wo, at: gymAtOn(k), planGym: base.gym }) };
+};
 const allExercises = () => WEEK.map(d => workoutFor(d)).filter(Boolean).flatMap(w => w.exercises);
 const findEx = name => allExercises().find(e => e.name === name);
 
@@ -261,6 +274,7 @@ function reminderEvents() {
   const prepDay = WEEK.find(d => !workoutFor(d)) || "Sun"; // first rest day
   ev.push({ title: "🛒 Weekly shop + food prep + fill pill organiser", time: "11:00", startKey: firstOn([prepDay]), rrule: `FREQ=WEEKLY;BYDAY=${BY[prepDay]}` });
   ev.push({ title: "📏 Measure waist & neck + progress photos", time: "08:05", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });
+  ev.push({ title: "💾 Save your FitPlan backup to your phone (Profile → Data & backups)", time: "10:00", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });
   const sun = firstOn(["Sun"]);
   ev.push({ title: "💊 Vitamin D3 60K (weekly course) with dinner", time: d3Time, startKey: sun, rrule: "FREQ=WEEKLY;BYDAY=SU;COUNT=8" });
   let m = L.addDays(sun, 56); while (L.weekdayKey(m) !== "Sun" || Number(m.slice(8)) > 7) m = L.addDays(m, 1);
@@ -285,7 +299,7 @@ function reportText() {
   for (let i = 0; i < 7; i++) {
     const k = L.addDays(start, i), l = D().logs[k], sc = l ? L.dailyScore(dayPlan(k), l, t) : null;
     days.push({ logged: !!l, score: sc ? sc.score : 0, kcal: sc ? sc.totals.kcal : 0, protein: sc ? sc.totals.protein : 0, steps: (l && l.steps) || 0,
-      sleep: (l && l.sleep) || 0, workoutPlanned: !!workoutFor(L.weekdayKey(k)), workoutDone: !!(l && l.workout && l.workout.done) });
+      sleep: (l && l.sleep) || 0, workoutPlanned: !!workoutOn(k), workoutDone: !!(l && l.workout && l.workout.done) });
   }
   const ma = L.movingAverage(weights()), at = k => { const c = ma.filter(x => x.date <= k); return c.length ? c[c.length - 1].value : null; };
   return L.weeklyReport({ name: S.active, weekLabel: weekInfo(end).label, rangeLabel: `${shortDate(start)} – ${shortDate(end)}`, days,

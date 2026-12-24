@@ -1,13 +1,13 @@
 /* Builds a person's full plan (targets, 7-day meals, workouts, supplement timing, budget) from their setup answers. */
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** Answers for the two original users, so their setup screens start pre-filled. */
-const PREFILL = {
-  Aman: { name: "Aman", sex: "male", age: 30, height: 166, weight: 73, goal: "lose", pace: "normal", targetWeight: 67, job: "desk", wfh: true,
-    gymDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sun"], gymTime: "late", experience: "regular", equipment: "gym", diet: "eggOutside", cooking: "cook",
-    budget: "high", avoid: "mushroom", conditions: [], supps: ["whey", "creatine", "vitd", "multi", "omega", "magnesium"] },
-  Mohit: { name: "Mohit", sex: "male", age: 30, height: 180, weight: 84, goal: "lose", pace: "normal", targetWeight: 77.5, job: "desk", wfh: false,
-    gymDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sun"], gymTime: "late", experience: "some", equipment: "gym", diet: "nonveg", cooking: "family",
+/** Two made-up sample people, used only by the demo (?demo=1). Real users always start from the setup wizard. */
+const DEMO_PROFILES = {
+  Riya: { name: "Riya", sex: "female", age: 27, height: 160, weight: 64, goal: "lose", pace: "normal", targetWeight: 57, job: "desk", wfh: true,
+    gymDays: ["Mon", "Tue", "Thu", "Fri"], gymTime: "morning", gymAt: "07:00", experience: "some", equipment: "db", diet: "veg", cooking: "cook",
+    budget: "moderate", avoid: "", conditions: [], supps: ["whey", "creatine", "vitd", "b12"] },
+  Arjun: { name: "Arjun", sex: "male", age: 31, height: 176, weight: 82, goal: "lose", pace: "normal", targetWeight: 75, job: "desk", wfh: false,
+    gymDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sun"], gymTime: "late", gymAt: "21:30", experience: "regular", equipment: "gym", diet: "nonveg", cooking: "family",
     budget: "high", avoid: "", conditions: [], supps: ["whey", "creatine", "vitd", "multi", "omega", "magnesium"] },
 };
 const DEFAULT_PROFILE = { sex: "male", age: 30, height: 170, weight: 70, goal: "lose", pace: "normal", targetWeight: 65, job: "desk", wfh: false,

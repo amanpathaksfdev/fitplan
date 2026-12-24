@@ -5,7 +5,7 @@ const COOKING = [["cook", "I cook"], ["family", "Family cooks"], ["mixed", "Home
 
 function openWizard(name, fresh) {
   const existing = name && S.profiles[name] && S.profiles[name].profile;
-  const d = JSON.parse(JSON.stringify(existing || PREFILL[name] || { ...DEFAULT_PROFILE, name: name || "" }));
+  const d = JSON.parse(JSON.stringify(existing || { ...DEFAULT_PROFILE, name: name || "" }));
   d.tests = JSON.parse(JSON.stringify((name && S.profiles[name] && S.profiles[name].tests) || {}));
   UI.wiz = { step: name && !fresh ? 1 : 0, d, editing: existing ? name : null };
   renderWizard();
@@ -20,9 +20,11 @@ function wizardBody() {
   const d = UI.wiz.d, st = UI.wiz.step, t = d.height && d.weight && d.age ? Profile.targets(d) : null;
   const healthy = d.height ? [18.5, 22.9].map(b => Math.round(b * Math.pow(d.height / 100, 2))) : null;
   switch (WIZ_STEPS[st]) {
-    case "You": return `<h2>👋 Let's build your plan</h2><p class="small mut">A few questions (about 2 minutes). Everything stays on this phone.</p>
-      ${Object.keys(PREFILL).some(n => S.profiles[n]) || !Object.keys(S.profiles).length ? `<div class="small" style="margin-bottom:6px">Quick start:</div><div class="grid2">${Object.keys(PREFILL).map(n => `<button class="btn sec" data-act="wPrefill" data-v="${n}">I'm ${n}</button>`).join("")}</div><div class="small mut" style="margin:10px 0 4px">…or someone new:</div>` : ""}
-      <label class="f">Your name</label><input data-w="name" value="${esc(d.name || "")}" placeholder="Name" autocomplete="off">`;
+    case "You": return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to FitPlan</h2>
+      <p class="small mut">Your own diet, training and health plan, built from a few answers (about 2 minutes). Everything stays on this phone.</p>
+      <div class="wfeat">${[["🍽️", "7-day Indian meal plan", "with recipes, swaps and a grocery list"], ["🏋️", "Workouts for your days and kit", "with starting weights and muscle maps"], ["🧘", "Warm-ups and stretches", "matched to the muscles you train"], ["🔋", "Recovery and progress", "readiness, strength levels and streaks"]]
+        .map(([e, t, s]) => `<div><span>${e}</span><b>${t}</b><i>${s}</i></div>`).join("")}</div></div>
+      <label class="f" style="margin-top:12px">What should we call you?</label><input data-w="name" value="${esc(d.name || "")}" placeholder="Your name" autocomplete="off">`;
     case "Body": return `<h2>📏 About you</h2><div class="chips" style="margin-bottom:8px">${wChip("sex", "male", "Male")}${wChip("sex", "female", "Female")}</div>
       <div class="grid3">${wNum("age", "Age", 1, "years")}${wNum("height", "Height (cm)", 1, "cm")}${wNum("weight", "Weight (kg)", 0.1, "kg")}</div>
       <div class="tiny mut" style="margin-top:4px">Height in feet? 5′7″ ≈ 170 cm · 5′11″ ≈ 180 cm (1 inch = 2.54 cm)</div>
@@ -33,6 +35,8 @@ function wizardBody() {
     case "Training": return `<h2>🏋️ Training & lifestyle</h2><label class="f">Your job</label><div class="chips">${[["desk", "Desk job"], ["standing", "On my feet"], ["active", "Physical work"]].map(([v, n]) => wChip("job", v, n)).join("")}${wChip("wfh", true, "Work from home")}</div>
       <label class="f" style="margin-top:10px">Training days</label><div class="chips">${WEEKDAYS.map(w => wChip("gymDays", w, w, true)).join("")}</div>
       <label class="f" style="margin-top:10px">When do you train?</label><div class="chips">${[["morning", "Morning"], ["evening", "Evening"], ["late", "Late night (9 pm+)"]].map(([v, n]) => wChip("gymTime", v, n)).join("")}</div>
+      <div class="row" style="margin-top:6px"><label class="small" style="flex:1">Usual start time</label><input type="time" data-w="gymAt" value="${esc(d.gymAt || Sched.DEFAULT_AT[d.gymTime || "evening"])}" style="width:130px"></div>
+      <div class="tiny mut">Meals, pre/post-gym snacks and supplements are timed around this. You can change it for a single day later.</div>
       <label class="f" style="margin-top:10px">Experience</label><div class="chips">${[["new", "New (0–3 months)"], ["some", "Some (3–12 months)"], ["regular", "Regular (1–3 years)"], ["experienced", "Experienced (3+ years)"]].map(([v, n]) => wChip("experience", v, n)).join("")}</div>
       <label class="f" style="margin-top:10px">Equipment</label><div class="chips">${[["gym", "Full gym"], ["db", "Dumbbells at home"], ["bw", "Bodyweight only"]].map(([v, n]) => wChip("equipment", v, n)).join("")}</div>`;
     case "Food": return `<h2>🍽️ Food</h2><label class="f">Diet</label><div class="chips">${DIETS.map(([v, n]) => wChip("diet", v, n)).join("")}</div>

@@ -119,7 +119,7 @@ function viewStats() {
   const sc7 = Array.from({ length: 7 }, (_, i) => scoreFor(L.addDays(k, -i))).filter(x => x != null);
   const weekStart = L.addDays(S.start, Math.max(wi.w - 1, 0) * 7);
   let doneW = 0, planned = 0;
-  for (let i = 0; i < 7; i++) { const d = L.addDays(weekStart, i); if (workoutFor(L.weekdayKey(d))) { planned++; if (D().logs[d] && D().logs[d].workout && D().logs[d].workout.done) doneW++; } }
+  for (let i = 0; i < 7; i++) { const d = L.addDays(weekStart, i); if (workoutOn(d)) { planned++; if (D().logs[d] && D().logs[d].workout && D().logs[d].workout.done) doneW++; } }
   const allDone = Object.values(D().logs).filter(l => l.workout && l.workout.done).length, st = streakNow(k), prs = allPRs();
   let h = `<button class="btn full okb" style="margin-bottom:12px" data-act="report">📤 Share weekly report on WhatsApp</button>`;
   h += `<div class="grid2" style="margin-bottom:12px">${kpi("Streak", `${st} day${st === 1 ? "" : "s"}`, (scoreFor(k) || 0) >= 70 ? "daily score ≥ 70%" : "≥ 70% days · today in progress")}

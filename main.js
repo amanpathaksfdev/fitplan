@@ -19,6 +19,7 @@ if (!demoMode) Object.keys(S.profiles).forEach(n => { if (S.profiles[n].profile)
 if (S.settings.me && PLAN[S.settings.me]) S.active = S.settings.me;
 if (!PLAN[S.active]) S.active = Object.keys(PLAN)[0] || S.active;
 render();
-// Existing users (Aman / Mohit) and new installs go through the setup wizard once.
+// First launch (or a profile without answers): the setup wizard is the first screen.
 if (!demoMode && !PLAN[S.active]) openWizard(S.settings.me || Object.keys(S.profiles).find(n => !S.profiles[n].profile) || null);
+Backup.auto();
 window.__fitplan = { state: () => S, render };

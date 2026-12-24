@@ -52,7 +52,7 @@ function recoveryClashes(k, wo) {
 function muscleRecoveryCard(k) {
   const rec = muscleRecovery(k), list = Object.entries(rec).sort((a, b) => a[1].pct - b[1].pct);
   if (!list.length) return "";
-  const fill = Object.fromEntries(list.map(([m, r]) => [m, recColor(r.pct)])), wo = workoutFor(L.weekdayKey(k)), clash = recoveryClashes(k, wo);
+  const fill = Object.fromEntries(list.map(([m, r]) => [m, recColor(r.pct)])), wo = workoutOn(k), clash = recoveryClashes(k, wo);
   const sore = list.filter(([, r]) => r.pct < 0.9).slice(0, 3);
   return `<div class="card"><h2>🧍 Muscle recovery</h2>
     <div class="tgt">${Body.svg({ fill, labels: true })}<div>

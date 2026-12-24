@@ -84,7 +84,7 @@ function libDetail(id) {
 
 // ---------- workout focus mode ----------
 function focusSheet() {
-  const k = UI.viewDate, wo = workoutFor(UI.trainDay || L.weekdayKey(k));
+  const k = UI.viewDate, wo = woFor(k);
   if (!wo) return;
   const i = Math.min(UI.focus || 0, wo.exercises.length - 1), ex = wo.exercises[i], wi = { ...weekInfo(k), ph: dayPhase(k) }, hist = exHistory(ex.name, k);
   const sug = L.suggestWeight(ex, hist, wi.ph), n = L.setsFor(ex.n, wi.ph), logged = (getLog(k).workout.sets || {})[ex.name] || [];
@@ -129,7 +129,7 @@ function weekStats(k) {
   const scores = [];
   for (let i = 0; i < 7; i++) {
     const d = L.addDays(start, i), l = D().logs[d];
-    if (workoutFor(L.weekdayKey(d))) out.planned++;
+    if (workoutOn(d)) out.planned++;
     if (!l) continue;
     const sc = L.dailyScore(dayPlan(d), l, t);
     scores.push(sc.score);
@@ -143,7 +143,7 @@ function weekStats(k) {
   return out;
 }
 const CODE_KEYS = ["workouts", "planned", "proteinDays", "stepDays", "waterDays", "avgScore", "prs"];
-/** Compact share code, e.g. "FP1-Aman-20261228-5.6.4.3.5.82.2". */
+/** Compact share code, e.g. "FP1-Riya-20261228-5.6.4.3.5.82.2". */
 function challengeCode(k) { const w = weekStats(k); return `FP1-${S.active.replace(/[^A-Za-z]/g, "") || "Friend"}-${w.weekStart.replace(/-/g, "")}-${CODE_KEYS.map(x => w[x]).join(".")}`; }
 function parseChallengeCode(text) {
   const m = String(text || "").match(/FP1-([A-Za-z]+)-(\d{8})-([\d.]+)/);
@@ -160,14 +160,14 @@ function shareWeekText(k) {
     + `Paste this in FitPlan → Stats → Weekly challenge:\n${challengeCode(k)}`;
 }
 function groupCard() {
-  const quick = ["🏋️ Leaving for the gym in 15 min", "⏰ Gym tonight at 9:30?", "💪 Workout done!", "🥚 Protein target hit", "🛒 Doing the weekly shop", "😴 Rest day for me today"];
+  const quick = ["🏋️ Leaving for the gym in 15 min", `⏰ Gym at ${gymAtOn(TODAY)} today?`, "💪 Workout done!", "🥚 Protein target hit", "🛒 Doing the weekly shop", "😴 Rest day for me today"];
   return `<div class="card"><h2>👥 Group (WhatsApp)</h2><div class="tiny mut" style="margin-bottom:6px">Tap a message: WhatsApp opens with it ready. Pick your FitPlan group and send.</div>
     <div class="chips">${quick.map(q => `<a class="chip" href="${waLink(q)}" target="_blank" rel="noopener">${esc(q)}</a>`).join("")}</div>
     <div class="row" style="margin-top:8px"><input id="grp-msg" placeholder="Your own message…"><button class="btn" style="flex:none" data-act="grpSend">Send</button></div></div>`;
 }
 // ---------- daily check-in ----------
 function checkinData(k) {
-  const l = getLog(k), t = targets(), tot = L.dayTotals(dayPlan(k), l), wo = workoutFor(L.weekdayKey(k));
+  const l = getLog(k), t = targets(), tot = L.dayTotals(dayPlan(k), l), wo = workoutOn(k);
   return { name: S.active, dateLabel: fmtDate(k), protein: tot.protein, proteinMin: t.proteinMin, kcal: tot.kcal, kcalLo: t.kcalLo, kcalHi: t.kcalHi, kcalTarget: t.kcal,
     steps: l.steps || 0, stepsTarget: t.steps, water: l.water || 0, waterTarget: t.water, workout: wo ? `${wo.title} (${wo.tag})` : null,
     workoutDone: !!(l.workout && l.workout.done), prs: allPRs().filter(p => p.date === k).map(p => `${p.ex} ${p.w}×${p.r}`), weight: l.weight, score: scoreFor(k) || 0 };

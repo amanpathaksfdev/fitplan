@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>FitPlan · Aman & Mohit</title>
+<title>FitPlan · Diet, training & health planner</title>
 <style>
   :root { --hdr: #4338ca; --pri: #5b4bf5; --pri-d: #2a1f8f; --btnink: #fff; --bg: #f4f4fb; --card: #fff; --line: #e3e4f0; --line2: #efeff7;
           --ink: #16172f; --mut: #6b6f8a; --ok: #0ca678; --okbg: #e6fcf5; --warn: #e67700; --warnbg: #fff4e0; --bad: #e03131; --badbg: #fff0f0;
@@ -113,6 +113,7 @@
 </head>
 <body>
 <header><div class="hrow">
+  <button class="menu" data-act="menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6.5h16M4 12h11M4 17.5h16"/></svg></button>
   <div class="brand"><svg class="logo" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#ff4d6d"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="#fff" fill-opacity=".16"/><g transform="rotate(-35 32 32)" fill="#fff"><rect x="10" y="22" width="7" height="20" rx="2.5"/><rect x="47" y="22" width="7" height="20" rx="2.5"/><rect x="5" y="26" width="4" height="12" rx="2"/><rect x="55" y="26" width="4" height="12" rx="2"/><rect x="17" y="29.5" width="30" height="5" rx="2.5"/></g><circle cx="49" cy="15" r="6" fill="url(#lg)"/></svg>FitPlan</div>
   <div class="who" id="who"></div>
   <button class="gear" data-act="settings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h9M17.5 6.5H20M4 12h3.5M11.5 12H20M4 17.5h11M19 17.5h1"/><circle cx="15.3" cy="6.5" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="17" cy="17.5" r="2.2"/></svg></button>
@@ -120,6 +121,7 @@
 <main id="main"></main>
 <div id="timer"></div>
 <nav id="nav"></nav>
+<aside id="drawer" aria-label="Menu"></aside><div id="scrim" data-act="menuClose"></div>
 <div id="sheet"></div>
 <script src="foods.js"></script>
 <script src="exlib.js"></script>
@@ -133,6 +135,8 @@
 <script src="strength.js"></script>
 <script src="bodymap.js"></script>
 <script src="mobility.js"></script>
+<script src="schedule.js"></script>
+<script src="backup.js"></script>
 <script src="icons.js"></script>
 <script src="core.js"></script>
 <script src="plan.js"></script>
@@ -145,6 +149,9 @@
 <script src="views-progress.js"></script>
 <script src="views-muscles.js"></script>
 <script src="views-mobility.js"></script>
+<script src="views-schedule.js"></script>
+<script src="views-profile.js"></script>
+<script src="views-nav.js"></script>
 <script src="actions.js"></script>
 <script src="main.js"></script>
 </body>

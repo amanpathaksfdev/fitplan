@@ -26,14 +26,40 @@
     { id: "testo", name: "Testosterone (total)", unit: "ng/dL", why: "Take it at 7–10 am, fasting. Low levels sap energy, libido and muscle gain; high levels in women can signal PCOS. If your report is in ng/mL, multiply by 100.", months: 12,
       ranges: p => (p.sex === "female" ? [[15, "warn", "Low"], [70, "good", "Normal"], [Infinity, "warn", "High: often seen with PCOS, so see your doctor"]]
         : [[264, "bad", "Low: repeat a morning test and see a doctor (endocrinologist)"], [916, "good", "Normal"], [Infinity, "warn", "High: discuss with your doctor"]]) },
+    // ---------- complete blood count (CBC) and other routine panels ----------
+    { id: "rbc", name: "RBC count", unit: "million/µL", why: "Red cells. Low points to anaemia; high can mean dehydration.", months: 12,
+      ranges: p => (p.sex === "female" ? [[3.8, "warn", "Low"], [4.8, "good", "Normal"], [Infinity, "warn", "High"]] : [[4.5, "warn", "Low"], [5.5, "good", "Normal"], [Infinity, "warn", "High"]]) },
+    { id: "wbc", name: "WBC / TLC (white cells)", unit: "×10³/µL", why: "Infection and immunity. If your report says 7,200 /cumm, enter 7200 or 7.2.", months: 12, norm: v => (v > 300 ? v / 1000 : v),
+      ranges: () => [[4, "warn", "Low"], [11, "good", "Normal"], [Infinity, "warn", "High: often an infection, so ask your doctor"]] },
+    { id: "plt", name: "Platelets", unit: "×10³/µL", why: "Clotting. Enter 250, 2.5 (lakh) or 250000.", months: 12, norm: v => (v > 5000 ? v / 1000 : v < 20 ? v * 100 : v),
+      ranges: () => [[150, "warn", "Low"], [410, "good", "Normal"], [Infinity, "warn", "High"]] },
+    { id: "hct", name: "Haematocrit (PCV)", unit: "%", why: "Share of blood made of red cells.", months: 12,
+      ranges: p => (p.sex === "female" ? [[36, "warn", "Low"], [46, "good", "Normal"], [Infinity, "warn", "High"]] : [[40, "warn", "Low"], [50, "good", "Normal"], [Infinity, "warn", "High"]]) },
+    { id: "mcv", name: "MCV", unit: "fL", why: "Red-cell size: small often means low iron, large can mean low B12 or folate.", months: 12,
+      ranges: () => [[83, "warn", "Low (small cells: check iron)"], [101, "good", "Normal"], [Infinity, "warn", "High (large cells: check B12/folate)"]] },
+    { id: "mch", name: "MCH", unit: "pg", why: "Haemoglobin per red cell.", months: 12, ranges: () => [[27, "warn", "Low"], [32, "good", "Normal"], [Infinity, "warn", "High"]] },
+    { id: "mchc", name: "MCHC", unit: "g/dL", why: "Haemoglobin concentration in red cells.", months: 12, ranges: () => [[31.5, "warn", "Low"], [34.5, "good", "Normal"], [Infinity, "warn", "High"]] },
+    { id: "rdw", name: "RDW", unit: "%", why: "Variation in red-cell size; rises early in iron or B12 deficiency.", months: 12, ranges: () => [[11.6, "good", "Normal"], [14.5, "good", "Normal"], [Infinity, "warn", "High"]] },
+    { id: "neut", name: "Neutrophils", unit: "%", why: "White-cell type that fights bacteria.", months: 12, ranges: () => [[40, "warn", "Low"], [80, "good", "Normal"], [Infinity, "warn", "High"]] },
+    { id: "lymph", name: "Lymphocytes", unit: "%", why: "White-cell type that fights viruses.", months: 12, ranges: () => [[20, "warn", "Low"], [40, "good", "Normal"], [Infinity, "warn", "High"]] },
+    { id: "eos", name: "Eosinophils", unit: "%", why: "Raised with allergies or worms.", months: 12, ranges: () => [[1, "good", "Normal"], [6, "good", "Normal"], [Infinity, "warn", "High: allergy or worms, so ask your doctor"]] },
+    { id: "esr", name: "ESR", unit: "mm/hr", why: "General inflammation marker.", months: 12,
+      ranges: p => (p.sex === "female" ? [[20, "good", "Normal"], [Infinity, "warn", "High"]] : [[15, "good", "Normal"], [Infinity, "warn", "High"]]) },
+    { id: "fbs", name: "Fasting blood sugar", unit: "mg/dL", why: "Sugar after an 8–10 hour fast.", months: 6,
+      ranges: () => [[70, "warn", "Low"], [100, "good", "Normal"], [126, "warn", "Prediabetes range"], [Infinity, "bad", "Diabetes range: see your doctor"]] },
+    { id: "tc", name: "Total cholesterol", unit: "mg/dL", why: "Overall cholesterol.", months: 12, ranges: () => [[200, "good", "Desirable"], [240, "warn", "Borderline high"], [Infinity, "bad", "High"]] },
+    { id: "hdl", name: "HDL (good) cholesterol", unit: "mg/dL", why: "Higher is better; exercise raises it.", months: 12,
+      ranges: p => (p.sex === "female" ? [[50, "warn", "Low"], [60, "good", "Normal"], [Infinity, "good", "Protective"]] : [[40, "warn", "Low"], [60, "good", "Normal"], [Infinity, "good", "Protective"]]) },
+    { id: "ast", name: "AST / SGOT (liver)", unit: "U/L", why: "Liver and muscle enzyme; heavy training can raise it a little.", months: 12,
+      ranges: () => [[40, "good", "Normal"], [Infinity, "warn", "High: retest after 3 rest days, and see a doctor if still high"]] },
     { id: "uric", name: "Uric acid", unit: "mg/dL", why: "Check before shilajit; high levels cause gout.", months: 12,
       ranges: p => (p.sex === "female" ? [[6, "good", "Normal"], [Infinity, "warn", "High"]] : [[7, "good", "Normal"], [Infinity, "warn", "High"]]) },
   ];
   function interpret(id, value, p) {
     const t = TESTS.find(x => x.id === id);
     if (!t || value == null || value === "" || isNaN(value)) return null;
-    const [, level, label] = t.ranges(p || {}).find(([max]) => Number(value) < max);
-    return { level, label };
+    const v = t.norm ? t.norm(Number(value)) : Number(value), [, level, label] = t.ranges(p || {}).find(([max]) => v < max);
+    return { level, label, value: Math.round(v * 100) / 100 };
   }
 
   // ---------- supplements ----------
@@ -142,6 +168,15 @@
     return TESTS.filter(t => ids.includes(t.id));
   }
 
-  const api = { TESTS, SUPPS, interpret, suggest, baselineTests };
+  /** Report panels, in the order labs usually print them. */
+  const PANELS = [
+    { id: "cbc", name: "Complete blood count (CBC)", tests: ["hb", "rbc", "wbc", "plt", "hct", "mcv", "mch", "mchc", "rdw", "neut", "lymph", "eos", "esr"] },
+    { id: "vit", name: "Vitamins & iron", tests: ["vitd", "b12", "ferritin"] },
+    { id: "sugar", name: "Blood sugar", tests: ["fbs", "hba1c"] },
+    { id: "lipid", name: "Lipid profile", tests: ["tc", "ldl", "hdl", "tg"] },
+    { id: "organ", name: "Liver, kidney & thyroid", tests: ["alt", "ast", "creatinine", "uric", "tsh"] },
+    { id: "hormone", name: "Hormones", tests: ["testo"] },
+  ];
+  const api = { TESTS, SUPPS, PANELS, interpret, suggest, baselineTests };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Health = api;
 })(typeof window !== "undefined" ? window : globalThis);

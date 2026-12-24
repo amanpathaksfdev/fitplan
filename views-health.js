@@ -39,7 +39,7 @@ function testsCard() {
     <p class="tiny mut">Ranges are typical Indian lab references; your lab's own range wins.</p></div>`;
 }
 
-function viewHealth() { return profileCard() + suppCard() + testsCard() + `<h2 class="sect">₹ Budget</h2>` + viewMoney(); }
+function viewHealth() { return profileCard() + suppCard() + testsCard() + `<button class="btn sec full" style="margin:-4px 0 12px" data-act="tab" data-v="profile">🧪 Full blood reports (CBC, lipids, sugar…) with trends in Profile ›</button>` + `<h2 class="sect">₹ Budget</h2>` + viewMoney(); }
 
 // ---------- recipes ----------
 function allRecipes() {

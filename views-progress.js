@@ -9,7 +9,7 @@ function dayPhase(k) {
 function readinessOn(k) { return Recovery.readiness(getLog(k).recovery); }
 
 function recoveryCard(k) {
-  const r = getLog(k).recovery || {}, rd = Recovery.readiness(r), wo = workoutFor(L.weekdayKey(k)), lighter = rd && (rd.mode === "light" || rd.mode === "recover");
+  const r = getLog(k).recovery || {}, rd = Recovery.readiness(r), wo = workoutOn(k), lighter = rd && (rd.mode === "light" || rd.mode === "recover");
   const rows = REC_ROWS.map(([f, label, opts]) => `<div class="recrow"><span class="small">${label}</span><div class="chips">${opts.map((o, i) => `<button class="chip ${r[f] === i + 1 ? "sel" : ""}" data-act="recSet" data-f="${f}" data-v="${i + 1}">${o}</button>`).join("")}</div></div>`).join("")
     + `<div class="row" style="margin-top:6px;gap:8px"><label class="small" style="flex:1">Hours slept <input type="number" inputmode="decimal" step="0.5" data-rec="hours" value="${r.hours || ""}" placeholder="e.g. 7" style="width:80px;display:inline-block"></label>
       <button class="chip ${r.pain ? "sel" : ""}" data-act="recPain">⚠️ Sharp / joint pain</button></div>`;

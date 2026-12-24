@@ -1,0 +1,88 @@
+/* Flexible schedule: exact gym time per person, per-date changes (skip, move, push back, train on a rest day, different time),
+ * and meal times rebuilt around the real session. No DOM.
+ * Meal rows keep their positions (logged meals are stored by row index); only times and labels change, new rows go at the end,
+ * and rows that no longer apply are hidden, never removed. */
+(function (root) {
+  const DEFAULT_AT = { morning: "07:00", evening: "18:30", late: "21:30" };
+  const SESSION_MIN = 90;
+  const gymAt = prof => (prof && prof.gymAt) || DEFAULT_AT[(prof && prof.gymTime) || "evening"] || "18:30";
+  const bucketOf = at => { const m = toMin(at); return m < 11 * 60 ? "morning" : m < 20 * 60 + 30 ? "evening" : "late"; };
+  const toMin = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
+  const norm = m => (m < 5 * 60 ? m + 1440 : m); // after midnight counts as the same evening
+  const fmt = m => { const x = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+
+  /** The weekday template trained on a date: the override if set (null = rest), else the plan's own weekday. */
+  function sourceOf(sched, k, wd, planned) {
+    const s = sched && sched[k];
+    if (s && Object.prototype.hasOwnProperty.call(s, "wo")) return s.wo;
+    return planned(wd) ? wd : null;
+  }
+
+  /**
+   * Meals re-timed for the day: o = { gym (training today?), at (session start "HH:MM"), planGym (was the template a gym day?) }.
+   */
+  function retime(meals, o) {
+    const S = norm(toMin(o.at)), E = S + SESSION_MIN, out = meals.map(m => ({ ...m, _t: norm(toMin(m.time)) }));
+    const isPre = m => /^Pre-gym$/.test(m.meal) || (/^Pre-gym/.test(m.meal) && !/snack/i.test(m.meal));
+    if (!o.gym) {
+      out.forEach(m => {
+        if (isPre(m) && !m.kcal) { m.hidden = true; m.supp = ""; }
+        if (/^Post-gym/.test(m.meal)) { m.meal = m.meal.replace(/^Post-gym/, "Evening snack"); if (m._t > 22 * 60) m._t = 21 * 60; }
+        m.meal = m.meal.replace(" (post-gym)", "").replace("Pre-gym snack", "Snack 2").replace(/^Pre-gym/, "Early snack");
+      });
+    } else {
+      let pre = out.find(isPre);
+      if (!pre) { pre = { time: "", meal: "Pre-gym", desc: "500 ml water", kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, supp: "", added: true }; out.push(pre); }
+      pre._t = S - 30;
+      let post = null;
+      out.forEach(m => {
+        if (m === pre || m.hidden) return;
+        if (/^Post-gym/.test(m.meal)) { m._t = E + 15; post = m; return; }
+        if (/post-gym/.test(m.meal)) { m._t = E + 20; post = post || m; return; }
+        if (/Pre-gym snack/.test(m.meal)) { m._t = S - 60; return; }
+        if ((m.kcal || m.protein) && m._t > S - 60 && m._t < E + 15) { // would land just before or during the session
+          if (m._t - (S - 90) <= E + 30 - m._t) m._t = S - 90;
+          else { m._t = E + 30; m.meal += " (post-gym)"; post = post || m; }
+        }
+      });
+      if (!post) {
+        const after = out.filter(m => !m.hidden && (m.kcal || m.protein) && m._t >= E && m._t <= E + 150).sort((a, b) => a._t - b._t)[0];
+        if (after) after.meal += " (post-gym)";
+        else out.push({ time: "", meal: "Post-gym", desc: "Have today's protein snack now, or 1 scoop of whey in water", kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, supp: "", added: true, _t: E + 15 });
+      }
+    }
+    return out.map(m => { const { _t, ...rest } = m; return { ...rest, time: fmt(_t) }; });
+  }
+  /** Display order: by time (after-midnight last), carrying each row's real index for logging. */
+  const ordered = meals => meals.map((m, i) => ({ m, i })).filter(x => !x.m.hidden).sort((a, b) => norm(toMin(a.m.time)) - norm(toMin(b.m.time)));
+
+  // ---------- rescheduling ----------
+  const addDays = (k, n) => { const [y, mo, d] = k.split("-").map(Number), t = new Date(Date.UTC(y, mo - 1, d + n)); return t.toISOString().slice(0, 10); };
+  const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], wdOf = k => WD[new Date(k + "T00:00:00Z").getUTCDay()];
+  /** Next date (within 6 days) with nothing planned after current changes. */
+  function nextRest(sched, k, planned) {
+    for (let i = 1; i <= 6; i++) { const d = addDays(k, i); if (!sourceOf(sched, d, wdOf(d), planned)) return d; }
+    return null;
+  }
+  /** Changes to apply: { date: { wo } }. */
+  function skip(k) { return { [k]: { wo: null } }; }
+  function moveTo(sched, k, target, planned) { return { [k]: { wo: null }, [target]: { wo: sourceOf(sched, k, wdOf(k), planned) } }; }
+  /** Push back: today rests, each day takes the previous day's session until the next rest day absorbs the last one. */
+  function pushBack(sched, k, planned) {
+    const rest = nextRest(sched, k, planned);
+    if (!rest) return skip(k);
+    const ch = { [k]: { wo: null } };
+    let prev = sourceOf(sched, k, wdOf(k), planned);
+    for (let d = addDays(k, 1); d <= rest; d = addDays(d, 1)) { const cur = sourceOf(sched, d, wdOf(d), planned); ch[d] = { wo: prev }; prev = cur; }
+    return ch;
+  }
+  /** Merges changes into a schedule (keeps any custom time on those dates). */
+  function apply(sched, changes) {
+    const out = { ...(sched || {}) };
+    Object.entries(changes).forEach(([d, c]) => { out[d] = { ...(out[d] || {}), ...c }; });
+    return out;
+  }
+
+  const api = { DEFAULT_AT, SESSION_MIN, gymAt, bucketOf, toMin, fmt, sourceOf, retime, ordered, nextRest, skip, moveTo, pushBack, apply, wdOf };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Sched = api;
+})(typeof window !== "undefined" ? window : globalThis);

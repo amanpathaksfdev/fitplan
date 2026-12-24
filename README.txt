@@ -15,4 +15,8 @@ Also: 256-food Indian database (incl. health drinks & protein bars) with full ma
 animated exercise demos + 897-exercise library, focus mode, rest timer, PRs, badges, WhatsApp check-ins & weekly challenge,
 progress photos, calendar reminders, dark mode, backup/restore. Data stays on each phone.
 
-Not medical advice. Exercise images: free-exercise-db (public domain).
+Not medical advice. Exercise images: free-exercise-db (public domain). Body-map outlines: react-body-highlighter (MIT).
+
+Copyright (c) 2026 Aman Pathak. All rights reserved.
+This repository is public only so GitHub Pages can host the app. No license is granted: copying, modifying,
+redistributing or reusing any part of it requires Aman Pathak's written permission. See LICENSE and THIRD_PARTY_NOTICES.md.

@@ -24,8 +24,9 @@ function settingsSheet() {
     <button class="btn" data-act="ics">📅 Add reminders to calendar</button>
     <h3>Step sync</h3><p class="small mut">Apple Health and Google Fit don't let web apps read your steps directly. Use the 2-tap shortcut instead.</p>
     <button class="btn sec" data-act="stepHelp">👟 How to sync steps</button>
-    <h3>Backup and moving to a new phone</h3><p class="small mut">Data is stored only on this device. Export a backup every week or two. Progress photos aren't included.</p>
-    <div class="row wrap"><button class="btn" data-act="export">⬇ Export backup</button><label class="btn sec">⬆ Import backup<input type="file" id="importFile" accept="application/json,.json" class="hide"></label></div>
+    <h3>Backups & moving to a new phone</h3><p class="small mut">Weekly backups, restore and automatic snapshots are on your Profile page.</p>
+    <button class="btn sec" data-act="tab" data-v="profile">💾 Open Data & backups</button>
+    <h3>Navigation</h3><label class="small"><input type="checkbox" data-setting="bottomNav" ${S.settings.nav === "bottom" ? "checked" : ""}> Also show the bottom tab bar (the side menu ☰ is always there)</label>
     <h3>Try it out</h3><div class="row wrap"><button class="btn ghost" data-act="demoLoad">Load demo data</button><button class="btn danger" data-act="reset">Reset ${esc(S.active)}'s data</button></div>
     <h3>Install on your phone</h3><p class="small mut"><b>Android (Chrome):</b> ⋮ → <i>Install app</i>. <b>iPhone (Safari):</b> Share → <i>Add to Home Screen</i>.</p>
     <button class="btn full" style="margin-top:8px" data-act="closeSheet">Done</button>
@@ -89,9 +90,9 @@ function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; l
 function makeDemo() {
   const st = normalize(fresh()), start = nextMonday(L.addDays(TODAY, -27));
   st.start = start;
-  Object.keys(PREFILL).forEach(name => { st.profiles[name] = Object.assign(blankProfile(), { profile: JSON.parse(JSON.stringify(PREFILL[name])) }); PLAN[name] = buildPlan(PREFILL[name]); });
-  st.active = "Aman";
-  Object.keys(PREFILL).forEach((name, ni) => {
+  Object.keys(DEMO_PROFILES).forEach(name => { st.profiles[name] = Object.assign(blankProfile(), { profile: JSON.parse(JSON.stringify(DEMO_PROFILES[name])) }); PLAN[name] = buildPlan(DEMO_PROFILES[name]); });
+  st.active = "Arjun";
+  Object.keys(DEMO_PROFILES).forEach((name, ni) => {
     const p = PLAN[name], prof = st.profiles[name], r = rng(ni ? 11 : 7);
     for (let k = start; k <= TODAY; k = L.addDays(k, 1)) {
       const i = L.daysBetween(start, k), wd = L.weekdayKey(k), dp = p.days[wd], log = emptyLog();
@@ -125,16 +126,20 @@ function renderChrome() {
   // Each phone belongs to one person; the switcher only appears in demo mode.
   document.getElementById("who").innerHTML = demoMode
     ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
-    : S.active ? `<button class="on" data-act="settings">${icon("user", 15, 2.4)} ${esc(S.active)}</button>` : "";
-  const tabs = [["today", "today", "Today"], ["train", "train", "Train"], ["eat", "food", "Food"], ["body", "body", "Body"], ["health", "health", "Health"], ["stats", "stats", "Stats"]];
+    : S.active && PLAN[S.active] ? `<button class="on avbtn" data-act="tab" data-v="profile">${avatarHtml(22)} ${esc(S.active)}</button>` : "";
+  const tabs = NAV_TABS.filter(t => t[0] !== "profile");
   document.getElementById("nav").innerHTML = tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${icon(ic, 22, id === UI.tab ? 2.3 : 1.9)}</span>${lb}</button>`).join("");
+  document.body.classList.toggle("bottomnav", S.settings.nav === "bottom");
+  const mb = document.querySelector("header .menu"); if (mb) mb.style.visibility = S.active && PLAN[S.active] ? "" : "hidden";
+  renderDrawer();
 }
 function render() {
   applyTheme(); renderChrome();
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
   if (UI.tab === "money") UI.tab = "health";
   const main = document.getElementById("main");
-  main.innerHTML = { today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats }[UI.tab]();
+  main.innerHTML = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile }[UI.tab] || viewToday)();
+  if (UI.tab === "profile") loadSnaps();
   decorate(main);
   if (UI.lastTab !== UI.tab) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; }
   if (UI.tab === "body") loadPhotos();
@@ -165,8 +170,7 @@ const actions = {
   editProfile: () => openWizard(S.active),
   addPerson: () => openWizard(null, true),
   switchProfile: el => { S.active = S.settings.me = el.dataset.v; save(); closeSheet(); render(); toast(`Now showing ${S.active}`); },
-  wPrefill: el => { const t = UI.wiz.d.tests; UI.wiz.d = JSON.parse(JSON.stringify(PREFILL[el.dataset.v])); UI.wiz.d.tests = t || {}; UI.wiz.step = 1; renderWizard(); },
-  wSet: el => { const f = el.dataset.f, v = el.dataset.v === "true" ? !UI.wiz.d[f] : el.dataset.v; UI.wiz.d[f] = v; renderWizard(); },
+  wSet: el => { const f = el.dataset.f, v = el.dataset.v === "true" ? !UI.wiz.d[f] : el.dataset.v; UI.wiz.d[f] = v; if (f === "gymTime") UI.wiz.d.gymAt = Sched.DEFAULT_AT[v]; renderWizard(); },
   wToggle: el => { const f = el.dataset.f, a = UI.wiz.d[f] = UI.wiz.d[f] || [], i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); renderWizard(); },
   wNext: () => { const err = wizardError(); if (err) return toast(err); UI.wiz.step++; renderWizard(); document.querySelector(".wiz").scrollTop = 0; },
   wBack: () => { UI.wiz.step--; renderWizard(); },
@@ -220,7 +224,7 @@ const actions = {
   fNav: el => { UI.focus = Math.max(0, (UI.focus || 0) + Number(el.dataset.d)); UI.focusDraft = null; focusSheet(); },
   fStep: el => { const f = el.dataset.f, d = Number(el.dataset.d); UI.focusDraft[f] = Math.max(0, Math.round((UI.focusDraft[f] + d) * 100) / 100); document.getElementById(`f-${f}`).textContent = UI.focusDraft[f]; if (navigator.vibrate) navigator.vibrate(8); },
   fLog: el => {
-    const wo = workoutFor(UI.trainDay || L.weekdayKey(UI.viewDate)), ex = wo.exercises[UI.focus || 0], s = Number(el.dataset.s), sets = mutLog(UI.viewDate).workout.sets;
+    const wo = woFor(UI.viewDate), ex = wo.exercises[UI.focus || 0], s = Number(el.dataset.s), sets = mutLog(UI.viewDate).workout.sets;
     const hist = exHistory(ex.name, UI.viewDate), set = { w: UI.focusDraft.w, r: UI.focusDraft.r };
     (sets[ex.name] = sets[ex.name] || [])[s] = set; save();
     if (L.isPR(set, hist)) { confetti(); toast(`🏆 New PR! ${ex.name}: ${set.w} kg × ${set.r}`); }
@@ -257,7 +261,28 @@ const actions = {
     S.active = S.settings.me = el.dataset.v; UI.statEx = null; UI.cmpA = UI.cmpB = null; save(); closeSheet(); render();
     toast(`Hi ${S.active}! Next: ⚙ Settings → Add reminders to calendar`);
   },
-  tab: el => { UI.tab = el.dataset.v; UI.trainDay = null; render(); window.scrollTo(0, 0); },
+  tab: el => { UI.tab = el.dataset.v; UI.trainDay = null; drawer(false); closeSheet(); render(); window.scrollTo(0, 0); },
+  menu: () => drawer(!drawerIsOpen()),
+  menuClose: () => drawer(false),
+  navTool: el => { drawer(false); actions[el.dataset.v](el); },
+  saveBackup: () => Backup.saveToPhone(true).catch(e => toast("Backup failed: " + e.message)),
+  backupLater: () => { S.settings.backupSnooze = TODAY; save(); render(); },
+  snapRestore: el => { if (confirm(`Restore all data from the snapshot of ${fmtDate(el.dataset.v)}? Today's data is snapshotted first, so you can undo.`)) Backup.restore(el.dataset.v).then(() => { location.reload(); }).catch(e => toast(e.message)); },
+  repNew: () => healthReportSheet(null),
+  repEdit: el => healthReportSheet(el.dataset.id),
+  testOpen: el => testSheet(el.dataset.id),
+  repSave: () => {
+    const r = UI.repDraft, list = reports();
+    r.date = document.getElementById("rep-date").value || TODAY; r.lab = document.getElementById("rep-lab").value.trim(); r.values = {};
+    document.querySelectorAll("[data-rep]").forEach(el => { if (el.value !== "") r.values[el.dataset.rep] = Number(el.value); });
+    if (!Object.keys(r.values).length) return toast("Enter at least one result");
+    const isNew = r.isNew; delete r.isNew;
+    const i = list.findIndex(x => x.id === r.id); if (i >= 0) list[i] = r; else list.push(r);
+    const t = D().tests = D().tests || {}; // newest values feed supplement advice
+    Object.entries(r.values).forEach(([id, v]) => { if (!t[id] || !t[id].date || t[id].date <= r.date) t[id] = { value: v, date: r.date }; });
+    save(); closeSheet(); render(); toast(isNew ? `Report saved: ${Object.keys(r.values).length} results` : "Report updated");
+  },
+  repDel: () => { if (!confirm("Delete this report?")) return; D().reports = reports().filter(x => x.id !== UI.repDraft.id); save(); closeSheet(); render(); },
   day: el => { UI.viewDate = L.addDays(UI.viewDate, Number(el.dataset.d)); UI.trainDay = null; render(); },
   today: () => { UI.viewDate = TODAY; UI.trainDay = null; render(); },
   settings: settingsSheet,
@@ -309,7 +334,7 @@ const actions = {
     const l = mutLog(UI.viewDate); l.workout.done = !l.workout.done; save(); render();
     if (!l.workout.done) return;
     toast("Workout logged 💪"); stopTimer();
-    const wo = workoutFor(UI.trainDay || L.weekdayKey(UI.viewDate)), prs = allPRs().filter(p => p.date === UI.viewDate);
+    const wo = woFor(UI.viewDate), prs = allPRs().filter(p => p.date === UI.viewDate);
     setTimeout(() => sharePrompt(`💪 ${S.active} finished ${wo ? wo.title : "the workout"}${prs.length ? ` · 🏆 ${prs.length} PR${prs.length > 1 ? "s" : ""}: ${prs.slice(0, 3).map(p => `${p.ex} ${p.w}×${p.r}`).join(", ")}` : ""}`, "Workout logged 💪"), 400);
   },
   tStart: el => { const ex = findEx(el.dataset.ex); startTimer(L.restSeconds(ex.rest), ex.name); },
@@ -318,6 +343,21 @@ const actions = {
   plates: () => platesSheet(),
   eatDay: el => { UI.eatDay = el.dataset.v; render(); },
   openGrocery: () => grocerySheet(),
+  schedOpen: () => scheduleSheet(),
+  schedSkip: () => schedApply(Sched.skip(UI.viewDate), "Skipped. Today is a rest day"),
+  schedMove: el => schedApply(Sched.moveTo(schedOf(), UI.viewDate, el.dataset.to, plannedWd), `Moved to ${fmtDate(el.dataset.to)}`),
+  schedPush: () => schedApply(Sched.pushBack(schedOf(), UI.viewDate, plannedWd), "Week pushed back a day"),
+  schedDo: el => schedApply({ [UI.viewDate]: { wo: el.dataset.wd } }, `${workoutFor(el.dataset.wd).title} today 💪`),
+  schedReset: () => { const s = schedOf()[UI.viewDate]; if (s) { delete s.wo; if (!Object.keys(s).length) delete schedOf()[UI.viewDate]; } save(); closeSheet(); render(); toast("Back to the plan"); },
+  schedAtReset: () => schedSetAt(Sched.gymAt(P().profile)),
+  schedUsual: () => {
+    const v = document.getElementById("sc-usual").value, pr = P().profile;
+    if (!v) return;
+    const bucket = Sched.bucketOf(v), rebuild = bucket !== pr.gymTime;
+    pr.gymAt = v; pr.gymTime = bucket;
+    if (rebuild) { D().mealEdits = {}; PLAN[S.active] = buildPlan(pr); }
+    save(); closeSheet(); render(); toast(rebuild ? `Usual time ${v}. Meal plan rebuilt for ${bucket} training` : `Usual gym time is now ${v}`);
+  },
   flowStart: el => flowStart(el.dataset.kind),
   flowPause: () => { if (!UI.flow) return; UI.flow.running = !UI.flow.running; flowPaint(); },
   flowNav: el => flowGo(Number(el.dataset.d)),
@@ -393,6 +433,8 @@ document.addEventListener("input", e => {
 
 document.addEventListener("change", e => {
   const el = e.target;
+  if (el.dataset.w === "gymAt") { if (el.value) { UI.wiz.d.gymAt = el.value; UI.wiz.d.gymTime = Sched.bucketOf(el.value); } renderWizard(); return; }
+  if (el.dataset.sched === "at") { if (el.value) schedSetAt(el.value); return; }
   if (el.dataset.w) { const f = el.dataset.w; UI.wiz.d[f] = f === "name" || f === "avoid" ? el.value : num(el.value); if (f !== "name" && f !== "avoid") document.getElementById("wizbody").innerHTML = wizardBody(); return; }
   if (el.dataset.wcheck) { UI.wiz.d[el.dataset.wcheck] = el.checked; return; }
   if (el.dataset.wtest) { UI.wiz.d.tests[el.dataset.wtest] = { value: num(el.value), date: TODAY }; document.getElementById("wizbody").innerHTML = wizardBody(); return; }
@@ -429,6 +471,7 @@ document.addEventListener("change", e => {
     if (f === "start" && el.value) S.start = el.value;
     if (f === "theme") { S.settings.theme = el.value; applyTheme(); }
     if (f === "sound") S.settings.sound = el.value === "1";
+    if (f === "bottomNav") { S.settings.nav = el.checked ? "bottom" : "side"; renderChrome(); }
     if ((f === "bar" || f === "ezBar") && num(el.value) != null) S.settings[f] = num(el.value);
     if (f === "goal") D().goal = Object.assign(D().goal || {}, { mode: el.value });
     if (f === "goalWeight" && num(el.value) != null) D().goal = Object.assign(D().goal || {}, { weight: num(el.value) });
@@ -444,8 +487,19 @@ document.addEventListener("change", e => {
     el.value = ""; return;
   }
   if (el.id === "importFile" && el.files[0]) {
-    el.files[0].text().then(txt => { const d = JSON.parse(txt); if (!d || d.version !== 1 || !d.profiles) throw new Error("Not a FitPlan backup"); S = normalize(d); save(); closeSheet(); render(); toast("Backup imported"); })
-      .catch(err => toast("Import failed: " + err.message));
+    el.files[0].text().then(txt => {
+      const d = JSON.parse(txt); if (!d || d.version !== 1 || !d.profiles) throw new Error("Not a FitPlan backup");
+      const photos = d.photos; delete d.photos;
+      return (S.active ? Backup.snapshot("before import").catch(() => {}) : Promise.resolve()).then(() => { S = normalize(d); save(); return Backup.importPhotos(photos); })
+        .then(n => { Object.keys(S.profiles).forEach(p => { if (S.profiles[p].profile) PLAN[p] = buildPlan(S.profiles[p].profile); }); closeSheet(); render(); toast(`Backup restored${n ? ` with ${n} photos` : ""}`); });
+    }).catch(err => toast("Import failed: " + err.message));
+    el.value = "";
   }
+  if (el.id === "avatarFile" && el.files[0]) {
+    resizeImage(el.files[0], 320).then(blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); }))
+      .then(url => { D().avatar = url; save(); render(); toast("Profile photo updated"); }).catch(err => toast("Couldn't use that photo: " + err.message));
+    el.value = "";
+  }
+  if (el.dataset.personal) { const p = D().personal = D().personal || {}; p[el.dataset.personal] = el.value.trim(); save(); toast("Saved"); }
 });
 

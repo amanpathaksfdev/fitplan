@@ -1,7 +1,7 @@
 {
-  "name": "FitPlan · Aman & Mohit",
+  "name": "FitPlan",
   "short_name": "FitPlan",
-  "description": "Track diet, workouts, weight, supplements and budget for the 12-week plan.",
+  "description": "Personal diet, training and health planner: meal plans, workouts, recovery and progress.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

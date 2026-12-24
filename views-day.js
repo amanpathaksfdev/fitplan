@@ -79,19 +79,19 @@ function greeting(k, wo) {
     <div class="streak ${st ? "" : "zero"}">${icon("flame", 22, 2.2)}<b>${st}</b><span>day${st === 1 ? "" : "s"}</span></div></div>`;
 }
 function viewToday() {
-  const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), t = targets(), wo = workoutFor(L.weekdayKey(k));
+  const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), t = targets(), wo = workoutOn(k);
   const supps = L.supplementItems(dp), vd = L.vitaminD(D().vitD, k), vdToday = D().vitD.includes(k);
   const recent = D().recentFoods.length ? D().recentFoods : ["Boiled egg", "Whey protein", "Banana", "Roti / phulka", "Dal tadka / yellow dal", "Chai with sugar"];
   let h = k === TODAY ? greeting(k, wo) : "";
   h += dateBar(k);
   h += `<div class="card heroCard" id="scorebox">${scoreBox(k)}</div>`;
-  if (k === TODAY) h += `<div class="card" id="remindbox">${reminderBox()}</div>` + prepNudge(k);
+  if (k === TODAY) h += backupNudge() + `<div class="card" id="remindbox">${reminderBox()}</div>` + prepNudge(k);
   h += `<div class="card" id="recbox">${recoveryCard(k)}</div>` + deloadCard(k) + muscleRecoveryCard(k);
-  if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">TODAY'S WORKOUT · 21:30</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
-      ${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button>`}</div>
+  if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">${k === TODAY ? "TODAY'S" : esc(fmtDate(k)).toUpperCase() + " ·"} WORKOUT · ${esc(gymAtOn(k))}${sourceWd(k) !== L.weekdayKey(k) ? ` · MOVED FROM ${sourceWd(k).toUpperCase()}` : ""}</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button>`}<button class="chip glasschip" data-act="schedOpen">📅 Change</button></div></div>
       <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div>
       <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm glass" data-act="flowStart" data-kind="warm">🔥 Warm-up ${routineFor("warm", k).minutes} min${mobDone(k, "warm") ? " ✓" : ""}</button><button class="btn sm glass" data-act="flowStart" data-kind="post">🧘 Stretch ${routineFor("post", k).minutes} min${mobDone(k, "post") ? " ✓" : ""}</button></div></div>`;
-  else h += `<div class="card"><h2>😌 Rest day</h2><div class="small">8–10k steps + mobility. Recovery is when muscle grows.</div>
+  else h += `<div class="card"><h2>😌 Rest day <button class="chip" data-act="schedOpen">📅 Train today?</button></h2><div class="small">${(schedOf()[k] || {}).wo === null ? "You moved today's session. " : ""}8–10k steps + mobility. Recovery is when muscle grows.</div>
       <button class="btn full okb" style="margin-top:8px" data-act="flowStart" data-kind="rest">${icon("play", 14)} ${routineFor("rest", k).minutes}-min mobility routine${mobDone(k, "rest") ? " ✓" : ""}</button></div>`;
   h += `<div class="card"><h2>⚡ Quick log</h2><div class="grid2">
     <div><label class="f">Water (target ${t.water} L)</label><div class="stepper"><button data-act="water" data-d="-0.25">−</button><span class="v">${(l.water || 0).toFixed(2)} L</span><button data-act="water" data-d="0.25">+</button></div></div>
@@ -99,8 +99,8 @@ function viewToday() {
     <div><label class="f">Sleep last night (h)</label><input type="number" inputmode="decimal" step="0.25" data-field="sleep" value="${l.sleep || ""}" placeholder="${t.sleep}"></div>
     <div><label class="f">Morning weight (kg)</label><input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="kg"></div></div></div>`;
   h += `<div class="card" id="nutribox">${nutriBox(k)}</div>`;
-  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${dp.tag}</span></h2>${dp.meals.map((m, i) => {
-    if (!m.kcal && !m.protein) return "";
+  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span></h2>${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
+    if (!m.kcal && !m.protein) return m.added || /gym/i.test(m.meal) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b><div class="small mut">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div></div>` : "";
     const on = !!l.meals[i];
     return `<div class="item ${on ? "done" : ""}" data-act="meal" data-i="${i}">${chk(on)}<div class="t">${esc(m.time)}</div>
       <div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}<div class="small">${esc(m.desc)}</div><div class="chips" style="margin-top:4px"><button class="chip" data-act="mealDetail" data-day="${L.weekdayKey(k)}" data-i="${i}">⇄ Swap · 📖 Recipe</button></div></div><div class="kc">${m.kcal} kcal<br>${m.protein} g P</div></div>`;
@@ -145,11 +145,13 @@ function exCard(ex, k, wi, l) {
 }
 
 function viewTrain() {
-  const k = UI.viewDate, dk = UI.trainDay || L.weekdayKey(k), wo = workoutFor(dk), wi = { ...weekInfo(k), ph: dayPhase(k) }, l = getLog(k);
+  const k = UI.viewDate, dk = UI.trainDay || sourceWd(k) || L.weekdayKey(k), wo = woFor(k), wi = { ...weekInfo(k), ph: dayPhase(k) }, l = getLog(k);
   let h = dateBar(k);
   h += `<div class="chips scroller" style="margin-bottom:10px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="trainDay" data-v="${d}">${d}</button>`).join("")}</div>
     <div class="row" style="margin-bottom:10px"><button class="btn sec sm" style="flex:1" data-act="libraryOpen">📚 Library (${EXLIB.length})</button><button class="btn sec sm" style="flex:1" data-act="plates">🧮 Plates</button><button class="btn sec sm" style="flex:1" data-act="exAdd" data-day="${dk}">＋ Exercise</button></div>`;
-  if (dk !== L.weekdayKey(k)) h += `<div class="note info">Showing ${dk}'s workout. Sets you log are saved to <b>${fmtDate(k)}</b>.</div>`;
+  if (UI.trainDay && UI.trainDay !== L.weekdayKey(k)) h += `<div class="note info">Showing ${dk}'s workout. Sets you log are saved to <b>${fmtDate(k)}</b>.</div>`;
+  else if (!UI.trainDay && sourceWd(k) && sourceWd(k) !== L.weekdayKey(k)) h += `<div class="note info">📅 Rescheduled: today you're doing <b>${esc(sourceWd(k))}'s ${esc(wo.title)}</b>. <button class="chip" data-act="schedOpen">Change</button></div>`;
+  h += `<div class="row" style="margin:-2px 0 10px"><button class="btn sec sm" style="flex:1" data-act="schedOpen">📅 ${wo ? `Gym at ${esc(gymAtOn(k))} · skip or move` : "Rest day · train today?"}</button></div>`;
   if (wi.ph === "ramp") h += `<div class="note"><b>Ramp-in week:</b> 1 set fewer than normal, stop with 2–3 reps in the tank.</div>`;
   if (wi.ph === "deload") h += `<div class="note info"><b>Deload week${(D().deloads || []).includes(weekStartOf(k)) ? " (your call from the check-in)" : ""}:</b> half the sets, about 10% lighter. Recover and come back stronger.${(D().deloads || []).includes(weekStartOf(k)) ? ' <button class="chip" data-act="deloadCancel">Cancel deload</button>' : ""}</div>`;
   if (wi.ph === "light" || wi.ph === "recover") h += `<div class="note">🔋 <b>${wi.ph === "light" ? "Lighter session" : "Recovery session"} (from your check-in):</b> ${wi.ph === "light" ? "1 set fewer and about 10% lighter" : "half the sets and about 20% lighter"}. Stop well short of failure. <button class="chip" data-act="recUndo">Back to normal</button></div>`;

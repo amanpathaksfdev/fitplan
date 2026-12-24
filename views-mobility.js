@@ -9,7 +9,7 @@ function drillVisual(d, cls = "") {
 
 /** Today's routine of a kind: warm (before), post (after) or rest (rest-day mobility). */
 function routineFor(kind, k) {
-  const pr = P().profile || {}, o = { equipment: pr.equipment || "gym" }, wo = workoutFor(L.weekdayKey(k));
+  const pr = P().profile || {}, o = { equipment: pr.equipment || "gym" }, wo = workoutOn(k);
   if (kind === "rest" || !wo) {
     const rec = muscleRecovery(k), tired = Object.entries(rec).filter(([, r]) => r.pct < 0.8).map(([m]) => m);
     return Mobility.restDay(tired, { ...o, desk: pr.job === "desk" });
@@ -76,7 +76,7 @@ function flowFinish() {
   confetti();
   openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:54px">🙌</div><h2 style="justify-content:center">${esc(f.title)} done</h2>
     <p class="small mut">${f.items.length} moves · about ${Math.round(f.items.reduce((a, d) => a + d.total, 0) / 60)} min. ${f.kind === "warm" ? "You're ready. Start with the warm-up sets of your first lift." : "Nice work. Drink some water and get your protein in."}</p>
-    ${f.kind === "warm" && workoutFor(L.weekdayKey(f.k)) ? `<button class="btn full cta" data-act="focusOpen">${icon("play", 14)} Start the workout</button>` : `<button class="btn full" data-act="closeSheet">Close</button>`}</div>`);
+    ${f.kind === "warm" && workoutOn(f.k) ? `<button class="btn full cta" data-act="focusOpen">${icon("play", 14)} Start the workout</button>` : `<button class="btn full" data-act="closeSheet">Close</button>`}</div>`);
   UI.flow = null; render();
 }
 function flowPaint() {
