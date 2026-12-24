@@ -4,7 +4,9 @@ function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
 
 function settingsSheet() {
   const t = targets(), plan = P().targets;
+  const other = Object.keys(PLAN).find(n => n !== S.active);
   openSheet(`<h2 style="margin-top:0">Settings · ${esc(S.active)}</h2>
+    <div class="row between" style="margin-bottom:10px"><span class="small">This phone belongs to <b>${esc(S.active)}</b></span><button class="btn ghost sm" data-act="pickMe" data-v="${other}" data-confirm="1">Switch to ${esc(other)}</button></div>
     <label class="f">12-week plan start date (a Monday works best)</label><input type="date" data-setting="start" value="${S.start}">
     <p class="tiny mut">Weeks 1–2 = ramp-in, weeks 7 and 12 = deload. The app adjusts sets and weights automatically.</p>
     <div class="grid2"><div><label class="f">Theme</label><select data-setting="theme">${[["auto", "Auto (phone setting)"], ["light", "Light"], ["dark", "Dark"]].map(([v, n]) => `<option value="${v}" ${S.settings.theme === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
@@ -22,6 +24,11 @@ function settingsSheet() {
     <h3>Try it out</h3><div class="row wrap"><button class="btn ghost" data-act="demoLoad">Load demo data</button><button class="btn danger" data-act="reset">Reset ${esc(S.active)}'s data</button></div>
     <h3>Install on your phone</h3><p class="small mut"><b>Android (Chrome):</b> ⋮ → <i>Install app</i>. <b>iPhone (Safari):</b> Share → <i>Add to Home Screen</i>.</p>
     <button class="btn full" style="margin-top:8px" data-act="closeSheet">Done</button>`);
+}
+
+function welcomeSheet() {
+  openSheet(`<h2 style="margin-top:0">👋 Welcome to FitPlan</h2><p class="small">Who's using this phone? You only choose once, and you can change it later in ⚙ Settings.</p>
+    <div class="grid2">${Object.keys(PLAN).map(n => `<button class="btn full" style="padding:18px" data-act="pickMe" data-v="${n}">I'm ${n}</button>`).join("")}</div>`);
 }
 
 function stepHelpHtml() {
@@ -111,7 +118,10 @@ function makeDemo() {
 
 // ---------- render ----------
 function renderChrome() {
-  document.getElementById("who").innerHTML = Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("");
+  // Each phone belongs to one person; the switcher only appears in demo mode.
+  document.getElementById("who").innerHTML = demoMode
+    ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
+    : `<button class="on" data-act="settings">👤 ${esc(S.active)}</button>`;
   const tabs = [["today", "📅", "Today"], ["train", "🏋️", "Train"], ["eat", "🍽️", "Food"], ["body", "⚖️", "Body"], ["money", "₹", "Money"], ["stats", "📈", "Stats"]];
   document.getElementById("nav").innerHTML = tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${ic}</span>${lb}</button>`).join("");
 }
@@ -132,6 +142,11 @@ function addFoodToLog(f, m) {
 }
 const actions = {
   who: el => { S.active = el.dataset.v; UI.statEx = null; UI.cmpA = UI.cmpB = null; save(); render(); },
+  pickMe: el => {
+    if (el.dataset.confirm && !confirm(`Make this ${el.dataset.v}'s phone? ${S.active}'s data stays saved here.`)) return;
+    S.active = S.settings.me = el.dataset.v; UI.statEx = null; UI.cmpA = UI.cmpB = null; save(); closeSheet(); render();
+    toast(`Hi ${S.active}! Next: ⚙ Settings → Add reminders to calendar`);
+  },
   tab: el => { UI.tab = el.dataset.v; UI.trainDay = null; render(); window.scrollTo(0, 0); },
   day: el => { UI.viewDate = L.addDays(UI.viewDate, Number(el.dataset.d)); UI.trainDay = null; render(); },
   today: () => { UI.viewDate = TODAY; UI.trainDay = null; render(); },
@@ -297,5 +312,7 @@ if (linkSteps != null) {
 }
 if (params.get("theme")) S.settings.theme = params.get("theme");
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (S.settings.me && PLAN[S.settings.me]) S.active = S.settings.me;
 render();
+if (!demoMode && !params.get("who") && !S.settings.me) welcomeSheet();
 window.__fitplan = { state: () => S, render };

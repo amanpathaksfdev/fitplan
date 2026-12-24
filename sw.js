@@ -1,5 +1,5 @@
 // Network-first so updates show up immediately; falls back to the cache when offline.
-const CACHE = "fitplan-v3";
+const CACHE = "fitplan-v4";
 const ASSETS = ["./", "index.html", "core.js", "views-day.js", "views-more.js", "actions.js", "logic.js", "data.js", "foods.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
