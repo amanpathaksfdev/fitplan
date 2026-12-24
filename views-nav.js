@@ -12,10 +12,10 @@ function renderDrawer() {
   if (!el) return;
   const has = S.active && PLAN[S.active];
   if (S.settings.dockoff) document.body.classList.add("dockoff");
-  el.innerHTML = has ? `<div class="dhead" data-act="tab" data-v="profile">${avatarHtml(46)}<div><b>${esc(S.active)}</b><span>View profile ›</span></div></div>
+  Morph.into(el, has ? `<div class="dhead" data-act="tab" data-v="profile">${avatarHtml(46)}<div><b>${esc(S.active)}</b><span>View profile ›</span></div></div>
     <div class="dsec">${NAV_TABS.map(([id, ic, lb]) => `<button class="ditem ${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="dic">${icon(ic, 20, 2.1)}</span>${lb}</button>`).join("")}</div>
     <div class="dlabel">Tools</div><div class="dsec">${NAV_TOOLS.map(([act, e, lb]) => `<button class="ditem" data-act="navTool" data-v="${act}"><span class="dic emo">${e}</span>${lb}</button>`).join("")}</div>
-    <div class="dfoot tiny">FitPlan © 2026 Aman Pathak<br>All rights reserved</div>` : "";
+    <div class="dfoot tiny">FitPlan © 2026 Aman Pathak<br>All rights reserved</div>` : "");
 }
 // Swipe right from the left edge to open, swipe left on the drawer to close (phones only).
 (function () {

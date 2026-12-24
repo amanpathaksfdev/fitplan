@@ -91,7 +91,7 @@ function dataCard() {
     <div class="grid2" style="margin-top:8px">${kpi("Last saved to phone", s.lastFileBackup ? shortDate(s.lastFileBackup) : "never", s.lastFileBackup && L.addDays(s.lastFileBackup, 7) > TODAY ? "up to date" : "due")}${kpi("Auto snapshot", s.lastSnap ? shortDate(s.lastSnap) : "—", "weekly, in the app")}</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn okb" data-act="saveBackup">💾 Save backup to phone</button><label class="btn sec">⬆ Restore from file<input type="file" id="importFile" accept="application/json,.json" class="hide"></label></div>
     <div class="tiny mut" style="margin-top:6px">Saving opens your phone's share sheet: choose <b>Save to Files</b> (iPhone) or <b>Drive / Files</b> (Android), or send it to yourself on WhatsApp. Progress photos are included. The app reminds you every week.</div>
-    <details style="margin-top:8px"><summary>Automatic snapshots (last 8 weeks)</summary><div id="snaplist" class="small mut" style="margin-top:6px">Loading…</div></details>
+    <details style="margin-top:8px"><summary>Automatic snapshots (last 8 weeks)</summary><div id="snaplist" data-async class="small mut" style="margin-top:6px">Loading…</div></details>
     <div class="row wrap" style="margin-top:10px"><button class="btn ghost sm" data-act="ics">📅 Calendar reminders</button><button class="btn ghost sm" data-act="export">⬇ Data only (no photos)</button></div></div>`;
 }
 function loadSnaps() {

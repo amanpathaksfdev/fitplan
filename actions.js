@@ -1,7 +1,12 @@
 /* Sheets, demo data, rendering and event handling. */
-function recRefresh() { const b = document.getElementById("recbox"); if (b) { b.innerHTML = recoveryCard(UI.viewDate); decorate(b); } else render(); }
+function recRefresh() { const b = document.getElementById("recbox"); if (b) { const t = document.createElement("div"); t.innerHTML = recoveryCard(UI.viewDate); decorate(t); Morph.into(b, t.innerHTML); } else render(); }
 function tickRow(el, on) { el.classList.toggle("done", !!on); el.querySelector(".box").textContent = on ? "✅" : "⬜"; }
-function openSheet(html) { const el = document.getElementById("sheet"); el.innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; decorate(el); Fig.mount(el); }
+function openSheet(html) {
+  const el = document.getElementById("sheet"), inn = el.querySelector(".sheet:not(.wizsheet) > .in");
+  if (inn) { const t = document.createElement("div"); t.innerHTML = html; decorate(t); Morph.into(inn, t.innerHTML); } // already open: update in place, no slide-in again
+  else { el.innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; decorate(el); }
+  Fig.mount(el);
+}
 function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
 
 function settingsSheet() {
@@ -124,11 +129,11 @@ function makeDemo() {
 // ---------- render ----------
 function renderChrome() {
   // Each phone belongs to one person; the switcher only appears in demo mode.
-  document.getElementById("who").innerHTML = demoMode
+  Morph.into(document.getElementById("who"), demoMode
     ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
-    : S.active && PLAN[S.active] ? `<button class="on avbtn" data-act="tab" data-v="profile">${avatarHtml(22)} ${esc(S.active)}</button>` : "";
+    : S.active && PLAN[S.active] ? `<button class="on avbtn" data-act="tab" data-v="profile">${avatarHtml(22)} ${esc(S.active)}</button>` : "");
   const tabs = NAV_TABS.filter(t => !["profile", "mobility", "posing"].includes(t[0]));
-  document.getElementById("nav").innerHTML = tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${icon(ic, 22, id === UI.tab ? 2.3 : 1.9)}</span>${lb}</button>`).join("");
+  Morph.into(document.getElementById("nav"), tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${icon(ic, 22, id === UI.tab ? 2.3 : 1.9)}</span>${lb}</button>`).join(""));
   document.body.classList.toggle("bottomnav", S.settings.nav === "bottom");
   const mb = document.querySelector("header .menu"); if (mb) mb.style.visibility = S.active && PLAN[S.active] ? "" : "hidden";
   renderDrawer();
@@ -138,17 +143,19 @@ function render() {
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
   if (UI.tab === "money") UI.tab = "health";
   const main = document.getElementById("main");
-  main.innerHTML = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing }[UI.tab] || viewToday)();
+  const html = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing }[UI.tab] || viewToday)();
+  const tmp = document.createElement("div"); tmp.innerHTML = html; decorate(tmp);
+  if (UI.lastTab !== UI.tab || !main.firstElementChild) { main.innerHTML = tmp.innerHTML; main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; } // new tab: fresh, with the entrance
+  else { main.classList.remove("enter"); Morph.into(main, tmp.innerHTML); } // same tab: patch only what changed
   if (UI.tab === "profile") loadSnaps();
   if (UI.tab === "posing") loadPosePhotos();
-  decorate(main); Fig.mount(main); hookLazy(main);
-  if (UI.lastTab !== UI.tab) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; }
+  Fig.mount(main); hookLazy(main);
   if (UI.tab === "body") loadPhotos();
   checkBadges();
 }
 function refreshToday() {
-  [["scorebox", scoreBox], ["nutribox", nutriBox]].forEach(([id, fn]) => { const el = document.getElementById(id); if (el) el.innerHTML = fn(UI.viewDate); });
-  const rb = document.getElementById("remindbox"); if (rb) { rb.innerHTML = reminderBox(); decorate(rb); }
+  [["scorebox", scoreBox], ["nutribox", nutriBox]].forEach(([id, fn]) => Morph.into(document.getElementById(id), fn(UI.viewDate)));
+  const rb = document.getElementById("remindbox"); if (rb) { const t = document.createElement("div"); t.innerHTML = reminderBox(); decorate(t); Morph.into(rb, t.innerHTML); }
 }
 
 // ---------- actions ----------
@@ -387,7 +394,7 @@ const actions = {
   flowClose: () => { UI.flow = null; clearInterval(flowTick); flowTick = null; releaseWake(); closeSheet(); render(); },
   drillInfo: el => drillSheet(el.dataset.id),
   poseGroup: el => { UI.poseGroup = el.dataset.v; render(); window.scrollTo(0, 0); },
-  ytPlay: el => { el.outerHTML = `<div class="yt ${el.classList.contains("short") ? "short" : ""}"><iframe src="https://www.youtube-nocookie.com/embed/${el.dataset.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`; },
+  ytPlay: el => { el.outerHTML = `<div class="yt ${el.classList.contains("short") ? "short" : ""}" data-id="${el.dataset.id}"><iframe src="https://www.youtube-nocookie.com/embed/${el.dataset.id}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`; },
   mobFilter: el => { UI.mob = UI.mob || {}; UI.mob[el.dataset.f] = el.dataset.v; render(); },
   recSet: el => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { [el.dataset.f]: Number(el.dataset.v) }); save(); recRefresh(); },
   recPain: () => { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { pain: !(l.recovery || {}).pain }); save(); recRefresh(); },

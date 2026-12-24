@@ -1,6 +1,6 @@
 /* App start-up: runs after every other script has loaded. */
 // Keep reminders fresh while the app stays open on Today.
-setInterval(() => { if (UI.tab === "today" && UI.viewDate === TODAY) { const rb = document.getElementById("remindbox"); if (rb) rb.innerHTML = reminderBox(); } }, 60000);
+setInterval(() => { if (UI.tab === "today" && UI.viewDate === TODAY) { const rb = document.getElementById("remindbox"); if (rb) { const t = document.createElement("div"); t.innerHTML = reminderBox(); decorate(t); Morph.into(rb, t.innerHTML); } } }, 60000);
 if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => S.settings.theme === "auto" && applyTheme());
 
 S = demoMode ? makeDemo() : load();

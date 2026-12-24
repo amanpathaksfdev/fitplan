@@ -73,7 +73,7 @@ function recipesCard() {
 function refreshRecipeList(act = "recipeOpen", target = "recipe-list") {
   const el = document.getElementById(target), list = filteredRecipes(), c = document.getElementById("recipe-count");
   if (c) c.textContent = `${list.length} recipe${list.length === 1 ? "" : "s"}`;
-  if (el) { el.innerHTML = recipeCardsHtml(list, act) || '<div class="small mut">No recipes match.</div>'; hookLazy(el); }
+  if (el) { Morph.into(el, recipeCardsHtml(list, act) || '<div class="small mut">No recipes match.</div>'); hookLazy(el); }
 }
 
 // ---------- detail ----------

@@ -50,7 +50,7 @@ function poseCard(po) {
     <ol class="small howto steps" style="margin-top:8px">${po.cues.map(c => `<li>${esc(c)}</li>`).join("")}</ol>
     <div class="row wrap" style="gap:8px;align-items:center"><label class="btn okb sm">📸 Capture this pose<input type="file" accept="image/*" capture="user" data-capture="${esc(po.name)}" class="hide"></label>
       <label class="btn sec sm">🖼️ From gallery<input type="file" accept="image/*" data-capture="${esc(po.name)}" class="hide"></label>
-      <div class="posethumb" data-posethumb="${po.id}"></div></div></div>`;
+      <div class="posethumb" data-async data-posethumb="${po.id}"></div></div></div>`;
 }
 function viewPosing() {
   const g = UI.poseGroup || "progress";

@@ -88,11 +88,13 @@ function testerBlock() {
 }
 function renderWizard() {
   const st = UI.wiz.step, last = st === WIZ_STEPS.length - 1;
-  document.getElementById("sheet").innerHTML = `<div class="sheet wizsheet"><div class="in wiz" data-stop>
+  const html = `<div class="sheet wizsheet"><div class="in wiz" data-stop>
     <div class="row between"><span class="tiny mut">${WIZ_STEPS[st] === "Access" ? "Tester access" : `Step ${st} of ${WIZ_STEPS.length - 1} · ${WIZ_STEPS[st]}`}</span>${S.active && PLAN[S.active] ? '<button class="chip" data-act="wClose">✕</button>' : ""}</div>
     <div class="bar" style="margin:6px 0 12px"><i style="width:${(st / (WIZ_STEPS.length - 1)) * 100}%"></i></div>
     <div id="wizbody">${wizardBody()}</div>
     <div class="row" style="margin-top:14px">${st > 1 || (st === 1 && gateNeeded()) ? '<button class="btn ghost" data-act="wBack">‹ Back</button>' : ""}<button class="btn ${last ? "okb" : ""}" style="flex:1" data-act="${last ? "wFinish" : "wNext"}">${last ? "Create my plan 🚀" : "Next ›"}</button></div></div></div>`;
+  const host = document.getElementById("sheet");
+  if (host.querySelector(".sheet.wizsheet")) Morph.into(host, html); else host.innerHTML = html; // animate in once, then update in place
 }
 function wizardError() {
   const d = UI.wiz.d, s = WIZ_STEPS[UI.wiz.step];

@@ -56,7 +56,7 @@ function viewBody() {
     ${bf != null ? `<div class="note info" style="margin-top:10px"><b>Estimated body fat: ${bf.toFixed(1)}%</b> (US Navy method, from waist ${wv.value} cm + neck ${nv.value} cm + height ${p.height} cm) · lean mass ≈ ${(nowW * (1 - bf / 100)).toFixed(1)} kg. It's an estimate, so watch the trend, not the exact number.</div>` : ""}</div>`;
   h += `<div class="card"><h2>📸 Progress photos</h2><div class="small mut">Same spot, same light, every 2 weeks. Photos stay on this phone only (they're not in backups).</div>
     <div class="row" style="margin:8px 0"><select id="photoPose">${["Front", "Side", "Back"].map(x => `<option ${x === UI.photoPose ? "selected" : ""}>${x}</option>`).join("")}</select>
-    <label class="btn" style="flex:none">📷 Add photo<input type="file" id="photoFile" accept="image/*" class="hide"></label></div><div id="photos" class="small mut">Loading photos…</div></div>`;
+    <label class="btn" style="flex:none">📷 Add photo<input type="file" id="photoFile" accept="image/*" class="hide"></label></div><div id="photos" data-async class="small mut">Loading photos…</div></div>`;
   h += `<div class="card"><h2>⚖️ Recent weigh-ins</h2><table><tr><th>Date</th><th class="r">Weight</th><th class="r">7-day avg</th></tr>${ma.slice(-10).reverse().map(m => `<tr><td>${fmtDate(m.date)}</td><td class="r">${pts.find(q => q.date === m.date).value.toFixed(1)}</td><td class="r">${m.value.toFixed(1)}</td></tr>`).join("") || `<tr><td colspan="3" class="mut">No weigh-ins yet.</td></tr>`}</table></div>`;
   return h;
 }
@@ -65,9 +65,12 @@ function viewBody() {
 function loadPhotos() {
   const box = document.getElementById("photos");
   if (!box) return;
-  UI.photoUrls.forEach(u => URL.revokeObjectURL(u)); UI.photoUrls = [];
   PDB.all().then(all => {
     const mine = all.filter(x => x.who === S.active).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    const sig = mine.map(x => x.id).join() + "|" + UI.cmpA + "|" + UI.cmpB; // unchanged photos: leave the grid alone (no flicker)
+    if (box.dataset.sig === sig && box.firstChild) return;
+    box.dataset.sig = sig;
+    UI.photoUrls.forEach(u => URL.revokeObjectURL(u)); UI.photoUrls = [];
     if (!mine.length) { box.innerHTML = "No photos yet."; return; }
     const url = ph => { const u = URL.createObjectURL(ph.blob); UI.photoUrls.push(u); return u; };
     const dates = [...new Set(mine.map(x => x.date))];

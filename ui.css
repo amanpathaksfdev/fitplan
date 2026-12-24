@@ -152,7 +152,7 @@ h2.sect { color: var(--ink); }
 /* hero rings */
 .heroCard { background: var(--card); position: relative; overflow: hidden; }
 .heroCard::before { content: ""; position: absolute; width: 260px; height: 260px; right: -90px; top: -120px; border-radius: 50%; background: radial-gradient(circle, rgba(124, 58, 237, .13), transparent 70%); pointer-events: none; }
-.ringarc { animation: ringin 1s cubic-bezier(.2, .8, .2, 1) both; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .08)); }
+.ringarc { filter: drop-shadow(0 0 3px rgba(0, 0, 0, .08)); transition: stroke-dasharray .6s cubic-bezier(.2, .8, .2, 1); } main.enter .ringarc { animation: ringin 1s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes ringin { from { stroke-dasharray: 0 1000; } }
 .legend b { font-size: 13.5px; }
 .qa { gap: 10px; margin-top: 14px; }
