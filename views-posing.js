@@ -25,11 +25,6 @@ const POSES = [
   { id: "mostmusc", group: "classic", name: "Most muscular", vid: "_VgC3330KAc", ch: "Casey Kelly", short: true, regions: [["trapezius", "chest", "biceps"], ["front-deltoids", "forearm", "quadriceps"]],
     cues: ["Feet wide, lean slightly forward from the hips.", "Bring your fists together in front of your waist (crab) or clasp them.", "Squeeze the traps, chest and arms hard all at once.", "Keep the legs flexed too."] },
 ];
-const ytThumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-/** Tap-to-play YouTube (privacy-enhanced embed); loads nothing heavy until tapped. */
-function ytBox(id, short) {
-  return `<div class="yt ${short ? "short" : ""}" data-act="ytPlay" data-id="${id}"><img src="${ytThumb(id)}" alt="" loading="lazy"><span class="ytplay">▶</span></div>`;
-}
 const posePhotos = {}; // pose name → latest photo URL for this person (filled from the photo store)
 function loadPosePhotos() {
   if (!window.PDB) return;

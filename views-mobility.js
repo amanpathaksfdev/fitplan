@@ -2,6 +2,8 @@
 const drillFrames = d => (d.lib ? [0, 1].map(i => `anim/mob-${d.id}-${i}.jpg`) : []);
 const doseText = d => (d.general ? "2–3 min, easy pace" : `${d.sec ? `${d.sec} s hold` : `${d.reps} reps`}${d.side ? " each side" : ""}`);
 function drillVisual(d, cls = "") {
+  const vm = VIDEO_MOB[d.id];
+  if (vm) return /big/.test(cls) ? ytBox(vm[0]) : ytThumbHtml(vm[0], cls, ""); // real video first
   if (Fig.has("mob", d.id)) return `<div class="demo figdemo ${cls}">${Fig.html("mob", d.id, { primary: d.regions.slice(0, 2), secondary: d.regions.slice(2) })}</div>`;
   const f = drillFrames(d);
   if (f.length) return `<div class="demo ${cls}">${f.map((src, i) => `<img src="${src}" loading="lazy" alt="${esc(d.name)}" class="f${i}">`).join("")}</div>`;
@@ -38,7 +40,7 @@ function mobilityCard(kind, k) {
 function drillSheet(id) {
   const d = Mobility.BY_ID[id], lib = d.lib && LIB_BY_ID[d.lib], steps = d.steps || (lib ? lib.i : []);
   openSheet(`<div class="row between"><h2 style="margin:0">${esc(d.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    ${drillVisual(d, "big")}${Body.svg ? `<div class="tgt compact">${Body.svg({ primary: d.regions.slice(0, 2), secondary: d.regions.slice(2), views: "auto" })}<div><div class="tiny mut">${d.kind === "warm" ? "Warms up" : "Stretches"}</div><div class="chips" style="margin-top:4px">${muscleChips({ primary: d.regions.slice(0, 2), secondary: d.regions.slice(2) })}</div></div></div>` : ""}
+    ${drillVisual(d, "big")}${VIDEO_MOB[d.id] ? `<div class="tiny mut" style="margin-top:4px">Tutorial: ${esc(VIDEO_MOB[d.id][1])} on YouTube</div>${Fig.has("mob", d.id) ? `<details style="margin-top:6px"><summary>🧍 Animated figure</summary><div class="demo figdemo big">${Fig.html("mob", d.id, { primary: d.regions.slice(0, 2), secondary: d.regions.slice(2) })}</div></details>` : ""}` : ""}${Body.svg ? `<div class="tgt compact">${Body.svg({ primary: d.regions.slice(0, 2), secondary: d.regions.slice(2), views: "auto" })}<div><div class="tiny mut">${d.kind === "warm" ? "Warms up" : "Stretches"}</div><div class="chips" style="margin-top:4px">${muscleChips({ primary: d.regions.slice(0, 2), secondary: d.regions.slice(2) })}</div></div></div>` : ""}
     <div class="chips" style="margin:8px 0"><span class="chip">${doseText(d)}</span><span class="chip">${d.kind === "warm" ? "Dynamic" : "Static hold"}</span>${d.equip ? `<span class="chip">needs a ${esc(d.equip)}</span>` : ""}</div>
     <div class="note info"><b>Key cue:</b> ${esc(d.cue)}</div>${steps.length ? `<h3>How to do it</h3><ol class="small howto">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     ${d.lib ? '<p class="tiny mut">Images: free-exercise-db (public domain).</p>' : ""}`);

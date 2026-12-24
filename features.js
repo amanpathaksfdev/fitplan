@@ -18,7 +18,8 @@ function workoutFor(wd, prof, name) {
 
 // ---------- animated demos ----------
 function demo(ex, cls = "") {
-  const a = ex.anim || [], id = Anims.forExercise(ex.name);
+  const a = ex.anim || [], id = Anims.forExercise(ex.name), vid = videoId(ex);
+  if (vid) return /big/.test(cls) ? ytBox(vid) : ytThumbHtml(vid, cls, `data-act="demo" data-ex="${esc(ex.name)}"`); // real video first
   if (id && Fig.has("ex", id)) return `<div class="demo figdemo ${cls}" data-act="demo" data-ex="${esc(ex.name)}">${Fig.html("ex", id, musclesOf(ex))}<span class="play">▶</span></div>`;
   if (!a.length) return "";
   return `<div class="demo ${cls}" data-act="demo" data-ex="${esc(ex.name)}">${a.slice(0, 2).map((src, i) => `<img src="${esc(src)}" loading="lazy" alt="${esc(ex.name)} ${i ? "end" : "start"} position" class="f${i}">`).join("")}<span class="play">▶</span></div>`;
@@ -27,12 +28,13 @@ function demoSheet(name) {
   const ex = findEx(name) || libExercises().find(e => e.name === name);
   if (!ex) return;
   openSheet(`<div class="row between"><h2 style="margin:0">${esc(ex.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    ${demo(ex, "big")}${targetBlock(ex)}
-    ${(ex.anim || []).length && Anims.forExercise(ex.name) ? `<details style="margin-top:6px"><summary>📷 Real photos</summary><div class="demo big">${ex.anim.slice(0, 2).map((src, i) => `<img src="${esc(src)}" loading="lazy" alt="" class="f${i}">`).join("")}</div></details>` : ""}
+    ${demo(ex, "big")}${videoId(ex) ? `<div class="tiny mut" style="margin-top:4px">Tutorial: ${esc(((window.EXDB || {})[ex.name] || {}).videoInfo || (VIDEO_EX[ex.name] || [])[1] || ex.videoInfo || "")} on YouTube</div>` : ""}${targetBlock(ex)}
+    ${videoId(ex) && Anims.forExercise(ex.name) ? `<details style="margin-top:6px"><summary>🧍 Animated figure</summary><div class="demo figdemo big">${Fig.html("ex", Anims.forExercise(ex.name), musclesOf(ex))}</div></details>` : ""}
+    ${(ex.anim || []).length && (Anims.forExercise(ex.name) || videoId(ex)) ? `<details style="margin-top:6px"><summary>📷 Real photos</summary><div class="demo big">${ex.anim.slice(0, 2).map((src, i) => `<img src="${esc(src)}" loading="lazy" alt="" class="f${i}">`).join("")}</div></details>` : ""}
     <div class="chips" style="margin:8px 0">${ex.sets ? `<span class="chip">${esc(ex.sets)}</span>` : ""}${ex.rest ? `<span class="chip">rest ${esc(ex.rest)}</span>` : ""}</div>
     ${ex.cue ? `<div class="note info"><b>Key cue:</b> ${esc(ex.cue)}</div>` : ""}
     ${(ex.howto || []).length ? `<h3>How to do it</h3><ol class="small howto">${ex.howto.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
-    <a class="btn full" href="${esc(ex.video)}" target="_blank" rel="noopener">▶ Watch the full video${ex.videoInfo ? ` · ${esc(ex.videoInfo)}` : ""}</a>
+    <a class="btn ghost full" href="${esc(videoId(ex) ? `https://www.youtube.com/watch?v=${videoId(ex)}` : ex.video)}" target="_blank" rel="noopener">${videoId(ex) ? "Open in the YouTube app" : "▶ Find a video on YouTube"}</a>
     <p class="tiny mut">Demo images: free-exercise-db (public domain).</p>`);
 }
 
