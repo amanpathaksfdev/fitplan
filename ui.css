@@ -79,3 +79,14 @@ button:active, .item:active { transform: scale(.98); }
 .vtrack .fill.low { background: #d69e2e; } .vtrack .fill.high { background: #e05252; }
 .sharetoast { display: flex; gap: 10px; align-items: center; padding: 8px 10px; } .sharetoast .btn { flex: none; }
 a.chip { display: inline-block; color: var(--pri-d); font-weight: 600; }
+
+/* Generic version: wizard, macros, Health tab */
+.wizsheet { align-items: stretch; }
+.wizsheet .in.wiz { max-height: 100vh; height: 100%; border-radius: 0; padding-top: calc(env(safe-area-inset-top) + 16px); }
+@media (min-width: 700px) { .wizsheet { align-items: center; } .wizsheet .in.wiz { height: auto; max-height: 92vh; border-radius: 18px; } }
+.wiz h2 { font-size: 20px; color: var(--pri-d); margin: 4px 0 8px; }
+.wiz .chips { margin-top: 4px; } .wiz .chip { padding: 7px 12px; font-size: 13px; }
+.macs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 8px; }
+.mac .bar { height: 7px; }
+h2.sect { font-size: 16px; color: var(--pri-d); margin: 18px 4px 8px; }
+.badge.good { background: var(--okbg); color: var(--ok); } .badge.bad { background: var(--badbg); color: var(--bad); }

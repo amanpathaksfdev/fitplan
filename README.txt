@@ -1,16 +1,18 @@
-FitPlan · Aman & Mohit: personal diet & training tracker (offline web app)
+FitPlan: a personal diet & training planner for anyone (offline web app)
 Live: https://amanpathaksfdev.github.io/fitplan/
 
-Features
-- Today: activity rings (calories / protein / water / steps), quick actions, reminders, meal & supplement checklist,
-  230+ Indian food search, daily WhatsApp check-in, WhatsApp group quick messages
-- Train: animated demos for every exercise, warm-up sets, plate calculator, rest timer, PR celebrations,
-  focus mode (one exercise at a time), swap or add exercises from an 897-exercise library
-- Rolling plan: 12-week blocks continue forever (Block 2, 3 …) with new strength targets; goal per block: Cut / Maintain / Lean bulk
-- Body: weight trend, check-in advice, adaptive (measured) maintenance calories, measurements + body-fat estimate, progress photos
-- Money: budget calculator, spend log, restock tracker
-- Stats: weekly challenge vs your partner (share code on WhatsApp), badges, muscle volume, weekly WhatsApp report
-- Calendar reminders file, step sync via iPhone Shortcut, dark mode, backup/restore
+Setup wizard (first launch): name, sex, age, height, weight (BMI with Asian cut-offs), goal & pace, job, training days/time,
+experience, equipment (gym / dumbbells / bodyweight), diet (veg / veg+egg / eggs outside / non-veg / vegan), cooking, budget,
+foods to avoid, health conditions (diabetes, thyroid, BP, PCOS, kidney, injuries…), women's options, current supplements, baseline tests.
 
-Data stays on each phone (no account, no server). ⚙ Settings → Export backup regularly. Photos are not included in backups.
-Exercise images & instructions: free-exercise-db (github.com/yuhonas/free-exercise-db), public domain.
+It then builds:
+- Targets: BMR, maintenance (TDEE), calories, protein, carbs, fat, fiber, water, steps (with safety rules)
+- A 7-day Indian meal plan scaled to your calories & protein (home or eat-out), with recipes
+- A workout split for your days & equipment with starting weights (sex/experience/age adjusted); rolling 12-week blocks
+- An advisory supplement guide (test-first), baseline blood-test tracker with interpretation, and a budget
+
+Also: 256-food Indian database (incl. health drinks & protein bars) with full macros, custom recipe builder,
+animated exercise demos + 897-exercise library, focus mode, rest timer, PRs, badges, WhatsApp check-ins & weekly challenge,
+progress photos, calendar reminders, dark mode, backup/restore. Data stays on each phone.
+
+Not medical advice. Exercise images: free-exercise-db (public domain).

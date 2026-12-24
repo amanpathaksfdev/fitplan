@@ -4,9 +4,9 @@ function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
 
 function settingsSheet() {
   const t = targets(), plan = P().targets;
-  const other = Object.keys(PLAN).find(n => n !== S.active);
+  const others = Object.keys(S.profiles).filter(n => n !== S.active && S.profiles[n].profile);
   openSheet(`<h2 style="margin-top:0">Settings · ${esc(S.active)}</h2>
-    <div class="row between" style="margin-bottom:10px"><span class="small">This phone belongs to <b>${esc(S.active)}</b></span><button class="btn ghost sm" data-act="pickMe" data-v="${other}" data-confirm="1">Switch to ${esc(other)}</button></div>
+    <div class="row wrap" style="margin-bottom:10px"><button class="btn sec sm" data-act="editProfile">✎ Edit my profile & plan</button><button class="btn ghost sm" data-act="addPerson">＋ Add another person</button>${others.map(n => `<button class="btn ghost sm" data-act="switchProfile" data-v="${esc(n)}">Switch to ${esc(n)}</button>`).join("")}</div>
     <label class="f">12-week plan start date (a Monday works best)</label><input type="date" data-setting="start" value="${S.start}">
     <p class="tiny mut">Weeks 1–2 = ramp-in, weeks 7 and 12 = deload. The app adjusts sets and weights automatically.</p>
     <div class="grid2"><div><label class="f">Theme</label><select data-setting="theme">${[["auto", "Auto (phone setting)"], ["light", "Light"], ["dark", "Dark"]].map(([v, n]) => `<option value="${v}" ${S.settings.theme === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
@@ -86,18 +86,20 @@ function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; l
 function makeDemo() {
   const st = normalize(fresh()), start = nextMonday(L.addDays(TODAY, -27));
   st.start = start;
-  Object.keys(PLAN).forEach((name, ni) => {
+  Object.keys(PREFILL).forEach(name => { st.profiles[name] = Object.assign(blankProfile(), { profile: JSON.parse(JSON.stringify(PREFILL[name])) }); PLAN[name] = buildPlan(PREFILL[name]); });
+  st.active = "Aman";
+  Object.keys(PREFILL).forEach((name, ni) => {
     const p = PLAN[name], prof = st.profiles[name], r = rng(ni ? 11 : 7);
     for (let k = start; k <= TODAY; k = L.addDays(k, 1)) {
       const i = L.daysBetween(start, k), wd = L.weekdayKey(k), dp = p.days[wd], log = emptyLog();
       dp.meals.forEach((m, j) => { if ((m.kcal || m.protein) && r() < 0.9) log.meals[j] = true; });
       L.supplementItems(dp).forEach(s => { if (r() < 0.88) log.supps[s.key] = true; });
-      if (r() < 0.4) log.extra.push({ name: "Chai with sugar", kcal: 80, protein: 2 });
+      if (r() < 0.4) log.extra.push({ name: "Chai with sugar", kcal: 80, protein: 2, carbs: 11.4, fat: 2.5, fiber: 0 });
       log.water = Math.round(p.targets.water * (0.75 + 0.4 * r()) * 4) / 4;
       log.steps = Math.round((p.targets.steps * (0.65 + 0.55 * r())) / 100) * 100;
       log.sleep = Math.round((6.25 + 1.5 * r()) * 4) / 4;
       log.weight = Math.round((p.bwStart - 0.075 * i + (r() - 0.5) * 0.7) * 10) / 10;
-      if (wd === "Sun") { log.waist = Math.round(((ni ? 92 : 86) - (0.4 * i) / 7) * 2) / 2; log.neck = ni ? 39 : 37; log.chest = ni ? 102 : 96; log.arm = Math.round(((ni ? 34 : 32) + 0.1 * i / 7) * 2) / 2; }
+      if (wd === "Sun") { log.waist = Math.round(((ni ? 92 : 86) - (0.4 * i) / 7) * 2) / 2; log.neck = ni ? 39 : 37; }
       const wo = p.workouts[wd], ph = L.phase(L.programWeek(start, k));
       if (wo && r() < 0.92) {
         wo.exercises.forEach(ex => {
@@ -109,11 +111,7 @@ function makeDemo() {
       if (wd === "Sun") prof.vitD.push(k);
       prof.logs[k] = log;
     }
-    prof.spends = [
-      { id: "d1", date: start, cat: "Supplements", amount: 8049, note: "Avvatar whey 2 kg" }, { id: "d2", date: start, cat: "Supplements", amount: 1188, note: "Wellcore creatine 250 g" },
-      { id: "d3", date: L.addDays(start, 1), cat: "Groceries", amount: ni ? 2400 : 2200, note: "Weekly shop" }, { id: "d4", date: L.addDays(start, 8), cat: "Groceries", amount: ni ? 2350 : 2150, note: "Weekly shop" },
-      { id: "d5", date: L.addDays(start, 12), cat: "Eating out", amount: 350, note: "Treat lunch" },
-    ];
+    prof.spends = [{ id: "d1", date: start, cat: "Supplements", amount: 8049, note: "Whey 2 kg" }, { id: "d2", date: L.addDays(start, 1), cat: "Groceries", amount: 2200, note: "Weekly shop" }];
     p.supplements.forEach(s => { prof.purchases[s.id] = start; });
   });
   return st;
@@ -124,13 +122,15 @@ function renderChrome() {
   // Each phone belongs to one person; the switcher only appears in demo mode.
   document.getElementById("who").innerHTML = demoMode
     ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
-    : `<button class="on" data-act="settings">👤 ${esc(S.active)}</button>`;
-  const tabs = [["today", "📅", "Today"], ["train", "🏋️", "Train"], ["eat", "🍽️", "Food"], ["body", "⚖️", "Body"], ["money", "₹", "Money"], ["stats", "📈", "Stats"]];
+    : S.active ? `<button class="on" data-act="settings">👤 ${esc(S.active)}</button>` : "";
+  const tabs = [["today", "📅", "Today"], ["train", "🏋️", "Train"], ["eat", "🍽️", "Food"], ["body", "⚖️", "Body"], ["health", "🩺", "Health"], ["stats", "📈", "Stats"]];
   document.getElementById("nav").innerHTML = tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${ic}</span>${lb}</button>`).join("");
 }
 function render() {
   applyTheme(); renderChrome();
-  document.getElementById("main").innerHTML = { today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, money: viewMoney, stats: viewStats }[UI.tab]();
+  if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
+  if (UI.tab === "money") UI.tab = "health";
+  document.getElementById("main").innerHTML = { today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats }[UI.tab]();
   if (UI.tab === "body") loadPhotos();
   checkBadges();
 }
@@ -141,10 +141,44 @@ function refreshToday() {
 
 // ---------- actions ----------
 function addFoodToLog(f, m) {
-  mutLog(UI.viewDate).extra.push({ name: m === 1 ? f.name : `${f.name} ×${m}`, kcal: Math.round(f.kcal * m), protein: r1(f.protein * m) });
+  mutLog(UI.viewDate).extra.push({ name: m === 1 ? f.name : `${f.name} ×${m}`, kcal: Math.round(f.kcal * m), protein: r1(f.protein * m), carbs: r1((f.carbs || 0) * m), fat: r1((f.fat || 0) * m), fiber: r1((f.fiber || 0) * m) });
   const rec = D().recentFoods.filter(n => n !== f.name); rec.unshift(f.name); D().recentFoods = rec.slice(0, 8);
 }
 const actions = {
+  startWizard: () => openWizard(S.settings.me || (Object.keys(S.profiles).find(n => !S.profiles[n].profile)) || null),
+  editProfile: () => openWizard(S.active),
+  addPerson: () => openWizard(null, true),
+  switchProfile: el => { S.active = S.settings.me = el.dataset.v; save(); closeSheet(); render(); toast(`Now showing ${S.active}`); },
+  wPrefill: el => { const t = UI.wiz.d.tests; UI.wiz.d = JSON.parse(JSON.stringify(PREFILL[el.dataset.v])); UI.wiz.d.tests = t || {}; UI.wiz.step = 1; renderWizard(); },
+  wSet: el => { const f = el.dataset.f, v = el.dataset.v === "true" ? !UI.wiz.d[f] : el.dataset.v; UI.wiz.d[f] = v; renderWizard(); },
+  wToggle: el => { const f = el.dataset.f, a = UI.wiz.d[f] = UI.wiz.d[f] || [], i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); renderWizard(); },
+  wNext: () => { const err = wizardError(); if (err) return toast(err); UI.wiz.step++; renderWizard(); document.querySelector(".wiz").scrollTop = 0; },
+  wBack: () => { UI.wiz.step--; renderWizard(); },
+  wFinish: finishWizard,
+  wClose: () => { UI.wiz = null; closeSheet(); render(); },
+  suppToggle: el => {
+    const pr = D().profile, a = pr.supps = pr.supps || [], i = a.indexOf(el.dataset.id), powder = ["whey", "plant"].includes(el.dataset.id);
+    if (i >= 0) a.splice(i, 1); else a.push(el.dataset.id);
+    PLAN[S.active] = buildPlan(pr); if (powder) { D().mealEdits = {}; toast("Meal plan updated for the protein powder change"); }
+    save(); render();
+  },
+  customSuppAdd: () => { const n = document.getElementById("cs-name").value.trim(); if (!n) return toast("Enter a name"); const pr = D().profile; (pr.customSupps = pr.customSupps || []).push({ id: "c" + Date.now(), name: n, slot: document.getElementById("cs-slot").value }); PLAN[S.active] = buildPlan(pr); save(); render(); },
+  customSuppDel: el => { D().profile.customSupps.splice(Number(el.dataset.i), 1); PLAN[S.active] = buildPlan(D().profile); save(); render(); },
+  recipeOpen: el => recipeSheet(el.dataset.id),
+  recipeNew: () => { UI.ingQ = ""; recipeBuilder(null); },
+  recipeEdit: el => { UI.ingQ = ""; recipeBuilder((D().recipes || []).find(r => r.id === el.dataset.id)); },
+  recipeCopy: el => { const r = allRecipes().find(x => x.id === el.dataset.id); UI.ingQ = ""; recipeBuilder({ id: "my-" + Date.now(), name: `${r.name} (mine)`, servings: 1, ing: r.ing.map(x => x.slice()), method: (r.method || []).join("\n") }); },
+  recipeDel: el => { if (!confirm("Delete this recipe?")) return; D().recipes = (D().recipes || []).filter(r => r.id !== el.dataset.id); save(); closeSheet(); render(); },
+  recipeLog: el => { const r = allRecipes().find(x => x.id === el.dataset.id), m = r.macros; addFoodToLog({ name: r.name, kcal: Math.round(m.kcal), protein: r1(m.protein), carbs: r1(m.carbs), fat: r1(m.fat), fiber: r1(m.fiber) }, 1); save(); closeSheet(); render(); toast(`Logged ${r.name}`); },
+  ingAdd: el => { UI.recipe.ing.push([el.dataset.id, 100]); UI.ingQ = ""; renderBuilder(); },
+  ingDel: el => { UI.recipe.ing.splice(Number(el.dataset.i), 1); renderBuilder(); },
+  recipeSave: () => {
+    const r = UI.recipe; r.name = document.getElementById("rb-name").value.trim(); r.servings = Math.max(1, num(document.getElementById("rb-serv").value) || 1);
+    r.method = document.getElementById("rb-method").value.split("\n").map(x => x.trim()).filter(Boolean);
+    if (!r.name || !r.ing.length) return toast("Add a name and at least one ingredient");
+    D().recipes = (D().recipes || []).filter(x => x.id !== r.id).concat([r]); save(); closeSheet(); render(); toast("Recipe saved. It's in food search too");
+  },
+
   qWeigh: () => { UI.tab = "today"; render(); const w = document.querySelector('[data-field="weight"]'); if (w) { w.scrollIntoView({ block: "center" }); w.focus(); } },
   demo: el => demoSheet(el.dataset.ex),
   libraryOpen: () => librarySheet({ mode: "browse", q: "", muscle: "", equip: "" }),
@@ -188,7 +222,7 @@ const actions = {
     navigator.clipboard.readText().then(txt => {
       const p = parseChallengeCode(txt);
       if (!p) return fail();
-      if (p.who === S.active) return toast("That's your own code. Paste your partner's");
+      if (p.who === S.active.replace(/[^A-Za-z]/g, "")) return toast("That's your own code. Paste your partner's");
       S.partner = S.partner || {}; S.partner[p.who] = p; save(); render(); toast(`Got ${p.who}'s week ⚔️`);
     }).catch(fail);
   },
@@ -235,7 +269,7 @@ const actions = {
   },
   stepHelp: () => openSheet(stepHelpHtml()),
   addFood: el => {
-    const f = D().customFoods.concat(FOODS).find(x => x.name === el.dataset.name);
+    const f = recipeFoods().concat(D().customFoods, FOODS).find(x => x.name === el.dataset.name);
     if (!f) return toast("Food not found");
     addFoodToLog(f, Number(el.dataset.m)); save(); render(); toast(`Added ${f.name}`);
   },
@@ -314,10 +348,20 @@ document.addEventListener("input", e => {
   if (e.target.id === "food-q") document.getElementById("food-results").innerHTML = foodResults(e.target.value.trim());
   if (e.target.id === "pc-w") updatePlates();
   if (e.target.id === "lib-q") { UI.lib.q = e.target.value; renderLibResults(); }
+  if (e.target.dataset && e.target.dataset.w === "name") UI.wiz.d.name = e.target.value;
+  if (e.target.id === "recipe-q") { UI.recipeQ = e.target.value; const q = UI.recipeQ.toLowerCase(); document.getElementById("recipe-list").innerHTML = recipeList(allRecipes().filter(r => !q || r.name.toLowerCase().includes(q))); }
+  if (e.target.id === "ing-q") { UI.ingQ = e.target.value; const q = UI.ingQ.toLowerCase(); document.getElementById("ing-hits").innerHTML = (q ? Nutrition.ingredients.filter(x => x.name.toLowerCase().includes(q)).slice(0, 8) : []).map(x => `<button class="chip" style="margin:4px 4px 0 0" data-act="ingAdd" data-id="${x.id}">＋ ${esc(x.name)}</button>`).join(""); }
 });
 
 document.addEventListener("change", e => {
   const el = e.target;
+  if (el.dataset.w) { const f = el.dataset.w; UI.wiz.d[f] = f === "name" || f === "avoid" ? el.value : num(el.value); if (f !== "name" && f !== "avoid") document.getElementById("wizbody").innerHTML = wizardBody(); return; }
+  if (el.dataset.wcheck) { UI.wiz.d[el.dataset.wcheck] = el.checked; return; }
+  if (el.dataset.wtest) { UI.wiz.d.tests[el.dataset.wtest] = { value: num(el.value), date: TODAY }; document.getElementById("wizbody").innerHTML = wizardBody(); return; }
+  if (el.dataset.test) { const t = D().tests = D().tests || {}; t[el.dataset.test] = Object.assign(t[el.dataset.test] || {}, { value: num(el.value), date: (t[el.dataset.test] || {}).date || TODAY }); save(); render(); return; }
+  if (el.dataset.testdate) { const t = D().tests = D().tests || {}; t[el.dataset.testdate] = Object.assign(t[el.dataset.testdate] || {}, { date: el.value }); save(); render(); return; }
+  if (el.dataset.ing) { UI.recipe.ing[Number(el.dataset.ing)][1] = num(el.value) || 0; UI.recipe.name = document.getElementById("rb-name").value; renderBuilder(); return; }
+  if (el.id === "rb-serv" || el.id === "rb-name") { UI.recipe.name = document.getElementById("rb-name").value; UI.recipe.servings = Math.max(1, num(document.getElementById("rb-serv").value) || 1); UI.recipe.method = document.getElementById("rb-method").value; renderBuilder(); return; }
   if (el.dataset.field) { const l = mutLog(UI.viewDate); l[el.dataset.field] = el.dataset.field === "notes" ? el.value : num(el.value); save(); refreshToday(); return; }
   if (el.dataset.set) {
     const [name, s, f] = el.dataset.set.split("|"), sets = mutLog(UI.viewDate).workout.sets, ex = findEx(name);

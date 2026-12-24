@@ -1,4 +1,5 @@
 /* FitPlan core: state, helpers, charts, timer, photos, reports. Shared globals used by views.js and actions.js. */
+window.PLAN = window.PLAN || {};
 const L = window.Logic, PLAN = window.PLAN, FOODS = window.FOODS || [];
 const STORE = "fitplan_v1";
 const TODAY = L.dateKey(new Date());
@@ -17,19 +18,19 @@ const UI = { tab: params.get("tab") || "today", viewDate: params.get("date") || 
 function nextMonday(k) { let d = k; while (L.weekdayKey(d) !== "Mon") d = L.addDays(d, 1); return d; }
 function blankProfile() {
   return { logs: {}, overrides: { prices: {}, enabled: {}, food: {} }, spends: [], purchases: {}, vitD: [],
-           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, goal: { mode: "cut" } };
+           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, goal: { mode: "cut" }, tests: {}, recipes: [] };
 }
-function fresh() { return { version: 1, active: "Aman", start: nextMonday(TODAY), settings: {}, profiles: {} }; }
+function fresh() { return { version: 1, active: null, start: nextMonday(TODAY), settings: {}, profiles: {} }; }
 /** Fills in fields added in later versions so old backups keep working. */
 function normalize(s) {
   s.settings = Object.assign({ theme: "auto", sound: true, bar: 20, ezBar: 10 }, s.settings || {});
   s.profiles = s.profiles || {};
-  Object.keys(PLAN).forEach(n => {
+  Object.keys(s.profiles).forEach(n => {
     const p = s.profiles[n] = Object.assign(blankProfile(), s.profiles[n] || {});
     p.adjust = Object.assign({ kcalDelta: 0, manual: {}, history: [] }, p.adjust || {});
     p.overrides = Object.assign({ prices: {}, enabled: {}, food: {} }, p.overrides || {});
   });
-  if (!PLAN[s.active]) s.active = "Aman";
+  if (!s.profiles[s.active]) s.active = Object.keys(s.profiles)[0] || null;
   return s;
 }
 function load() {
@@ -252,7 +253,7 @@ function reminderEvents() {
   ev.push({ title: "🚶 15–20 min walk together after dinner", time: "20:00", startKey: base, rrule: "FREQ=DAILY" });
   ev.push({ title: "👟 Step check: are you near your target? Walk during calls", time: "17:30", startKey: base, rrule: "FREQ=DAILY" });
   ev.push({ title: "📲 Log today's steps in FitPlan (run the Health shortcut, then Paste)", time: "23:40", startKey: base, rrule: "FREQ=DAILY" });
-  const prepDay = S.active === "Mohit" ? "Sun" : "Sat";
+  const prepDay = WEEK.find(d => !workoutFor(d)) || "Sun"; // first rest day
   ev.push({ title: "🛒 Weekly shop + food prep + fill pill organiser", time: "11:00", startKey: firstOn([prepDay]), rrule: `FREQ=WEEKLY;BYDAY=${BY[prepDay]}` });
   ev.push({ title: "📏 Measure waist & neck + progress photos", time: "08:05", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });
   const sun = firstOn(["Sun"]);

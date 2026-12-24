@@ -14,7 +14,11 @@ if (linkSteps != null) {
 }
 if (params.get("theme")) S.settings.theme = params.get("theme");
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Every person's plan is generated from their setup answers on start-up.
+if (!demoMode) Object.keys(S.profiles).forEach(n => { if (S.profiles[n].profile) PLAN[n] = buildPlan(S.profiles[n].profile); });
 if (S.settings.me && PLAN[S.settings.me]) S.active = S.settings.me;
+if (!PLAN[S.active]) S.active = Object.keys(PLAN)[0] || S.active;
 render();
-if (!demoMode && !params.get("who") && !S.settings.me) welcomeSheet();
+// Existing users (Aman / Mohit) and new installs go through the setup wizard once.
+if (!demoMode && !PLAN[S.active]) openWizard(S.settings.me || Object.keys(S.profiles).find(n => !S.profiles[n].profile) || null);
 window.__fitplan = { state: () => S, render };

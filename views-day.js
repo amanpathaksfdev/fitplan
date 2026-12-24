@@ -34,10 +34,13 @@ function scoreBox(k) {
 
 function nutriBox(k) {
   const t = targets(), tot = L.dayTotals(dayPlan(k), getLog(k));
+  const mac = (label, v, target, unit, color, okAt, over) => `<div class="mac"><div class="row between small"><span><b>${label}</b> ${r1(v)} / ${target} ${unit}</span></div>
+    <div class="bar"><i style="width:${Math.min(100, (v / target) * 100)}%;background:${over && v > over ? "var(--bad)" : v >= (okAt || target) ? color : color + "99"}"></i></div></div>`;
   return `<div class="row between small"><span><b>Calories</b> ${tot.kcal} / ${t.kcal} kcal</span><span class="mut">range ${t.kcalLo}–${t.kcalHi}</span></div>
     ${bar(tot.kcal, t.kcal, { okAt: t.kcalLo, over: t.kcalHi })}
-    <div class="row between small" style="margin-top:8px"><span><b>Protein</b> ${r1(tot.protein)} / ${t.protein} g</span><span class="mut">minimum ${t.proteinMin} g</span></div>
-    ${bar(tot.protein, t.protein, { okAt: t.proteinMin })}${goalMode() !== "cut" ? `<div class="tiny mut">Goal: ${{ maintain: "Maintain", bulk: "Lean bulk" }[goalMode()]} · calories follow your maintenance estimate</div>` : D().adjust.kcalDelta ? `<div class="tiny mut">Calories adjusted ${D().adjust.kcalDelta > 0 ? "+" : ""}${D().adjust.kcalDelta} kcal from check-ins</div>` : ""}`;
+    <div class="macs">${mac("Protein", tot.protein, t.protein, "g", "#2fbf71", t.proteinMin)}${mac("Carbs", tot.carbs, t.carbs || 1, "g", "#f0a020", 0, (t.carbs || 0) * 1.15)}
+      ${mac("Fat", tot.fat, t.fat || 1, "g", "#e0629a", 0, (t.fat || 0) * 1.2)}${mac("Fiber", tot.fiber, t.fiber || 1, "g", "#7a6bea", (t.fiber || 0) * 0.8)}</div>
+    ${goalMode() !== "cut" ? `<div class="tiny mut">Goal: ${{ maintain: "Maintain", bulk: "Lean bulk" }[goalMode()]} · calories follow your maintenance estimate</div>` : D().adjust.kcalDelta ? `<div class="tiny mut">Calories adjusted ${D().adjust.kcalDelta > 0 ? "+" : ""}${D().adjust.kcalDelta} kcal from check-ins</div>` : ""}`;
 }
 
 function reminderBox() {
@@ -52,13 +55,19 @@ function reminderBox() {
 }
 
 function foodResults(q) {
-  const mine = D().customFoods.map(f => ({ ...f, tags: "my food " + (f.tags || "") }));
+  const mine = recipeFoods().concat(D().customFoods.map(f => ({ ...f, tags: "my food " + (f.tags || "") })));
   const list = L.searchFoods(mine.concat(FOODS), q, 25);
   if (!q) return "";
   if (!list.length) return `<div class="small mut" style="padding:6px 0">No match. Add it below as your own food.</div>`;
-  return list.map(f => `<div class="item"><div class="body"><b>${esc(f.name)}</b>${/my food/.test(f.tags) ? ' <span class="badge">mine</span>' : ""}
-      <div class="tiny mut">${esc(f.serving || "")} · ${f.kcal} kcal · ${f.protein} g protein</div></div>
+  return list.map(f => `<div class="item"><div class="body"><b>${esc(f.name)}</b>${/my (food|recipe)/.test(f.tags) ? ' <span class="badge">mine</span>' : ""}
+      <div class="tiny mut">${esc(f.serving || "")} · ${f.kcal} kcal · P ${f.protein} · C ${Math.round(f.carbs || 0)} · F ${Math.round(f.fat || 0)} g</div></div>
       <div class="addm">${[0.5, 1, 2].map(m => `<button class="chip" data-act="addFood" data-name="${esc(f.name)}" data-m="${m}">${m === 0.5 ? "½" : "×" + m}</button>`).join("")}</div></div>`).join("");
+}
+
+/** 📖 links to the recipes used in a planned meal. */
+function recipeChips(m) {
+  const ids = [...new Set((m.recipes || []).filter(id => !["roti", "rice", "brownrice"].includes(id)))];
+  return ids.length ? `<div class="chips" style="margin-top:4px">${ids.map(id => `<button class="chip" data-act="recipeOpen" data-id="${id}">📖 ${esc(Nutrition.DISHES[id].name)}</button>`).join("")}</div>` : "";
 }
 
 function viewToday() {
@@ -82,7 +91,7 @@ function viewToday() {
     if (!m.kcal && !m.protein) return "";
     const on = !!l.meals[i];
     return `<div class="item ${on ? "done" : ""}" data-act="meal" data-i="${i}">${chk(on)}<div class="t">${esc(m.time)}</div>
-      <div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}<div class="small">${esc(m.desc)}</div></div><div class="kc">${m.kcal} kcal<br>${m.protein} g</div></div>`;
+      <div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}<div class="small">${esc(m.desc)}</div>${recipeChips(m)}</div><div class="kc">${m.kcal} kcal<br>${m.protein} g P</div></div>`;
   }).join("")}</div>`;
   h += `<div class="card"><h2>➕ Add food</h2><input id="food-q" placeholder="🔍 Search 230+ foods: paneer, roti, egg, biryani…" autocomplete="off">
     <div class="results" id="food-results"></div>

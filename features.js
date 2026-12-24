@@ -144,7 +144,7 @@ function weekStats(k) {
 }
 const CODE_KEYS = ["workouts", "planned", "proteinDays", "stepDays", "waterDays", "avgScore", "prs"];
 /** Compact share code, e.g. "FP1-Aman-20261228-5.6.4.3.5.82.2". */
-function challengeCode(k) { const w = weekStats(k); return `FP1-${S.active}-${w.weekStart.replace(/-/g, "")}-${CODE_KEYS.map(x => w[x]).join(".")}`; }
+function challengeCode(k) { const w = weekStats(k); return `FP1-${S.active.replace(/[^A-Za-z]/g, "") || "Friend"}-${w.weekStart.replace(/-/g, "")}-${CODE_KEYS.map(x => w[x]).join(".")}`; }
 function parseChallengeCode(text) {
   const m = String(text || "").match(/FP1-([A-Za-z]+)-(\d{8})-([\d.]+)/);
   if (!m) return null;
@@ -228,7 +228,7 @@ function badgesCard() {
     <h3>Up next</h3>${next.slice(0, 4).map(b => `<div class="row between small"><span>${b.icon} ${esc(b.name)} <span class="tiny mut">${esc(b.desc)}</span></span><span class="tiny mut">${b.value}/${b.need}</span></div><div class="bar"><i style="width:${b.progress * 100}%"></i></div>`).join("")}</div>`;
 }
 function challengeCard() {
-  const other = Object.keys(PLAN).find(n => n !== S.active), mine = weekStats(TODAY), p = (S.partner || {})[other];
+  const other = Object.keys(S.partner || {}).filter(n => n !== S.active.replace(/[^A-Za-z]/g, "")).sort((a, b) => S.partner[b].at - S.partner[a].at)[0] || "your partner", mine = weekStats(TODAY), p = (S.partner || {})[other];
   const actions = `<div class="row wrap" style="margin-top:8px"><a class="btn okb sm" href="${waLink(shareWeekText(TODAY))}" target="_blank" rel="noopener">📤 Share my week</a><button class="btn sec sm" data-act="pastePartner">📋 Paste ${esc(other)}'s code</button></div>`;
   if (!p || p.week.weekStart !== mine.weekStart) return `<div class="card"><h2>⚔️ Weekly challenge vs ${esc(other)}</h2><div class="small mut">Each of you taps <b>Share my week</b> (sends a short code on WhatsApp), then copies the other's message and taps <b>Paste</b>. Do it whenever you like, e.g. Sunday night.${p ? ` Last code from ${esc(other)}: week of ${shortDate(p.week.weekStart)}.` : ""}</div>${actions}</div>`;
   const c = L.challenge(mine, p.week);

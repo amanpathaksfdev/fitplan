@@ -2,10 +2,13 @@
 function viewEat() {
   const dk = UI.eatDay || L.weekdayKey(UI.viewDate), dp = dayPlanFor(dk), t = targets();
   const total = dp.meals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein }), { kcal: 0, p: 0 });
-  let h = `<div class="card"><h2>Meal plan</h2><div class="chips" style="margin-bottom:8px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="eatDay" data-v="${d}">${d}</button>`).join("")}</div>
+  const ct = targets();
+  let h = `<div class="card"><h2>🎯 Daily targets</h2><div class="grid3">${kpi("Calories", ct.kcal.toLocaleString("en-IN"), `${ct.kcalLo}–${ct.kcalHi}`)}${kpi("Protein", ct.protein + " g", `min ${ct.proteinMin} g`)}${kpi("Carbs", (ct.carbs || 0) + " g", "")}
+    ${kpi("Fat", (ct.fat || 0) + " g", "")}${kpi("Fiber", (ct.fiber || 0) + " g", "")}${kpi("Water", ct.water + " L", "")}</div></div>`;
+  h += `<div class="card"><h2>🍽️ Meal plan</h2><div class="chips" style="margin-bottom:8px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="eatDay" data-v="${d}">${d}</button>`).join("")}</div>
     <div class="small mut">${esc(dp.title)} · ${esc(dp.tag)} · planned ${total.kcal} kcal / ${total.p} g protein · tap ✎ to swap a meal</div>
     ${dp.meals.map((m, i) => (m.kcal || m.protein) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}
-      <div class="small">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div><div class="kc">${m.kcal} kcal<br>${m.protein} g</div>
+      <div class="small">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}${recipeChips(m)}</div><div class="kc">${m.kcal} kcal<br>P ${m.protein} · C ${m.carbs || 0} · F ${m.fat || 0}</div>
       <button class="chip" data-act="editMeal" data-day="${dk}" data-i="${i}">✎</button></div>` : "").join("")}</div>`;
   const days = Array.from({ length: 7 }, (_, i) => L.addDays(UI.viewDate, i - 6));
   const rows = days.map(k => ({ k, tot: D().logs[k] ? L.dayTotals(dayPlan(k), D().logs[k]) : null }));
@@ -16,6 +19,7 @@ function viewEat() {
       const ok = r.tot && r.tot.protein >= t.proteinMin && r.tot.kcal >= t.kcalLo * 0.9 && r.tot.kcal <= t.kcalHi;
       return `<tr><td>${fmtDate(r.k)}</td><td class="r">${r.tot ? r.tot.kcal : "—"}</td><td class="r">${r.tot ? r1(r.tot.protein) + " g" : "—"}</td><td class="r">${r.tot && r.tot.kcal ? (ok ? "✅" : "⚠️") : ""}</td></tr>`;
     }).join("")}</table></div>`;
+  h += recipesCard();
   if (D().customFoods.length) h += `<div class="card"><h2>My foods</h2>${D().customFoods.map((f, i) => `<div class="item"><div class="body small"><b>${esc(f.name)}</b></div><div class="kc">${f.kcal} kcal · ${f.protein} g</div><button class="chip" data-act="delMyFood" data-i="${i}">✕</button></div>`).join("")}</div>`;
   return h;
 }
@@ -80,10 +84,11 @@ function loadPhotos() {
 }
 
 function viewMoney() {
-  const other = S.active === "Aman" ? "Mohit" : "Aman", b = L.budget(P(), D().overrides), b2 = L.budget(PLAN[other], S.profiles[other].overrides);
+  const b = L.budget(P(), D().overrides), others = Object.keys(PLAN).filter(n => n !== S.active && S.profiles[n]);
+  const otherTotal = others.reduce((sum, n) => sum + L.budget(PLAN[n], S.profiles[n].overrides).total, 0);
   const month = UI.viewDate.slice(0, 7), spends = D().spends.filter(s => s.date.slice(0, 7) === month), spent = spends.reduce((a, s) => a + s.amount, 0);
   const byCat = SPEND_CATS.map(c => ({ c, v: spends.filter(s => s.cat === c).reduce((a, s) => a + s.amount, 0) }));
-  let h = `<div class="grid2" style="margin-bottom:12px">${kpi("Your monthly budget", inr(b.total), `supps ${inr(b.suppTotal)} · food ${inr(b.foodTotal)}`)}${kpi("Both of you", inr(b.total + b2.total), `${other}: ${inr(b2.total)}`)}
+  let h = `<div class="grid2" style="margin-bottom:12px">${kpi("Your monthly budget", inr(b.total), `supps ${inr(b.suppTotal)} · food ${inr(b.foodTotal)}`)}${others.length ? kpi(`Everyone on this phone`, inr(b.total + otherTotal), others.map(n => `${esc(n)}: ${inr(L.budget(PLAN[n], S.profiles[n].overrides).total)}`).join(" · ")) : kpi("Per day", inr(b.total / 30), "supplements + food")}
     ${kpi("12-week plan (you)", inr((b.total * 84) / 30), "≈ 2.8 months")}${kpi(`Spent in ${L.parseKey(UI.viewDate).toLocaleDateString("en-IN", { month: "short" })}`, inr(spent), spent > b.total ? "⚠️ over budget" : `${inr(Math.max(0, b.total - spent))} left`)}</div>`;
   h += `<div class="card"><h2>Supplements (per month)</h2><div class="tiny mut" style="margin-bottom:4px">Tap ✓ to include an item, and edit the price if yours differs.</div><table>
     <tr><th></th><th>Item</th><th class="r">Pack ₹</th><th class="r">/ month</th></tr>${b.supps.map(s => `<tr><td data-act="suppOn" data-id="${esc(s.id)}">${chk(s.on)}</td>

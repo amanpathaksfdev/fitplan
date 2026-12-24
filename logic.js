@@ -109,12 +109,13 @@
     return { level: "warn", delta: -150, text: `${loss <= 0 ? "Not losing" : `Only ${loss.toFixed(2)} kg/week`}. Stalled: ${advice.stall}, or add 2,000 steps a day. Change one thing at a time.` };
   }
 
-  /** Calories/protein eaten today from ticked planned meals plus extra foods. */
+  /** Calories and macros eaten today from ticked planned meals plus extra foods. */
   function dayTotals(dayPlan, log) {
-    let kcal = 0, protein = 0;
-    (dayPlan.meals || []).forEach((m, i) => { if (log.meals && log.meals[i]) { kcal += m.kcal; protein += m.protein; } });
-    (log.extra || []).forEach(f => { kcal += Number(f.kcal) || 0; protein += Number(f.protein) || 0; });
-    return { kcal, protein };
+    const t = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }, add = x => Object.keys(t).forEach(k => { t[k] += Number(x[k]) || 0; });
+    (dayPlan.meals || []).forEach((m, i) => { if (log.meals && log.meals[i]) add(m); });
+    (log.extra || []).forEach(add);
+    Object.keys(t).forEach(k => { t[k] = Math.round(t[k] * (k === "kcal" ? 1 : 10)) / (k === "kcal" ? 1 : 10); });
+    return t;
   }
 
   /** Supplement checklist for a day, built from the meal rows' supplement column. */
