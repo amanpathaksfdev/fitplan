@@ -216,3 +216,21 @@ nav button.on .ic { background: var(--grad); color: #fff; transform: translateY(
 .bdg { border: 0; border-radius: 16px; } .heat div { border-radius: 8px; }
 svg .band { fill: color-mix(in srgb, var(--mint) 14%, transparent); } svg .lbl { fill: var(--ink); }
 details summary { color: var(--pri); }
+
+/* ===================== Muscle maps ===================== */
+:root { --body: #cfd2e0; --bodyhd: #b9bdd0; } [data-theme="dark"] { --body: #3a3e5e; --bodyhd: #4a4f73; }
+.bm { display: block; width: 100%; height: auto; } .bm polygon { fill: var(--body); stroke: var(--card); stroke-width: .45; transition: fill .3s; }
+.bm polygon.hd { fill: var(--bodyhd); } .bm polygon.s { fill: #ffa8a8; } .bm polygon.p { fill: #ff3b5c; animation: mpulse 1.8s ease-in-out infinite; }
+.bm .bmt { font-size: 9px; font-weight: 700; fill: var(--mut); }
+@keyframes mpulse { 0%, 100% { fill: #ff3b5c; } 50% { fill: #ff8fa3; } }
+@media (prefers-reduced-motion: reduce) { .bm polygon.p { animation: none; } }
+.tgt { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; margin: 10px 0 4px; padding: 10px; border-radius: 18px; background: var(--kpi); }
+.tgt.compact { grid-template-columns: 52px 1fr; padding: 8px 10px; margin: 8px 0 0; }
+.card .tgt { background: transparent; padding: 0; }
+.chip.mp { background: #ffe3e8; color: #d6264b; } .chip.ms { background: #fff0f0; color: #e8687e; }
+[data-theme="dark"] .chip.mp { background: #4a1724; color: #ff8fa3; } [data-theme="dark"] .chip.ms { background: #331820; color: #ffb3c0; }
+i.sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; } i.sw.p { background: #ff3b5c; } i.sw.s { background: #ffa8a8; }
+.exhead { grid-template-columns: 96px 1fr 40px; } .exmap { width: 40px; padding-top: 2px; }
+.recm { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; font-size: 12.5px; margin-bottom: 6px; } .recm i { width: 10px; height: 10px; border-radius: 50%; grid-row: span 2; margin-top: 4px; }
+.recm span { color: var(--mut); font-size: 11.5px; }
+.vtrack .zone { background: color-mix(in srgb, var(--mint) 22%, transparent); } .vtrack .fill { background: #12b886; } .vtrack .fill.low { background: #fcc419; } .vtrack .fill.high { background: #ff6b4a; }

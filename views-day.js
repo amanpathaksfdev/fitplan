@@ -86,7 +86,7 @@ function viewToday() {
   h += dateBar(k);
   h += `<div class="card heroCard" id="scorebox">${scoreBox(k)}</div>`;
   if (k === TODAY) h += `<div class="card" id="remindbox">${reminderBox()}</div>` + prepNudge(k);
-  h += `<div class="card" id="recbox">${recoveryCard(k)}</div>` + deloadCard(k);
+  h += `<div class="card" id="recbox">${recoveryCard(k)}</div>` + deloadCard(k) + muscleRecoveryCard(k);
   if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">TODAY'S WORKOUT · 21:30</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
       ${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button>`}</div>
       <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div></div>`;
@@ -128,7 +128,7 @@ function exCard(ex, k, wi, l) {
     : `<button class="chip" data-act="exSwap" data-day="${wd}" data-i="${ex.slot}">⇄ Swap</button>${ex.swappedFrom ? `<button class="chip" data-act="exRestore" data-day="${wd}" data-i="${ex.slot}">↺ ${esc(ex.swappedFrom)}</button>` : ""}`;
   return `<div class="ex"><div class="exhead">${demo(ex, "thumb")}<div class="exmeta"><div class="nm">${esc(ex.name)}</div>
       <div class="small mut">${n} × ${ex.lo}${ex.hi !== ex.lo ? "–" + ex.hi : ""}${unit} · rest ${esc(ex.rest)}</div><div class="tiny mut">${esc(ex.cue)}</div>
-      <div class="chips" style="margin-top:4px"><button class="chip" data-act="tStart" data-ex="${esc(ex.name)}">⏱ Rest</button><button class="chip" data-act="demo" data-ex="${esc(ex.name)}">▶ How-to</button>${tools}</div></div></div>
+      <div class="chips" style="margin-top:4px"><button class="chip" data-act="tStart" data-ex="${esc(ex.name)}">⏱ Rest</button><button class="chip" data-act="demo" data-ex="${esc(ex.name)}">▶ How-to</button>${tools}</div></div>${miniMap(ex)}</div>
     <div class="sug">${sug.weight != null ? `Today: <b>${sug.weight} kg${ex.perHand ? " each" : ""}</b> · ${esc(sug.reason)}` : `Today: <b>${esc(sug.reason || ex.startLabel)}</b>`}
       ${plates ? `<div class="tiny plates">🏋️ ${esc(plates)}</div>` : ""}${warm ? `<div class="tiny mut">🔥 Warm-up: ${esc(warm)}</div>` : ""}
       <div class="tiny mut">${esc(target)}${last ? ` · Last (${shortDate(last.date)}): ${last.sets.map(s => `${s.w || "BW"}×${s.r}`).join(", ")}` : ""}</div></div>
@@ -156,7 +156,7 @@ function viewTrain() {
   if (wi.block > 1 && wi.week === 1) h += `<div class="note good">🎉 <b>Block ${wi.block} starts today.</b> New targets are based on your best lifts so far.</div>`;
   if (!wo) return h + `<div class="card"><h2>😌 Rest day</h2><p class="small">8–10k steps plus a 15-min follow-along stretch. Want to train anyway? Tap <b>＋ Exercise</b>.</p><a href="https://www.youtube.com/watch?v=L_xrDAtykMI" target="_blank" rel="noopener">▶ 15-min stretch (Tom Merrick)</a></div>`;
   h += `<div class="card wocard"><div class="row between"><div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
-    <button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button></div><div class="tiny mut" style="margin-top:6px">Focus mode: one exercise at a time with big buttons, an animated demo and an automatic rest timer.</div></div>`;
+    <button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button></div><div class="tiny mut" style="margin-top:6px">Focus mode: one exercise at a time with big buttons, an animated demo and an automatic rest timer.</div></div>` + workoutTargetsCard(wo, k);
   wo.exercises.forEach(ex => { h += exCard(ex, k, wi, l); });
   h += `<button class="btn full ${l.workout.done ? "sec" : "okb"}" data-act="woDone">${l.workout.done ? "Workout done ✓ (tap to undo)" : "Finish workout ✓"}</button>`;
   return h;

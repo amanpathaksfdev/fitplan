@@ -26,8 +26,8 @@ function demoSheet(name) {
   const ex = findEx(name) || libExercises().find(e => e.name === name);
   if (!ex) return;
   openSheet(`<div class="row between"><h2 style="margin:0">${esc(ex.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    ${demo(ex, "big")}
-    <div class="chips" style="margin:8px 0">${(ex.muscles || []).map(m => `<span class="chip ok">${esc(m)}</span>`).join("")}${ex.sets ? `<span class="chip">${esc(ex.sets)}</span>` : ""}${ex.rest ? `<span class="chip">rest ${esc(ex.rest)}</span>` : ""}</div>
+    ${demo(ex, "big")}${targetBlock(ex)}
+    <div class="chips" style="margin:8px 0">${ex.sets ? `<span class="chip">${esc(ex.sets)}</span>` : ""}${ex.rest ? `<span class="chip">rest ${esc(ex.rest)}</span>` : ""}</div>
     ${ex.cue ? `<div class="note info"><b>Key cue:</b> ${esc(ex.cue)}</div>` : ""}
     ${(ex.howto || []).length ? `<h3>How to do it</h3><ol class="small howto">${ex.howto.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     <a class="btn full" href="${esc(ex.video)}" target="_blank" rel="noopener">▶ Watch the full video${ex.videoInfo ? ` · ${esc(ex.videoInfo)}` : ""}</a>
@@ -76,7 +76,7 @@ function libDetail(id) {
     : ctx.mode === "add" ? `<button class="btn full okb" data-act="libUse" data-id="${esc(id)}">＋ Add to ${esc(ctx.day)}'s workout</button>`
     : `<div class="grid2">${WEEK.map(d => `<button class="btn sec sm" data-act="libAddTo" data-id="${esc(id)}" data-day="${d}">＋ ${d}</button>`).join("")}</div>`;
   openSheet(`<div class="row between"><button class="chip" data-act="libBack">‹ Back</button><button class="chip" data-act="closeSheet">✕</button></div>
-    <h2 style="margin:8px 0 6px">${esc(e.n)}</h2>${demo(ex, "big")}
+    <h2 style="margin:8px 0 6px">${esc(e.n)}</h2>${demo(ex, "big")}${targetBlock(ex)}
     <div class="chips" style="margin:8px 0">${e.m.map(m => `<span class="chip ok">${esc(m)}</span>`).join("")}${e.s.map(m => `<span class="chip">${esc(m)}</span>`).join("")}<span class="chip">${esc(e.e)}</span><span class="chip">${esc(e.l)}</span></div>
     ${e.i.length ? `<h3>How to do it</h3><ol class="small howto">${e.i.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
     <a class="btn ghost full" style="margin:6px 0 10px" href="${esc(ex.video)}" target="_blank" rel="noopener">▶ Find a video</a>${action}`);
@@ -93,7 +93,7 @@ function focusSheet() {
   UI.focusDraft = UI.focusDraft && UI.focusDraft.ex === ex.name ? UI.focusDraft : { ex: ex.name, w: sug.weight != null ? sug.weight : 0, r: ex.hi };
   openSheet(`<div class="focus"><div class="row between"><span class="small mut">Exercise ${i + 1} of ${wo.exercises.length}</span><button class="chip" data-act="closeSheet">✕ Close</button></div>
     <div class="bar" style="margin:6px 0 10px"><i style="width:${((i + (next == null ? 1 : next / rows)) / wo.exercises.length) * 100}%"></i></div>
-    ${demo(ex, "big")}<h2 style="margin:10px 0 2px">${esc(ex.name)}</h2>
+    ${demo(ex, "big")}${targetBlock(ex, true)}<h2 style="margin:10px 0 2px">${esc(ex.name)}</h2>
     <div class="small mut">${n} × ${ex.lo}${ex.hi !== ex.lo ? "–" + ex.hi : ""}${ex.unit === "sec" ? " s" : ""} · rest ${esc(ex.rest)} · ${esc(ex.cue)}</div>
     <div class="sug">${sug.weight != null ? `Target today: <b>${sug.weight} kg${ex.perHand ? " each" : ""}</b> · ${esc(sug.reason)}` : `<b>${esc(sug.reason || ex.startLabel)}</b>`}
       ${plates ? `<div class="tiny plates">🏋️ ${esc(plates)}</div>` : ""}${warm ? `<div class="tiny mut">🔥 Warm-up: ${esc(warm)}</div>` : ""}${target ? `<div class="tiny mut">🎯 ${esc(target)}</div>` : ""}</div>
@@ -251,7 +251,7 @@ function volumeCard(k) {
     Object.entries(l.workout.sets || {}).forEach(([name, sets]) => { const ex = findEx(name); sessions.push({ ex: name, sets: (sets || []).filter(Boolean), muscles: ex && ex.muscleMap }); });
   }
   const v = L.muscleVolume(sessions), mx = Math.max(22, ...v.map(x => x.sets));
-  return `<div class="card"><h2>💪 Weekly volume (last 7 days)</h2><div class="tiny mut" style="margin-bottom:6px">Hard sets per muscle. The green zone is the research-backed sweet spot for growth.</div>
+  return `<div class="card"><h2>💪 Weekly volume (last 7 days)</h2><div class="tiny mut" style="margin-bottom:6px">Hard sets per muscle. The green zone is the research-backed sweet spot for growth.</div>${volumeMap(k)}
     ${v.map(x => { const st = x.sets < x.lo ? "low" : x.sets > x.hi ? "high" : "ok";
       return `<div class="vol"><span>${x.muscle}</span><div class="vtrack"><i class="zone" style="left:${(x.lo / mx) * 100}%;width:${((x.hi - x.lo) / mx) * 100}%"></i><i class="fill ${st}" style="width:${Math.min(100, (x.sets / mx) * 100)}%"></i></div><b>${x.sets}</b></div>`; }).join("")}</div>`;
 }

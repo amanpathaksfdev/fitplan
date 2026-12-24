@@ -28,7 +28,8 @@ function settingsSheet() {
     <div class="row wrap"><button class="btn" data-act="export">⬇ Export backup</button><label class="btn sec">⬆ Import backup<input type="file" id="importFile" accept="application/json,.json" class="hide"></label></div>
     <h3>Try it out</h3><div class="row wrap"><button class="btn ghost" data-act="demoLoad">Load demo data</button><button class="btn danger" data-act="reset">Reset ${esc(S.active)}'s data</button></div>
     <h3>Install on your phone</h3><p class="small mut"><b>Android (Chrome):</b> ⋮ → <i>Install app</i>. <b>iPhone (Safari):</b> Share → <i>Add to Home Screen</i>.</p>
-    <button class="btn full" style="margin-top:8px" data-act="closeSheet">Done</button>`);
+    <button class="btn full" style="margin-top:8px" data-act="closeSheet">Done</button>
+    <p class="tiny mut" style="text-align:center;margin-top:12px">FitPlan © 2026 Aman Pathak · All rights reserved<br>Exercise images: free-exercise-db (public domain) · Body maps: react-body-highlighter (MIT)</p>`);
 }
 
 function welcomeSheet() {
