@@ -1,10 +1,10 @@
 /* Today and Train views. */
 function dateBar(k) {
   const wi = weekInfo(k);
-  return `<div class="datebar"><button data-act="day" data-d="-1" aria-label="Previous day">‹</button>
+  return `<div class="datebar"><button data-act="day" data-d="-1" aria-label="Previous day">${icon("left", 20, 2.4)}</button>
     <div class="d"><b>${fmtDate(k)}${k === TODAY ? " · Today" : ""}</b><span class="small mut">${wi.label}</span>
     ${wi.phLabel ? ` <span class="badge ${wi.ph}">${wi.phLabel}</span>` : ""}${k !== TODAY ? ` <a href="#" data-act="today">Go to today</a>` : ""}</div>
-    <button data-act="day" data-d="1" aria-label="Next day">›</button></div>`;
+    <button data-act="day" data-d="1" aria-label="Next day">${icon("right", 20, 2.4)}</button></div>`;
 }
 
 /** Apple-style activity rings: calories, protein, water, steps, with the daily score in the middle. */
@@ -21,14 +21,14 @@ function ringsSvg(rows, score) {
 function scoreBox(k) {
   const dp = dayPlan(k), l = getLog(k), t = targets(), sc = L.dailyScore(dp, l, t), tot = sc.totals;
   const rows = [
-    { name: "Calories", v: tot.kcal, t: t.kcal, color: "#f08a24", txt: `${tot.kcal} / ${t.kcal}` },
-    { name: "Protein", v: tot.protein, t: t.proteinMin, color: "#2fbf71", txt: `${r1(tot.protein)} / ${t.proteinMin} g` },
-    { name: "Water", v: l.water || 0, t: t.water, color: "#2b9bd8", txt: `${(l.water || 0).toFixed(2)} / ${t.water} L` },
-    { name: "Steps", v: l.steps || 0, t: t.steps, color: "#9a6bea", txt: `${(l.steps || 0).toLocaleString("en-IN")} / ${Number(t.steps).toLocaleString("en-IN")}` },
+    { name: "Calories", v: tot.kcal, t: t.kcal, color: "#ff6b4a", txt: `${tot.kcal} / ${t.kcal}` },
+    { name: "Protein", v: tot.protein, t: t.proteinMin, color: "#12b886", txt: `${r1(tot.protein)} / ${t.proteinMin} g` },
+    { name: "Water", v: l.water || 0, t: t.water, color: "#22b8f0", txt: `${(l.water || 0).toFixed(2)} / ${t.water} L` },
+    { name: "Steps", v: l.steps || 0, t: t.steps, color: "#8b5cf6", txt: `${(l.steps || 0).toLocaleString("en-IN")} / ${Number(t.steps).toLocaleString("en-IN")}` },
   ];
   return `<div class="hero">${ringsSvg(rows, sc.score)}<div class="legend">${rows.map(r => `<div><i style="background:${r.color}"></i><span>${r.name}</span><b>${r.txt}</b></div>`).join("")}</div></div>
-    <div class="qa"><button data-act="water" data-d="0.25">💧<span>+250 ml</span></button><button data-act="pasteSteps">👟<span>Steps</span></button>
-      <button data-act="qWeigh">⚖️<span>Weigh</span></button><button data-act="checkin">✅<span>Check-in</span></button></div>
+    <div class="qa"><button class="q-sky" data-act="water" data-d="0.25"><i>${icon("drop")}</i><span>+250 ml</span></button><button class="q-vio" data-act="pasteSteps"><i>${icon("steps")}</i><span>Steps</span></button>
+      <button class="q-coral" data-act="qWeigh"><i>${icon("weigh")}</i><span>Weigh</span></button><button class="q-mint" data-act="checkin"><i>${icon("check")}</i><span>Check-in</span></button></div>
     <div class="chips" style="margin-top:10px">${sc.checks.map(c => `<span class="chip ${c.ok ? "ok" : "no"}">${c.ok ? "✓" : "✗"} ${c.label}</span>`).join("")}</div>`;
 }
 
@@ -38,8 +38,8 @@ function nutriBox(k) {
     <div class="bar"><i style="width:${Math.min(100, (v / target) * 100)}%;background:${over && v > over ? "var(--bad)" : v >= (okAt || target) ? color : color + "99"}"></i></div></div>`;
   return `<div class="row between small"><span><b>Calories</b> ${tot.kcal} / ${t.kcal} kcal</span><span class="mut">range ${t.kcalLo}–${t.kcalHi}</span></div>
     ${bar(tot.kcal, t.kcal, { okAt: t.kcalLo, over: t.kcalHi })}
-    <div class="macs">${mac("Protein", tot.protein, t.protein, "g", "#2fbf71", t.proteinMin)}${mac("Carbs", tot.carbs, t.carbs || 1, "g", "#f0a020", 0, (t.carbs || 0) * 1.15)}
-      ${mac("Fat", tot.fat, t.fat || 1, "g", "#e0629a", 0, (t.fat || 0) * 1.2)}${mac("Fiber", tot.fiber, t.fiber || 1, "g", "#7a6bea", (t.fiber || 0) * 0.8)}</div>
+    <div class="macs">${mac("Protein", tot.protein, t.protein, "g", "#12b886", t.proteinMin)}${mac("Carbs", tot.carbs, t.carbs || 1, "g", "#f59f00", 0, (t.carbs || 0) * 1.15)}
+      ${mac("Fat", tot.fat, t.fat || 1, "g", "#f06595", 0, (t.fat || 0) * 1.2)}${mac("Fiber", tot.fiber, t.fiber || 1, "g", "#8b5cf6", (t.fiber || 0) * 0.8)}</div>
     ${goalMode() !== "cut" ? `<div class="tiny mut">Goal: ${{ maintain: "Maintain", bulk: "Lean bulk" }[goalMode()]} · calories follow your maintenance estimate</div>` : D().adjust.kcalDelta ? `<div class="tiny mut">Calories adjusted ${D().adjust.kcalDelta > 0 ? "+" : ""}${D().adjust.kcalDelta} kcal from check-ins</div>` : ""}`;
 }
 
@@ -70,19 +70,28 @@ function recipeChips(m) {
   return ids.length ? `<div class="chips" style="margin-top:4px">${ids.map(id => `<button class="chip" data-act="recipeOpen" data-id="${id}">📖 ${esc(Nutrition.DISHES[id].name)}</button>`).join("")}</div>` : "";
 }
 
+/** Today's header: greeting, streak and a one-line nudge. */
+function greeting(k, wo) {
+  const h = new Date().getHours(), hi = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening", st = streakNow(k), l = getLog(k), t = targets();
+  const left = Math.max(0, Math.round(t.proteinMin - L.dayTotals(dayPlan(k), l).protein));
+  const nudge = wo && !l.workout.done ? `${esc(wo.title)} today. Let's go 💪` : wo ? "Workout done. Recover well 🙌" : left ? `${left} g protein to go today` : "Protein target hit 🎯";
+  return `<div class="greet"><div><div class="gd">${esc(weekInfo(k).label)}${weekInfo(k).phLabel ? ` · ${esc(weekInfo(k).phLabel)}` : ""}</div><div class="gh">${hi}, ${esc(S.active)}</div><div class="gn">${nudge}</div></div>
+    <div class="streak ${st ? "" : "zero"}">${icon("flame", 22, 2.2)}<b>${st}</b><span>day${st === 1 ? "" : "s"}</span></div></div>`;
+}
 function viewToday() {
   const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), t = targets(), wo = workoutFor(L.weekdayKey(k));
   const supps = L.supplementItems(dp), vd = L.vitaminD(D().vitD, k), vdToday = D().vitD.includes(k);
   const recent = D().recentFoods.length ? D().recentFoods : ["Boiled egg", "Whey protein", "Banana", "Roti / phulka", "Dal tadka / yellow dal", "Chai with sugar"];
-  let h = dateBar(k);
+  let h = k === TODAY ? greeting(k, wo) : "";
+  h += dateBar(k);
   h += `<div class="card heroCard" id="scorebox">${scoreBox(k)}</div>`;
   if (k === TODAY) h += `<div class="card" id="remindbox">${reminderBox()}</div>` + prepNudge(k);
   h += `<div class="card" id="recbox">${recoveryCard(k)}</div>` + deloadCard(k);
   if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">TODAY'S WORKOUT · 21:30</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
-      ${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn okb" data-act="focusOpen">▶ Start</button>`}</div>
+      ${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button>`}</div>
       <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div></div>`;
   else h += `<div class="card"><h2>😌 Rest day</h2><div class="small">8–10k steps + a 15-min stretch. Recovery is when muscle grows.</div></div>`;
-  h += `<div class="card"><h2>Quick log</h2><div class="grid2">
+  h += `<div class="card"><h2>⚡ Quick log</h2><div class="grid2">
     <div><label class="f">Water (target ${t.water} L)</label><div class="stepper"><button data-act="water" data-d="-0.25">−</button><span class="v">${(l.water || 0).toFixed(2)} L</span><button data-act="water" data-d="0.25">+</button></div></div>
     <div><label class="f">Steps (target ${Number(t.steps).toLocaleString("en-IN")})</label><div class="row" style="gap:4px"><input type="number" inputmode="numeric" data-field="steps" value="${l.steps || ""}" placeholder="0"><button class="btn sec sm" style="flex:none" data-act="pasteSteps" title="Paste steps copied by your Health shortcut">📋</button></div></div>
     <div><label class="f">Sleep last night (h)</label><input type="number" inputmode="decimal" step="0.25" data-field="sleep" value="${l.sleep || ""}" placeholder="${t.sleep}"></div>
@@ -147,7 +156,7 @@ function viewTrain() {
   if (wi.block > 1 && wi.week === 1) h += `<div class="note good">🎉 <b>Block ${wi.block} starts today.</b> New targets are based on your best lifts so far.</div>`;
   if (!wo) return h + `<div class="card"><h2>😌 Rest day</h2><p class="small">8–10k steps plus a 15-min follow-along stretch. Want to train anyway? Tap <b>＋ Exercise</b>.</p><a href="https://www.youtube.com/watch?v=L_xrDAtykMI" target="_blank" rel="noopener">▶ 15-min stretch (Tom Merrick)</a></div>`;
   h += `<div class="card wocard"><div class="row between"><div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
-    <button class="btn okb" data-act="focusOpen">▶ Start workout</button></div><div class="tiny mut" style="margin-top:6px">Focus mode: one exercise at a time with big buttons, an animated demo and an automatic rest timer.</div></div>`;
+    <button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button></div><div class="tiny mut" style="margin-top:6px">Focus mode: one exercise at a time with big buttons, an animated demo and an automatic rest timer.</div></div>`;
   wo.exercises.forEach(ex => { h += exCard(ex, k, wi, l); });
   h += `<button class="btn full ${l.workout.done ? "sec" : "okb"}" data-act="woDone">${l.workout.done ? "Workout done ✓ (tap to undo)" : "Finish workout ✓"}</button>`;
   return h;

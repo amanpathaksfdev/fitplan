@@ -125,19 +125,19 @@ function lineChart({ series: ser, from, to, height = 190, hlines = [] }) {
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
 }
-function barChart({ items, band, height = 170, color = "#d69e2e" }) {
+function barChart({ items, band, height = 170, color = "#f59f00" }) {
   const W = 600, H = height, pl = 38, pr = 8, pt = 10, pb = 22;
   const mx = Math.max(...items.map(i => i.value || 0), band ? band[1] * 1.1 : 0, 1), bw = (W - pl - pr) / items.length, y = v => pt + (1 - v / mx) * (H - pt - pb);
   let g = band ? `<rect class="band" x="${pl}" width="${W - pl - pr}" y="${y(band[1])}" height="${y(band[0]) - y(band[1])}"/><text x="${pl - 4}" y="${y(band[1]) + 3}" text-anchor="end">${band[1]}</text><text x="${pl - 4}" y="${y(band[0]) + 3}" text-anchor="end">${band[0]}</text>` : "";
   items.forEach((it, i) => {
     const v = it.value || 0, ok = band ? v >= band[0] && v <= band[1] * (band[2] || 1) : true;
-    if (v) g += `<rect x="${pl + i * bw + bw * 0.18}" width="${bw * 0.64}" y="${y(v)}" height="${H - pb - y(v)}" rx="3" fill="${ok ? "#2f9e6b" : color}"/>`;
+    if (v) g += `<rect x="${pl + i * bw + bw * 0.18}" width="${bw * 0.64}" y="${y(v)}" height="${H - pb - y(v)}" rx="3" fill="${ok ? "#12b886" : color}"/>`;
     if (i % 2 === 0 || items.length <= 8) g += `<text x="${pl + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${esc(it.label)}</text>`;
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${g}</svg>`;
 }
 function ring(p) {
-  const r = 32, c = 2 * Math.PI * r, col = p >= 80 ? "#2f9e6b" : p >= 50 ? "#d69e2e" : "#e05252";
+  const r = 32, c = 2 * Math.PI * r, col = p >= 80 ? "#12b886" : p >= 50 ? "#f59f00" : "#f03e3e";
   return `<svg class="ring" viewBox="0 0 78 78"><circle class="trk" cx="39" cy="39" r="${r}" fill="none" stroke-width="9"/>`
     + `<circle cx="39" cy="39" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 39 39)"/>`
     + `<text class="lbl" x="39" y="45" text-anchor="middle" style="font-size:18px;font-weight:800">${p}%</text></svg>`;
@@ -150,7 +150,7 @@ const chk = (on, pr) => `<span class="chk ${on ? "on" : ""} ${pr ? "pr" : ""}">$
 function applyTheme() {
   const t = S.settings.theme, dark = t === "dark" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#0b3d5c" : "#0b5c7a";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#1e1b4b" : "#4338ca";
 }
 let audio = null;
 function ensureAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch (e) { audio = null; } }

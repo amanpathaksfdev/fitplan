@@ -73,7 +73,7 @@ function strengthRows() {
   });
 }
 const weeksText = n => `${n} week${n === 1 ? "" : "s"}`;
-const LEVEL_COLORS = ["#9fb3c8", "#5fa8d3", "#2f9e6b", "#d69e2e", "#c05621"];
+const LEVEL_COLORS = ["#a5a9c8", "#4dabf7", "#12b886", "#f59f00", "#f03e3e"];
 function levelBar(row) {
   const W = 600, H = 34, max = row.stds[4].kg * 1.08, x = v => 4 + (Math.min(v, max) / max) * (W - 8);
   let g = row.stds.map((s, i) => { const x0 = x(s.kg), x1 = i < 4 ? x(row.stds[i + 1].kg) : W - 4; return `<rect x="${x0}" y="8" width="${x1 - x0}" height="12" fill="${LEVEL_COLORS[i]}" opacity=".85"/>`; }).join("");
@@ -87,7 +87,7 @@ function strengthLevelsCard() {
   if (!rows.length) return "";
   const each = r => (r.perDb ? " per DB" : "");
   return `<div class="card"><h2>🏅 Strength levels</h2><div class="tiny mut" style="margin-bottom:4px">Your best estimated 1-rep max vs standards for a ${pr.sex === "female" ? "woman" : "man"} of ${r1(bodyweightNow())} kg${pr.age > 40 ? ` aged ${pr.age}` : ""}. Tap a lift for its chart.</div>
-    <div class="legend tiny">${Strength.LEVELS.map((l, i) => `<span><i style="background:${LEVEL_COLORS[i]}"></i>${l}</span>`).join("")}</div>
+    <div class="lvlegend tiny">${Strength.LEVELS.map((l, i) => `<span><i style="background:${LEVEL_COLORS[i]}"></i>${l}</span>`).join("")}</div>
     ${rows.map(r => `<div class="lvl" data-act="strengthOpen" data-id="${r.id}"><div class="row between"><b class="small">${esc(r.name)}</b>
       ${r.cls ? `<span class="small"><span class="badge" style="background:${r.cls.index >= 0 ? LEVEL_COLORS[r.cls.index] : "var(--chip)"};color:${r.cls.index >= 0 ? "#fff" : "var(--mut)"}">${esc(r.cls.level)}</span> ${r1(r.best)} kg${each(r)}</span>` : `<span class="tiny mut">not logged yet ›</span>`}</div>
       ${levelBar(r)}${r.cls && r.cls.next ? `<div class="tiny mut">${esc(r.cls.next.level)} at ${r.cls.next.kg} kg${each(r)}: +${r.cls.toNext} kg to go${r.gain > 0.05 ? ` · about ${weeksText(Math.max(1, Math.ceil(r.cls.toNext / r.gain)))} at your current pace` : ""}</div>` : r.cls ? `<div class="tiny mut">Elite. Top 5% of lifters 👑</div>` : ""}</div>`).join("")}
@@ -101,7 +101,7 @@ function strengthSheet(id) {
   const nextTip = r.cls && r.cls.next ? (r.cls.repsToNext ? `For example, <b>${r.workW} kg × ${r.cls.repsToNext}</b> reps gets you there, or add weight and keep the reps.` : `That's about <b>${Math.round(r.cls.next.kg / (1 + 8 / 30) / 2.5) * 2.5} kg × 8</b>. Keep adding weight with double progression.`) : "";
   openSheet(`<div class="row between"><h2 style="margin:0">🏅 ${esc(r.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
     ${r.cls ? `<div class="grid3" style="margin:8px 0">${kpi("Level", r.cls.level, r.cls.index >= 0 ? `stronger than ~${Strength.LEVEL_PCT[r.cls.index]}%` : "keep going")}${kpi("Best e1RM", r1(r.best) + " kg", each.trim())}${kpi("Bodyweight ×", (r.best / bodyweightNow()).toFixed(2), "")}</div>
-      ${r.pts.length ? lineChart({ from: r.pts[0].date, to: [L.addDays(r.pts[0].date, 28), TODAY].sort()[1], series: [{ points: r.pts, color: "#2b8fb8", dots: true }], hlines: lines }) : ""}
+      ${r.pts.length ? lineChart({ from: r.pts[0].date, to: [L.addDays(r.pts[0].date, 28), TODAY].sort()[1], series: [{ points: r.pts, color: "#5b4bf5", dots: true }], hlines: lines }) : ""}
       ${r.cls.next ? `<div class="note info" style="margin-top:6px"><b>Next: ${esc(r.cls.next.level)} at ${r.cls.next.kg} kg${each}</b> (+${r.cls.toNext} kg). ${nextTip}${r.gain > 0.05 ? ` At your current pace (+${r1(r.gain)} kg a week) that's about <b>${weeksText(Math.max(1, Math.ceil(r.cls.toNext / r.gain)))}</b>.` : r.gain != null ? " Progress has stalled lately. Check sleep, protein and rep targets." : ""}</div>` : `<div class="note good">👑 Elite level, top 5% of lifters.</div>`}`
       : `<div class="note info" style="margin-top:8px">Log a set of 1–12 reps on the Train tab to see your level.</div>`}
     <h3>Standards for you (1-rep max${each})</h3><table><tr><th>Level</th><th class="r">kg</th><th class="r">× bodyweight</th></tr>

@@ -1,7 +1,7 @@
 /* Sheets, demo data, rendering and event handling. */
-function recRefresh() { const b = document.getElementById("recbox"); if (b) b.innerHTML = recoveryCard(UI.viewDate); else render(); }
+function recRefresh() { const b = document.getElementById("recbox"); if (b) { b.innerHTML = recoveryCard(UI.viewDate); decorate(b); } else render(); }
 function tickRow(el, on) { el.classList.toggle("done", !!on); el.querySelector(".box").textContent = on ? "✅" : "⬜"; }
-function openSheet(html) { document.getElementById("sheet").innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; }
+function openSheet(html) { const el = document.getElementById("sheet"); el.innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; decorate(el); }
 function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
 
 function settingsSheet() {
@@ -124,21 +124,24 @@ function renderChrome() {
   // Each phone belongs to one person; the switcher only appears in demo mode.
   document.getElementById("who").innerHTML = demoMode
     ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
-    : S.active ? `<button class="on" data-act="settings">👤 ${esc(S.active)}</button>` : "";
-  const tabs = [["today", "📅", "Today"], ["train", "🏋️", "Train"], ["eat", "🍽️", "Food"], ["body", "⚖️", "Body"], ["health", "🩺", "Health"], ["stats", "📈", "Stats"]];
-  document.getElementById("nav").innerHTML = tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${ic}</span>${lb}</button>`).join("");
+    : S.active ? `<button class="on" data-act="settings">${icon("user", 15, 2.4)} ${esc(S.active)}</button>` : "";
+  const tabs = [["today", "today", "Today"], ["train", "train", "Train"], ["eat", "food", "Food"], ["body", "body", "Body"], ["health", "health", "Health"], ["stats", "stats", "Stats"]];
+  document.getElementById("nav").innerHTML = tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${icon(ic, 22, id === UI.tab ? 2.3 : 1.9)}</span>${lb}</button>`).join("");
 }
 function render() {
   applyTheme(); renderChrome();
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
   if (UI.tab === "money") UI.tab = "health";
-  document.getElementById("main").innerHTML = { today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats }[UI.tab]();
+  const main = document.getElementById("main");
+  main.innerHTML = { today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats }[UI.tab]();
+  decorate(main);
+  if (UI.lastTab !== UI.tab) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; }
   if (UI.tab === "body") loadPhotos();
   checkBadges();
 }
 function refreshToday() {
   [["scorebox", scoreBox], ["nutribox", nutriBox]].forEach(([id, fn]) => { const el = document.getElementById(id); if (el) el.innerHTML = fn(UI.viewDate); });
-  const rb = document.getElementById("remindbox"); if (rb) rb.innerHTML = reminderBox();
+  const rb = document.getElementById("remindbox"); if (rb) { rb.innerHTML = reminderBox(); decorate(rb); }
 }
 
 // ---------- actions ----------

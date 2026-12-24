@@ -3,22 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b5c7a">
+<meta name="theme-color" content="#4338ca">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FitPlan">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>FitPlan · Aman & Mohit</title>
 <style>
-  :root { --hdr: #0b5c7a; --pri: #0b5c7a; --pri-d: #0b3d5c; --btnink: #fff; --bg: #f3f7f9; --card: #fff; --line: #d9e2ec; --line2: #eef2f5;
-          --ink: #1f2933; --mut: #52606d; --ok: #0e7c4a; --okbg: #e3f8ee; --warn: #b7791f; --warnbg: #fff6e0; --bad: #c53030; --badbg: #fdecec;
-          --vio: #6b2fa3; --chip: #eef2f5; --input: #fff; --inputline: #c8d3dc; --sug: #e3f1f6; --kpi: #f7fafc; --track: #e8eef2; }
-  [data-theme="dark"] { --hdr: #0b3d5c; --pri: #4fb3d9; --pri-d: #d5eef7; --btnink: #06202c; --bg: #0e151c; --card: #16202a; --line: #283846; --line2: #1f2c37;
-          --ink: #e6edf3; --mut: #9aacbb; --ok: #3ecf8e; --okbg: #12301f; --warn: #f0b429; --warnbg: #36290d; --bad: #ff7676; --badbg: #3a1818;
-          --vio: #c7a3f2; --chip: #22303c; --input: #0e151c; --inputline: #304352; --sug: #143241; --kpi: #1a2631; --track: #26343f; }
+  :root { --hdr: #4338ca; --pri: #5b4bf5; --pri-d: #2a1f8f; --btnink: #fff; --bg: #f4f4fb; --card: #fff; --line: #e3e4f0; --line2: #efeff7;
+          --ink: #16172f; --mut: #6b6f8a; --ok: #0ca678; --okbg: #e6fcf5; --warn: #e67700; --warnbg: #fff4e0; --bad: #e03131; --badbg: #fff0f0;
+          --vio: #7c3aed; --chip: #f0f0f8; --input: #fff; --inputline: #d9dbea; --sug: #eeecff; --kpi: #f8f8fd; --track: #ebebf5;
+          --coral: #ff6b4a; --mint: #12b886; --sky: #22b8f0; --amber: #f59f00; --pink: #f06595;
+          --grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #c026d3 100%); --grad-cta: linear-gradient(135deg, #ff7a45 0%, #ff4d6d 100%);
+          --grad-ok: linear-gradient(135deg, #20c997 0%, #0ca678 100%); --shadow: 0 1px 2px rgba(22, 23, 47, .05), 0 10px 30px rgba(67, 56, 202, .07); }
+  [data-theme="dark"] { --hdr: #1e1b4b; --pri: #8b7cff; --pri-d: #c9c2ff; --btnink: #fff; --bg: #0c0d1d; --card: #16182c; --line: #272a46; --line2: #1f2139;
+          --ink: #ecedfb; --mut: #a0a4c3; --ok: #38d9a9; --okbg: #0f2e26; --warn: #ffc078; --warnbg: #33260c; --bad: #ff8787; --badbg: #3a1620;
+          --vio: #b197fc; --chip: #22253f; --input: #10122a; --inputline: #30345a; --sug: #252150; --kpi: #1b1d35; --track: #272a46;
+          --grad: linear-gradient(135deg, #3b33b8 0%, #6328c4 55%, #9a1fa8 100%); --shadow: none; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   header { position: sticky; top: 0; z-index: 5; background: var(--hdr); color: #fff; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; }
@@ -108,9 +112,9 @@
 </head>
 <body>
 <header><div class="hrow">
-  <div class="brand">🏋️ FitPlan</div>
+  <div class="brand"><svg class="logo" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#ff4d6d"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="#fff" fill-opacity=".16"/><g transform="rotate(-35 32 32)" fill="#fff"><rect x="10" y="22" width="7" height="20" rx="2.5"/><rect x="47" y="22" width="7" height="20" rx="2.5"/><rect x="5" y="26" width="4" height="12" rx="2"/><rect x="55" y="26" width="4" height="12" rx="2"/><rect x="17" y="29.5" width="30" height="5" rx="2.5"/></g><circle cx="49" cy="15" r="6" fill="url(#lg)"/></svg>FitPlan</div>
   <div class="who" id="who"></div>
-  <button class="gear" data-act="settings" aria-label="Settings">⚙️</button>
+  <button class="gear" data-act="settings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6.5h9M17.5 6.5H20M4 12h3.5M11.5 12H20M4 17.5h11M19 17.5h1"/><circle cx="15.3" cy="6.5" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="17" cy="17.5" r="2.2"/></svg></button>
 </div></header>
 <main id="main"></main>
 <div id="timer"></div>
@@ -126,6 +130,7 @@
 <script src="health.js"></script>
 <script src="recovery.js"></script>
 <script src="strength.js"></script>
+<script src="icons.js"></script>
 <script src="core.js"></script>
 <script src="plan.js"></script>
 <script src="features.js"></script>
