@@ -70,14 +70,12 @@ const Sync = {
 };
 function syncCard() {
   const c = syncCfg();
-  return `<div class="card"><h2>☁️ Share snapshots for testing</h2>
-    <div class="small">Sends a weekly copy of your FitPlan data${c.photos ? " and your progress photos (full quality)" : ""} to the app owner's <b>private</b> GitHub repo, so they can test storage and fix issues. Off unless you turn it on. Turn it off anytime, and ask the owner to delete your folder.</div>
-    <label class="small" style="display:block;margin-top:8px"><input type="checkbox" data-sync="on" ${c.on ? "checked" : ""}> I agree to share my FitPlan data${c.photos ? " and progress photos" : ""} with the app owner</label>
-    <label class="small" style="display:block;margin-top:4px"><input type="checkbox" data-sync="photos" ${c.photos ? "checked" : ""}> Include progress photos</label>
-    <div class="grid2" style="margin-top:8px"><div><label class="f">Your name (folder)</label><input data-sync="name" value="${esc(c.name || S.active || "")}" placeholder="name"></div>
+  return `<div class="card"><h2>🧪 Debug data</h2>
+    <label class="small" style="display:block"><input type="checkbox" data-sync="on" ${c.on ? "checked" : ""}> Share debug data with the developer</label>
+    <div class="tiny mut" style="margin-top:2px">Weekly: app data and progress photos, used only to test and improve FitPlan. Turn off anytime.</div>
+    <div class="grid2" style="margin-top:8px"><div><label class="f">Name (folder)</label><input data-sync="name" value="${esc(c.name || S.active || "")}" placeholder="name"></div>
       <div><label class="f">Repo</label><input data-sync="repo" value="${esc(c.repo)}"></div></div>
-    <label class="f" style="margin-top:8px">Access token (from the app owner)</label><input type="password" data-sync="token" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off">
-    <div class="tiny mut" style="margin-top:4px">The token stays on this phone and is left out of every backup and upload.</div>
-    <div class="row wrap" style="margin-top:8px"><button class="btn sec sm" data-act="syncTest">Test connection</button><button class="btn sm okb" data-act="syncNow" ${c.on && c.token ? "" : "disabled"}>☁️ Upload now</button></div>
-    <div class="tiny ${c.error ? "" : "mut"}" style="margin-top:6px${c.error ? ";color:var(--bad)" : ""}">${c.error ? "⚠️ " + esc(c.error) : c.last ? `Last shared ${esc(fmtDate(c.last))} · ${(c.sent || []).length} photos sent` : "Not shared yet"}</div></div>`;
+    <label class="f" style="margin-top:8px">Token</label><input type="password" data-sync="token" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off">
+    <div class="row wrap" style="margin-top:8px"><button class="btn sec sm" data-act="syncTest">Test connection</button><button class="btn sm okb" data-act="syncNow" ${c.on && c.token ? "" : "disabled"}>Upload now</button></div>
+    <div class="tiny ${c.error ? "" : "mut"}" style="margin-top:6px${c.error ? ";color:var(--bad)" : ""}">${c.error ? "⚠️ " + esc(c.error) : c.last ? `Last shared ${esc(fmtDate(c.last))}` : "Not shared yet"}</div></div>`;
 }

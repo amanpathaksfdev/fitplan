@@ -71,10 +71,9 @@ function wizardBody() {
 /** First-run "I'm a tester" block: consent + token for weekly snapshot sharing (optional). */
 function testerBlock() {
   const c = syncCfg(), open = UI.wiz.tester || c.token;
-  return `<div class="tester ${open ? "open" : ""}"><button class="chip" data-act="wTester">🧪 ${open ? "Testing FitPlan" : "I'm testing FitPlan (I was given a token)"}</button>
-    ${open ? `<div class="small mut" style="margin:6px 0">Your weekly data and progress photos go to the app owner's <b>private</b> repo so they can test and fix things. Nothing is sent unless you agree.</div>
-      <label class="small"><input type="checkbox" data-wsync="on" ${c.on ? "checked" : ""}> I agree to share my FitPlan data and progress photos</label>
-      <label class="small" style="display:block"><input type="checkbox" data-wsync="photos" ${c.photos !== false ? "checked" : ""}> Include progress photos</label>
+  return `<div class="tester ${open ? "open" : ""}"><button class="chip" data-act="wTester">🧪 ${open ? "Debug data" : "I'm a tester (I have a token)"}</button>
+    ${open ? `<label class="small" style="margin-top:8px"><input type="checkbox" data-wsync="on" ${c.on ? "checked" : ""}> Share debug data with the developer</label>
+      <div class="tiny mut">Weekly: app data and progress photos, used only to test and improve FitPlan.</div>
       <input type="password" data-wsync="token" value="${esc(c.token || "")}" placeholder="Paste token: github_pat_…" autocomplete="off" style="margin-top:6px">
       <div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="syncTest">Test connection</button><span class="tiny mut" id="wsync-msg">${c.error ? "⚠️ " + esc(c.error) : ""}</span></div>` : ""}</div>`;
 }

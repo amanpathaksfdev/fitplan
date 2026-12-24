@@ -7,7 +7,7 @@ function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
 function settingsSheet() {
   const t = targets(), plan = P().targets;
   const others = Object.keys(S.profiles).filter(n => n !== S.active && S.profiles[n].profile);
-  openSheet(`<h2 style="margin-top:0">Settings · ${esc(S.active)}</h2>
+  openSheet(`<div class="row between"><h2 style="margin:0">Settings · ${esc(S.active)}</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
     <div class="row wrap" style="margin-bottom:10px"><button class="btn sec sm" data-act="editProfile">✎ Edit my profile & plan</button><button class="btn ghost sm" data-act="addPerson">＋ Add another person</button>${others.map(n => `<button class="btn ghost sm" data-act="switchProfile" data-v="${esc(n)}">Switch to ${esc(n)}</button>`).join("")}</div>
     <label class="f">12-week plan start date (a Monday works best)</label><input type="date" data-setting="start" value="${S.start}">
     <p class="tiny mut">Weeks 1–2 = ramp-in, weeks 7 and 12 = deload. The app adjusts sets and weights automatically.</p>
@@ -439,6 +439,7 @@ document.addEventListener("click", e => {
   if (actions[el.dataset.act]) actions[el.dataset.act](el);
 });
 
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector("#sheet .sheet")) { if (UI.wiz && !(S.active && PLAN[S.active])) return; if (UI.wiz) actions.wClose(); else actions.closeSheet(); } });
 document.addEventListener("input", e => {
   if (e.target.id === "food-q") document.getElementById("food-results").innerHTML = foodResults(e.target.value.trim());
   if (e.target.id === "pc-w") updatePlates();
