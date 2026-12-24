@@ -47,26 +47,6 @@ function allRecipes() {
   const mine = (D().recipes || []).map(r => ({ ...r, macros: Nutrition.recipeMacros(r, r.servings || 1) }));
   return mine.concat(builtIn);
 }
-function recipesCard() {
-  const q = (UI.recipeQ || "").toLowerCase(), list = allRecipes().filter(r => !q || r.name.toLowerCase().includes(q));
-  return `<div class="card"><h2>📖 Recipes <button class="chip" data-act="recipeNew">＋ New recipe</button></h2>
-    <input id="recipe-q" placeholder="🔍 Search recipes" value="${esc(UI.recipeQ || "")}" autocomplete="off">
-    <div id="recipe-list">${recipeList(list)}</div></div>`;
-}
-function recipeList(list) {
-  return list.slice(0, 40).map(r => `<div class="item" data-act="recipeOpen" data-id="${esc(r.id)}"><div class="body"><b>${esc(r.name)}</b>${r.builtIn ? "" : ' <span class="badge">mine</span>'}
-    <div class="tiny mut">${Math.round(r.macros.kcal)} kcal · ${Math.round(r.macros.protein)} g P · ${Math.round(r.macros.carbs)} g C · ${Math.round(r.macros.fat)} g F${r.time ? ` · ${r.time} min` : ""}${r.servings > 1 ? " · per serving" : ""}</div></div><span class="mut">›</span></div>`).join("");
-}
-function recipeSheet(id) {
-  const r = allRecipes().find(x => x.id === id);
-  if (!r) return;
-  const m = r.macros;
-  openSheet(`<div class="row between"><h2 style="margin:0">${esc(r.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    <div class="grid3" style="margin:8px 0">${kpi("Calories", Math.round(m.kcal), r.servings > 1 ? "per serving" : "")}${kpi("Protein", Math.round(m.protein) + " g", "")}${kpi("Carbs", Math.round(m.carbs) + " g", "")}${kpi("Fat", Math.round(m.fat) + " g", "")}${kpi("Fiber", Math.round(m.fiber) + " g", "")}${kpi("Serves", r.servings || 1, "")}</div>
-    <h3>Ingredients</h3><ul class="small">${r.ing.map(([iid, g]) => `<li>${g} g ${esc((Nutrition.INGREDIENTS[iid] || [iid])[0])}</li>`).join("")}</ul>
-    ${(r.method || []).length ? `<h3>Method</h3><ol class="small howto">${(Array.isArray(r.method) ? r.method : String(r.method).split("\n")).filter(Boolean).map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
-    <div class="row wrap"><button class="btn" data-act="recipeLog" data-id="${esc(r.id)}">＋ Log 1 serving today</button>${r.builtIn ? `<button class="btn ghost" data-act="recipeCopy" data-id="${esc(r.id)}">Copy & edit</button>` : `<button class="btn ghost" data-act="recipeEdit" data-id="${esc(r.id)}">✎ Edit</button><button class="btn danger" data-act="recipeDel" data-id="${esc(r.id)}">Delete</button>`}</div>`);
-}
 function recipeBuilder(r) {
   UI.recipe = r ? JSON.parse(JSON.stringify(r)) : { id: "my-" + Date.now(), name: "", servings: 1, ing: [], method: "" };
   renderBuilder();

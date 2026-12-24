@@ -444,6 +444,7 @@
       if (m.where === "out") return;
       (m.parts || []).forEach(([id, q]) => {
         if (String(id).startsWith("f:")) { packaged[id.slice(2)] = (packaged[id.slice(2)] || 0) + q * people; return; }
+        if (String(id).startsWith("i:")) { const iid = id.slice(2); if (I[iid] && !SKIP.has(iid)) grams[iid] = (grams[iid] || 0) + q * (m.abs ? 1 : people); return; }
         const dish = DISHES[id];
         if (!dish) return;
         dish.ing.forEach(([iid, g]) => { if (!SKIP.has(iid)) grams[iid] = (grams[iid] || 0) + g * q * people; });

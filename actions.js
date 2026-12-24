@@ -140,7 +140,7 @@ function render() {
   const main = document.getElementById("main");
   main.innerHTML = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility }[UI.tab] || viewToday)();
   if (UI.tab === "profile") loadSnaps();
-  decorate(main); Fig.mount(main);
+  decorate(main); Fig.mount(main); hookLazy(main);
   if (UI.lastTab !== UI.tab) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; }
   if (UI.tab === "body") loadPhotos();
   checkBadges();
@@ -184,7 +184,18 @@ const actions = {
   },
   customSuppAdd: () => { const n = document.getElementById("cs-name").value.trim(); if (!n) return toast("Enter a name"); const pr = D().profile; (pr.customSupps = pr.customSupps || []).push({ id: "c" + Date.now(), name: n, slot: document.getElementById("cs-slot").value }); PLAN[S.active] = buildPlan(pr); save(); render(); },
   customSuppDel: el => { D().profile.customSupps.splice(Number(el.dataset.i), 1); PLAN[S.active] = buildPlan(D().profile); save(); render(); },
-  recipeOpen: el => recipeSheet(el.dataset.id),
+  recipeOpen: el => { UI.recipeServ = 1; recipeSheet(el.dataset.id); },
+  recipeFilter: el => { UI.recipeF = el.dataset.v; document.querySelectorAll('[data-act="recipeFilter"]').forEach(b => b.classList.toggle("sel", b.dataset.v === el.dataset.v)); refreshRecipeList(); },
+  recipeFilterPick: el => { UI.recipeF = el.dataset.v; document.querySelectorAll('[data-act="recipeFilterPick"]').forEach(b => b.classList.toggle("sel", b.dataset.v === el.dataset.v)); refreshRecipeList("prepPick", "recipe-list-pick"); },
+  recipeServ: el => { UI.recipeServ = Number(el.dataset.v); recipeSheet(el.dataset.id); },
+  recipeToGrocery: el => { const n = UI.recipeServ || 1; addRecipeToGrocery(el.dataset.id, n); toast(`Added ${n} serving${n > 1 ? "s" : ""} to this week's grocery list`); },
+  groceryExtraDel: el => { groceryExtras().splice(Number(el.dataset.i), 1); save(); grocerySheet(); },
+  prepSwap: el => prepSwapSheet(el.dataset.k, el.dataset.label),
+  prepSwapServ: el => { UI.prepSwap.serv = Number(el.dataset.v); document.querySelectorAll('[data-act="prepSwapServ"]').forEach(b => b.classList.toggle("sel", b === el)); },
+  prepPick: el => { const ps = UI.prepSwap, groc = document.getElementById("ps-groc").checked; prepSwaps()[ps.key] = { type: "recipe", id: el.dataset.id, serv: ps.serv }; if (groc) addRecipeToGrocery(el.dataset.id, ps.serv); save(); prepSheet(); toast(groc ? "Swapped, and its ingredients are on the grocery list" : "Prep task swapped"); },
+  prepCustom: () => { const t = document.getElementById("ps-text").value.trim(); if (!t) return toast("Type what you'll prep"); prepSwaps()[UI.prepSwap.key] = { type: "custom", text: t, min: num(document.getElementById("ps-min").value) || 15 }; save(); prepSheet(); },
+  prepSkipTask: () => { prepSwaps()[UI.prepSwap.key] = { type: "skip" }; save(); prepSheet(); },
+  prepUnswap: () => { delete prepSwaps()[UI.prepSwap.key]; save(); prepSheet(); },
   recipeNew: () => { UI.ingQ = ""; recipeBuilder(null); },
   recipeEdit: el => { UI.ingQ = ""; recipeBuilder((D().recipes || []).find(r => r.id === el.dataset.id)); },
   recipeCopy: el => { const r = allRecipes().find(x => x.id === el.dataset.id); UI.ingQ = ""; recipeBuilder({ id: "my-" + Date.now(), name: `${r.name} (mine)`, servings: 1, ing: r.ing.map(x => x.slice()), method: (r.method || []).join("\n") }); },
@@ -428,7 +439,8 @@ document.addEventListener("input", e => {
   if (e.target.id === "pc-w") updatePlates();
   if (e.target.id === "lib-q") { UI.lib.q = e.target.value; renderLibResults(); }
   if (e.target.dataset && e.target.dataset.w === "name") UI.wiz.d.name = e.target.value;
-  if (e.target.id === "recipe-q") { UI.recipeQ = e.target.value; const q = UI.recipeQ.toLowerCase(); document.getElementById("recipe-list").innerHTML = recipeList(allRecipes().filter(r => !q || r.name.toLowerCase().includes(q))); }
+  if (e.target.id === "recipe-q") { UI.recipeQ = e.target.value; refreshRecipeList(); }
+  if (e.target.id === "recipe-q-pick") { UI.recipeQ = e.target.value; refreshRecipeList("prepPick", "recipe-list-pick"); }
   if (e.target.id === "ing-q") { UI.ingQ = e.target.value; const q = UI.ingQ.toLowerCase(); document.getElementById("ing-hits").innerHTML = (q ? Nutrition.ingredients.filter(x => x.name.toLowerCase().includes(q)).slice(0, 8) : []).map(x => `<button class="chip" style="margin:4px 4px 0 0" data-act="ingAdd" data-id="${x.id}">＋ ${esc(x.name)}</button>`).join(""); }
 });
 
