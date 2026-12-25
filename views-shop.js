@@ -8,6 +8,70 @@ const priceScale = () => (PRICE_LEVELS.find(x => x[0] === S.settings.priceLevel)
 const priceLearn = () => (D().priceLearn = D().priceLearn || {});
 const priceRate = id => priceLearn()[id] || (Nutrition.PRICE[id] || 0) * priceScale();
 const mealCostOf = parts => Nutrition.mealCost(parts, priceRate);
+// ---------- money mode: each person chooses how much of the ₹ side they want ----------
+const MONEY_MODES = [["off", "No costs"], ["est", "Estimates"], ["track", "Track spending"]];
+const MONEY_HINT = { off: "No ₹ anywhere in the app.", est: "Rough costs from your meal plan and grocery list. You type nothing.", track: "Estimates, plus what you buy and spend, a weekly limit and your trends." };
+const moneyMode = () => ((P() && P().profile) || {}).money || "est";
+const moneyOn = () => moneyMode() !== "off";
+/** Rough cost of one planned meal (0 when eaten out, hand-edited or priced as a ready-made item). */
+const mealCostShown = m => (moneyOn() && m.where !== "out" && (m.parts || []).length ? Math.round(mealCostOf(m.parts)) : 0);
+const costChip = m => { const c = mealCostShown(m); return c > 0 ? `<div class="gest">≈ ${inr(c)}</div>` : ""; };
+const dayMealCost = wd => dayPlanFor(wd).meals.reduce((a, m) => a + mealCostShown(m), 0);
+const weekLimit = () => (D().weekCap > 0 ? D().weekCap : 0);
+/** One-line money summary at the top of Meals and Plan. Tapping opens the week's cost (or the Budget page when tracking). */
+function moneyStrip(wd) {
+  const mode = moneyMode(); if (mode === "off") return "";
+  const dayC = Math.round(dayMealCost(wd)), when = wd === L.weekdayKey(TODAY) ? "Today's" : `${wd}'s`, dayTxt = dayC > 0 ? `${when} meals ≈ ${inr(dayC)}` : "";
+  if (mode === "track") {
+    const m = moneyWeek(), spent = m.g + m.o, left = m.cap - spent, pct = m.cap > 0 ? Math.min(100, Math.round(spent / m.cap * 100)) : 0, cls = spent > m.cap ? "bad" : spent > m.cap * 0.85 ? "warn" : "ok";
+    return `<div class="card mstrip" data-act="tab" data-v="budget"><div class="row between"><div><div class="tiny mut">THIS WEEK</div><b class="mstrip-n">${inr(spent)} <span>of ${inr(m.cap)}</span></b></div>
+      <span class="mstat ${cls}">${left >= 0 ? `${inr(left)} left` : `Over by ${inr(-left)}`}</span></div><div class="mbar sm"><i class="${cls}" style="width:${pct}%"></i></div>
+      <div class="tiny mut" style="margin-top:6px">${dayTxt ? dayTxt + " · " : ""}Tap for your spending ›</div></div>`;
+  }
+  const wk = Math.round(weekShopCost()), lim = weekLimit(), over = lim > 0 && wk > lim;
+  if (!(wk > 0)) return "";
+  return `<div class="card mstrip" data-act="weekCost"><div class="row between"><div><div class="tiny mut">THIS WEEK'S GROCERIES</div><b class="mstrip-n">≈ ${inr(wk)}${lim ? ` <span>of ${inr(lim)}</span>` : ""}</b></div>
+    ${lim ? `<span class="mstat ${over ? "bad" : "ok"}">${over ? `Over by ${inr(wk - lim)}` : `${inr(lim - wk)} under`}</span>` : '<span class="mstat">No limit</span>'}</div>
+    ${lim ? `<div class="mbar sm"><i class="${over ? "bad" : wk > lim * 0.9 ? "warn" : "ok"}" style="width:${Math.min(100, Math.round(wk / lim * 100))}%"></i></div>` : ""}
+    <div class="row between" style="margin-top:6px"><span class="tiny mut">${dayTxt ? dayTxt + " · " : ""}Tap for the week ›</span>${over ? '<button class="chip sel" style="white-space:nowrap" data-act="cheaper">💸 Make it cheaper</button>' : ""}</div></div>`;
+}
+/** The week's food cost by day, the limit, savings and the switch to tracking real spend. */
+function weekCostSheet() {
+  const wk = Math.round(weekShopCost()), lim = weekLimit(), over = lim > 0 && wk > lim, days = WEEK.map(wd => ({ wd, c: Math.round(dayMealCost(wd)) })), top = Math.max(1, ...days.map(d => d.c)), m = moneyWeek();
+  openSheet(`<div id="wc-sheet"><div class="row between"><h2 style="margin:0">💰 This week's food cost</h2><button class="chip" data-act="closeSheet">✕</button></div>
+    <div class="mbig" style="margin-top:8px">≈ ${inr(wk)} <span>groceries</span></div>
+    <div class="tiny mut">From this week's grocery list (pack sizes included). Prices are typical for your city; real prices you enter teach the app.</div>
+    <h3>Meals by day</h3>${days.map(d => `<div class="row" style="gap:8px;margin:5px 0"><span class="small" style="width:34px">${d.wd}</span><div class="mbar sm" style="flex:1;margin:0"><i style="width:${Math.round(d.c / top * 100)}%"></i></div><b class="small" style="width:56px;text-align:right">${d.c ? inr(d.c) : "–"}</b></div>`).join("")}
+    ${m.planO > 0 ? `<div class="tiny mut" style="margin-top:6px">Eating out (about ${inr(m.planO)} a week) is not in this number.</div>` : ""}
+    <h3>Weekly limit</h3>${lim ? `<div class="capset"><div class="stepper"><button class="chip" data-act="limitStep" data-v="-100" aria-label="Lower limit">−</button><b>${inr(lim)}</b><button class="chip" data-act="limitStep" data-v="100" aria-label="Raise limit">＋</button></div><button class="chip" data-act="limitNone">Remove limit</button></div>
+      <div class="small" style="margin-top:6px">${over ? `⚠️ The plan is ${inr(wk - lim)} over.` : `✅ ${inr(lim - wk)} under.`}</div>`
+      : `<div class="small mut">No limit set. A limit lets the app tell you when the plan costs too much.</div><button class="btn sec sm" style="margin-top:6px" data-act="limitSet">Set a limit</button>`}
+    ${wk > 0 ? `<button class="btn full ${over ? "" : "sec"}" style="margin-top:10px" data-act="cheaper">💸 Make it cheaper${over ? ` (get under ${inr(lim)})` : " (trim about 10%)"}</button>
+      <div class="tiny mut" style="margin-top:4px">Swaps costly meals for similar ones with the same calories and protein. You can undo it.</div>` : ""}
+    ${(D().cheapUndo || []).length ? '<button class="btn ghost sm" style="margin-top:6px" data-act="cheaperUndo">↺ Undo the last savings</button>' : ""}
+    <div class="row wrap" style="gap:6px;margin-top:10px"><span class="tiny mut">Typical prices in</span>${PRICE_LEVELS.map(([id, n]) => `<button class="chip ${(S.settings.priceLevel || "avg") === id ? "sel" : ""}" data-act="priceLevel" data-v="${id}">${n}</button>`).join("")}</div>
+    <div class="note info" style="margin-top:10px">Want to see what you actually spend? <button class="chip sel" data-act="setMoney" data-v="track" data-close="1">Track spending</button></div>
+    <button class="btn full okb" style="margin-top:10px" data-act="openGrocery">🛒 Open the grocery list</button></div>`);
+}
+/** Swaps the costliest meals for cheaper ones with the same calories and protein until the week is under target. Returns what changed. */
+function makeCheaper(target) {
+  const before = Math.round(weekShopCost()), cands = [], undo = [];
+  WEEK.forEach(wd => dayPlanFor(wd).meals.forEach((m, i) => {
+    if (!m.slotKind || m.where === "out" || !(m.parts || []).length || m.parts.some(([id]) => String(id).startsWith("f:"))) return;
+    const c0 = mealCostOf(m.parts), best = mealAlternatives(wd, i).map(a => ({ a, s: c0 - mealCostOf(a.parts || []) })).filter(x => x.s >= 5).sort((x, y) => y.s - x.s)[0];
+    if (best) cands.push({ wd, i, ...best });
+  }));
+  cands.sort((x, y) => y.s - x.s);
+  let cur = before;
+  for (const c of cands) {
+    if (cur <= target) break;
+    const e = D().mealEdits[c.wd] = D().mealEdits[c.wd] || {};
+    undo.push({ wd: c.wd, i: c.i, prev: e[c.i] });
+    e[c.i] = altEdit(c.a); cur = Math.round(weekShopCost());
+  }
+  D().cheapUndo = undo;
+  return { before, after: cur, swaps: undo.length };
+}
 const itemEst = x => (String(x.key).startsWith("f:") || !x.grams ? null : x.grams / 1000 * priceRate(x.key));
 /** Grams in a bought quantity, or null when the unit can't be turned into weight (pack, pcs of something unknown). */
 function boughtGrams(key, qty, unit) {
@@ -19,16 +83,21 @@ function boughtGrams(key, qty, unit) {
 function weekShopCost() { return groceryList(1).flatMap(c => c.items).reduce((a, x) => a + (itemEst(x) || 0), 0); }
 /** What the person paid for a list item: teaches the price estimate and lands in this week's Groceries spend. */
 function groceryPaid(key, f) {
-  const sid = `g:${key}:${weekStartKey()}`, price = Number(f.price), qty = Number(f.qty);
+  const sid = `g:${key}:${weekStartKey()}`, price = Number(f.price);
+  if (moneyMode() !== "track") { learnPrice(key, f); return; }
   D().spends = D().spends.filter(s => s.id !== sid);
   if (!(price > 0)) { if (groceryState().checked[key]) groceryTicked(key, true); return; }
   const it = groceryList().flatMap(c => c.items).find(x => x.key === key);
   D().spends.push({ id: sid, date: TODAY, cat: "Groceries", amount: price, note: it ? it.name : key, src: "grocery" });
-  const grams = qty > 0 ? boughtGrams(key, qty, f.unit) : null, base = Nutrition.PRICE[key] || 0;
-  if (grams && base) { const perKg = price / (grams / 1000); if (perKg >= base * 0.3 && perKg <= base * 4) priceLearn()[key] = Math.round(perKg * 100) / 100; }
+  learnPrice(key, f);
+}
+function learnPrice(key, f) {
+  const price = Number(f.price), qty = Number(f.qty), grams = qty > 0 ? boughtGrams(key, qty, f.unit) : null, base = Nutrition.PRICE[key] || 0;
+  if (price > 0 && grams && base) { const perKg = price / (grams / 1000); if (perKg >= base * 0.3 && perKg <= base * 4) priceLearn()[key] = Math.round(perKg * 100) / 100; }
 }
 /** Ticking an item as bought counts its estimate as spent until the real price is typed in. */
 function groceryTicked(key, on) {
+  if (moneyMode() !== "track") return;
   const sid = `g:${key}:${weekStartKey()}`, has = D().spends.find(s => s.id === sid);
   if (!on) { if (has && has.est) D().spends = D().spends.filter(s => s !== has); return; }
   if (has) return;
@@ -51,7 +120,7 @@ function groceryItemSheet(k) {
   const m = groceryInfo()[k] || {}, list = GROC_BRANDS[it.category] || [...new Set(Object.values(GROC_BRANDS).flat())].sort();
   UI.gKey = k;
   openSheet(`<div class="row between"><h2 style="margin:0">🛒 ${esc(it.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    <div class="small mut" style="margin:4px 0">On your list: ${esc(it.text)}${itemEst(it) != null ? ` · estimate ≈ ${inr(itemEst(it))}` : ""}</div>
+    <div class="small mut" style="margin:4px 0">On your list: ${esc(it.text)}${moneyOn() && itemEst(it) != null ? ` · estimate ≈ ${inr(itemEst(it))}` : ""}</div>
     <label class="f" style="margin-top:8px">Brand</label>${brandPick("gi-brand", m.brand, list)}
     <div class="grid2" style="margin-top:8px"><div><label class="f">Quantity bought</label><input id="gi-qty" type="number" inputmode="decimal" min="0" value="${esc(m.qty == null ? "" : m.qty)}" placeholder="e.g. 1"></div>
       <div><label class="f">Unit</label><select id="gi-unit">${["kg", "g", "L", "ml", "pack", "dozen", "pcs"].map(u => `<option ${(m.unit || "pack") === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
@@ -77,10 +146,11 @@ function grocerySheet() {
     ${outMeals ? `<div class="tiny mut">${outMeals} eat-out meals this week aren't on the list.</div>` : ""}
     ${(g.extra || []).length ? `<div class="small" style="margin-top:6px"><b>Also from recipes:</b> ${g.extra.map((x, i) => `<span class="chip">${esc(x.name)} ×${x.serv} <button class="chip" style="padding:0 6px" data-act="groceryExtraDel" data-i="${i}">✕</button></span>`).join(" ")}</div>` : ""}
     ${edits ? `<div class="note" style="margin-top:6px">✎ ${edits} meal${edits > 1 ? "s were" : " was"} edited by hand, so ${edits > 1 ? "their" : "its"} ingredients aren't counted. Add them yourself, or use a swap instead.</div>` : ""}
-    ${list.length ? list.map(c => `<h3>${esc(c.category)}</h3>${c.items.map(x => `<div class="item tick ${g.checked[x.key] ? "done" : ""}" data-act="gTick" data-k="${esc(x.key)}"><span class="box"></span><div class="body"><b>${esc(x.name)}</b>${groceryMeta(x.key) ? `<div class="gmeta">${groceryMeta(x.key)}</div>` : ""}</div><div class="kc">${esc(x.text)}${itemEst(x) != null ? `<div class="gest">≈ ${inr(itemEst(x))}</div>` : ""}</div><button class="gedit" data-act="gInfo" data-k="${esc(x.key)}" aria-label="Brand and price for ${esc(x.name)}">${groceryInfo()[x.key] ? "✎" : "＋"}</button></div>`).join("")}`).join("")
+    ${list.length ? list.map(c => `<h3>${esc(c.category)}</h3>${c.items.map(x => `<div class="item tick ${g.checked[x.key] ? "done" : ""}" data-act="gTick" data-k="${esc(x.key)}"><span class="box"></span><div class="body"><b>${esc(x.name)}</b>${groceryMeta(x.key) ? `<div class="gmeta">${groceryMeta(x.key)}</div>` : ""}</div><div class="kc">${esc(x.text)}${moneyOn() && itemEst(x) != null ? `<div class="gest">≈ ${inr(itemEst(x))}</div>` : ""}</div><button class="gedit" data-act="gInfo" data-k="${esc(x.key)}" aria-label="Brand and price for ${esc(x.name)}">${groceryInfo()[x.key] ? "✎" : "＋"}</button></div>`).join("")}`).join("")
       : '<div class="note info">Nothing to buy: every meal this week is eaten out.</div>'}
     ${(() => { const inf = groceryInfo(), est = all.reduce((a, x) => a + (itemEst(x) || 0), 0), pr = all.filter(x => inf[x.key] && inf[x.key].price !== "" && inf[x.key].price != null),
       paid = pr.reduce((a, x) => a + Number(inf[x.key].price), 0), estPr = pr.reduce((a, x) => a + (itemEst(x) || 0), 0), diff = estPr > 0 ? Math.round((paid / estPr - 1) * 100) : null;
+      if (!moneyOn()) return "";
       return `<div class="gtotal"><b>≈ ${inr(est)}</b> <span class="mut">estimated for ${all.length} items${g.people > 1 ? ` · ${g.people} people` : ""}</span>
         ${pr.length ? `<div class="small" style="margin-top:2px">You paid <b>${inr(paid)}</b> on ${pr.length} item${pr.length > 1 ? "s" : ""}${diff != null ? ` <span class="${diff > 8 ? "gup" : diff < -8 ? "gdn" : "mut"}">(${diff > 0 ? "+" : ""}${diff}% vs estimate)</span>` : ""}. Prices you enter replace the estimate next time.</div>` : '<div class="tiny mut" style="margin-top:4px">Tap ＋ on an item to enter what you paid. It also lands in your Budget.</div>'}
         <div class="row wrap" style="gap:6px;margin-top:6px"><span class="tiny mut">Typical prices in</span>${PRICE_LEVELS.map(([id, n]) => `<button class="chip ${(S.settings.priceLevel || "avg") === id ? "sel" : ""}" data-act="priceLevel" data-v="${id}">${n}</button>`).join("")}</div></div>`; })()}

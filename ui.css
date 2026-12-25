@@ -632,3 +632,8 @@ details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
 .wbar i { display: block; width: 100%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: rgba(var(--rgb), .35); }
 .wbar i.now { background: var(--pri); } .wbar i.bad { background: var(--bad); }
 .wbar u { position: absolute; left: -3px; right: -3px; height: 0; border-top: 2px dashed var(--ink); opacity: .45; text-decoration: none; }
+
+.mstrip { cursor: pointer; padding: 12px 14px; }
+.mstrip-n { font-size: 20px; font-variant-numeric: tabular-nums; } .mstrip-n span { font-size: 13px; font-weight: 500; color: var(--mut); }
+.mstat { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--line); color: var(--mut); }
+.mstat.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); } .mstat.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); } .mstat.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }

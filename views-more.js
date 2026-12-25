@@ -7,10 +7,10 @@ function viewWeek() {
   const ct = targets();
   let h = `<div class="card"><h2>🎯 Daily targets</h2><div class="grid3">${kpi("Calories", ct.kcal.toLocaleString("en-IN"), `${ct.kcalLo}–${ct.kcalHi}`)}${kpi("Protein", ct.protein + " g", `min ${ct.proteinMin} g`)}${kpi("Carbs", (ct.carbs || 0) + " g", "")}
     ${kpi("Fat", (ct.fat || 0) + " g", "")}${kpi("Fiber", (ct.fiber || 0) + " g", "")}${kpi("Water", ct.water + " L", "")}</div></div>`;
-  h += `<div class="card"><h2>🍽️ Meal plan</h2><div class="chips" style="margin-bottom:8px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="eatDay" data-v="${d}">${d}</button>`).join("")}</div>
-    <div class="small mut">${esc(dp.title)} · ${esc(dp.tag)} · planned ${total.kcal} kcal / ${total.p} g protein · tap a meal for its recipe and swaps</div>
+  h += moneyStrip(dk) + `<div class="card"><h2>🍽️ Meal plan</h2><div class="chips" style="margin-bottom:8px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="eatDay" data-v="${d}">${d}</button>`).join("")}</div>
+    <div class="small mut">${esc(dp.title)} · ${esc(dp.tag)} · planned ${total.kcal} kcal / ${total.p} g protein${dayMealCost(dk) ? ` · ≈ ${inr(dayMealCost(dk))}` : ""} · tap a meal for its recipe and swaps</div>
     ${dp.meals.map((m, i) => (m.kcal || m.protein) ? `<div class="item" data-act="mealDetail" data-day="${dk}" data-i="${i}"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}
-      <div class="small">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}${recipeChips(m)}</div><div class="kc">${m.kcal} kcal<br>P ${m.protein} · C ${m.carbs || 0} · F ${m.fat || 0}</div>
+      <div class="small">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}${recipeChips(m)}</div><div class="kc">${m.kcal} kcal<br>P ${m.protein} · C ${m.carbs || 0} · F ${m.fat || 0}${costChip(m)}</div>
       <button class="chip" data-act="editMeal" data-day="${dk}" data-i="${i}">✎</button></div>` : "").join("")}</div>`;
   const days = Array.from({ length: 7 }, (_, i) => L.addDays(UI.viewDate, i - 6));
   const rows = days.map(k => ({ k, tot: D().logs[k] ? L.dayTotals(dayPlan(k), D().logs[k]) : null }));
@@ -131,6 +131,8 @@ function moneyWeek(off = UI.moneyWk || 0) {
     g: spendIn(ws, we, ["Groceries"]), o: spendIn(ws, we, ["Eating out"]), other: spendIn(ws, we, ["Supplements", "Gym", "Other"]), list: D().spends.filter(s => s.date >= ws && s.date <= we) };
 }
 function viewMoney() {
+  if (moneyMode() !== "track") return `<div class="card"><h2>💰 Budget</h2><div class="small">${moneyMode() === "off" ? "Food costs are switched off." : "You're seeing cost estimates only."} Turn on <b>Track spending</b> to log what you buy, set a weekly limit and see your trend.</div>
+    <div class="row wrap" style="margin-top:10px"><button class="btn okb" data-act="setMoney" data-v="track">Track spending</button>${moneyMode() === "off" ? '<button class="btn sec" data-act="setMoney" data-v="est">Show estimates</button>' : ""}</div></div>`;
   const m = moneyWeek(), { b, wk, cap, defCap } = m, spent = m.g + m.o, plan = P();
   const dayIdx = (new Date().getDay() + 6) % 7, daysLeft = 7 - dayIdx, pace = cap * (dayIdx + 1) / 7, cur = m.off === 0;
   const pct = cap > 0 ? Math.min(100, Math.round(spent / cap * 100)) : 0, cls = spent > cap ? "bad" : cur && spent > pace * 1.05 ? "warn" : "ok";

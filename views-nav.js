@@ -1,11 +1,12 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Side menu: a hideable drawer on phones (☰ or swipe from the left edge), docked on wide screens. Add new pages to NAV_GROUPS / NAV_TOOLS. */
+const ME_VIEWS = [["profile", "Profile", "user"], ["posing", "Posing", "pose"], ["health", "Health", "health"], ["budget", "Budget", "₹"], ["data", "Data", "💾"]];
 const NAV_GROUPS = [
   { id: "today", ic: "today", lb: "Today", views: [["today", "Today", "today"]] },
   { id: "eat", ic: "food", lb: "Meals", views: [["eat", "Meals", "food"], ["week", "Plan", "food"], ["recipes", "Recipes", "food"], ["supps", "Supps", "health"]] },
   { id: "train", ic: "train", lb: "Train", views: [["train", "Workout", "train"], ["mobility", "Mobility", "stretch"]] },
   { id: "perf", ic: "stats", lb: "Performance", views: [["stats", "Stats", "stats"], ["body", "Progress", "body"]] },
-  { id: "me", ic: "user", lb: "Me", views: [["profile", "Profile", "user"], ["posing", "Posing", "pose"], ["health", "Health", "health"], ["budget", "Budget", "₹"], ["data", "Data", "💾"]] },
+  { id: "me", ic: "user", lb: "Me", get views() { return ME_VIEWS.filter(v => v[0] !== "budget" || moneyMode() === "track"); } },
 ];
 const groupOf = tab => NAV_GROUPS.find(g => g.views.some(v => v[0] === tab)) || NAV_GROUPS[0];
 /** The view a group's tab opens: the one you were last on in that group. */

@@ -27,6 +27,8 @@ function settingsSheet() {
     <p class="tiny mut">The plan keeps rolling after 12 weeks as Block 2, 3… with new strength targets from your best lifts. Maintain and Lean bulk use your measured maintenance calories.</p>
     <h3>Daily targets</h3><div class="grid2">${TARGET_FIELDS.map(([f, lb]) => `<div><label class="f">${lb} <span class="mut">(plan ${plan[f]})</span></label><input type="number" inputmode="decimal" data-target="${f}" value="${t[f]}"></div>`).join("")}</div>
     <button class="btn ghost" style="margin-top:8px" data-act="resetTargets">Reset targets to the plan</button>
+    <h3 id="set-money">Food costs</h3><div class="chips">${MONEY_MODES.map(([v, n]) => `<button class="chip ${moneyMode() === v ? "sel" : ""}" data-act="setMoney" data-v="${v}">${n}</button>`).join("")}</div>
+    <p class="tiny mut">${MONEY_HINT[moneyMode()]}</p>
     <h3>Water reminders</h3><div class="grid2"><div><label class="f">Reminders</label><select data-wrem="on"><option value="1" ${waterCfg().on ? "selected" : ""}>On</option><option value="0" ${waterCfg().on ? "" : "selected"}>Off</option></select></div>
       <div><label class="f">Every</label><select data-wrem="every">${[1, 1.5, 2, 3].map(h => `<option value="${h}" ${Number(waterCfg().every) === h ? "selected" : ""}>${h} h</option>`).join("")}</select></div>
       <div><label class="f">From</label><input type="time" data-wrem="from" value="${waterCfg().from}"></div><div><label class="f">Until</label><input type="time" data-wrem="to" value="${waterCfg().to}"></div></div>
@@ -216,8 +218,22 @@ const actions = {
     const { wd, i } = UI.mealCtx, alt = mealAlternatives(wd, i)[Number(el.dataset.k)];
     if (!alt) return;
     const e = D().mealEdits[wd] = D().mealEdits[wd] || {};
-    e[i] = { name: alt.name, desc: alt.desc, kcal: Math.round(alt.kcal), protein: Math.round(alt.protein), carbs: Math.round(alt.carbs), fat: Math.round(alt.fat), fiber: Math.round(alt.fiber), parts: alt.parts, recipes: alt.recipes };
+    e[i] = altEdit(alt);
     save(); render(); mealDetailSheet(wd, i); toast(`Swapped to ${alt.name}`);
+  },
+  weekCost: () => weekCostSheet(),
+  setMoney: el => { P().profile.money = el.dataset.v; save(); if (el.dataset.close) closeSheet(); else if (document.getElementById("set-money")) settingsSheet(); render(); toast(`Food costs: ${MONEY_MODES.find(x => x[0] === el.dataset.v)[1]}`); },
+  limitSet: () => { D().weekCap = Math.max(100, Math.round(weekShopCost() / 50) * 50); save(); weekCostSheet(); render(); },
+  limitStep: el => { D().weekCap = Math.max(100, weekLimit() + Number(el.dataset.v)); save(); weekCostSheet(); render(); },
+  limitNone: () => { D().weekCap = null; save(); weekCostSheet(); render(); },
+  cheaper: () => {
+    const lim = weekLimit(), wk = Math.round(weekShopCost()), r = makeCheaper(lim && wk > lim ? lim : Math.round(wk * 0.9));
+    save(); render(); if (document.getElementById("wc-sheet")) weekCostSheet();
+    toast(r.swaps ? `${r.swaps} swap${r.swaps > 1 ? "s" : ""}: about ${inr(r.before - r.after)} less a week` : "No cheaper swaps with the same calories and protein");
+  },
+  cheaperUndo: () => {
+    (D().cheapUndo || []).forEach(u => { const e = D().mealEdits[u.wd] = D().mealEdits[u.wd] || {}; if (u.prev) e[u.i] = u.prev; else delete e[u.i]; });
+    D().cheapUndo = []; save(); render(); if (document.getElementById("wc-sheet")) weekCostSheet(); toast("Meals back as they were");
   },
   mealReset: () => { const { wd, i } = UI.mealCtx; if (D().mealEdits[wd]) delete D().mealEdits[wd][i]; save(); render(); mealDetailSheet(wd, i); toast("Back to the plan's meal"); },
 
@@ -540,7 +556,7 @@ const actions = {
     if (f.brand || f.qty !== "" || f.price !== "") groceryInfo()[UI.gKey] = f; else delete groceryInfo()[UI.gKey];
     groceryPaid(UI.gKey, f); save(); grocerySheet(); toast("Saved"); },
   gInfoClear: () => { delete groceryInfo()[UI.gKey]; groceryPaid(UI.gKey, {}); save(); grocerySheet(); },
-  priceLevel: el => { S.settings.priceLevel = el.dataset.v; save(); if (document.getElementById("g-left")) grocerySheet(); else render(); },
+  priceLevel: el => { S.settings.priceLevel = el.dataset.v; save(); if (document.getElementById("g-left")) grocerySheet(); else { if (document.getElementById("wc-sheet")) weekCostSheet(); render(); } },
   foodReset: el => { delete D().overrides.food[el.dataset.id]; save(); render(); },
   spendSheet: el => spendSheet(el && el.dataset && el.dataset.cat),
   spAmt: el => { const i = document.getElementById("sp-amt"); if (i) { i.value = el.dataset.v; i.focus(); } },
