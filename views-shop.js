@@ -195,6 +195,13 @@ function shopCard() {
     <button class="btn sec" data-act="openGrocery">🛒 Grocery list<br><span class="tiny">${n} items${done ? ` · ${done} ticked` : ""}</span></button>
     <button class="btn sec" data-act="openPrep">🧑‍🍳 Meal prep<br><span class="tiny">${plan.sessions.map(s => `${s.day} ~${s.minutes} min`).join(" · ")}</span></button></div></div>`;
 }
+/** This week's grocery list hasn't been started (nothing ticked since the week began). */
+function groceryMissing() { const g = groceryState(); return !g.at && groceryList().some(c => c.items.length); }
+function groceryNudge() {
+  if (!groceryMissing()) return "";
+  const n = groceryList().reduce((a, c) => a + c.items.length, 0);
+  return `<div class="card needcard" data-act="openGrocery"><b>🛒 This week's grocery list isn't done</b><div class="tiny mut">${n} items for your plan. Open it, tick what you buy and add what you paid.${moneyOn() ? " Prices make your weekly estimate more accurate." : ""} ›</div></div>`;
+}
 /** Reminder time for tonight's jobs: 30 min after dinner. */
 function nightTime(k) { const d = dayPlan(k).meals.find(m => /Dinner/.test(m.meal)); return d ? Sched.fmt(Sched.toMin(d.time) + 30) : "20:30"; }
 const nightJobs = k => prepPlan().nightly[L.weekdayKey(k)] || [];

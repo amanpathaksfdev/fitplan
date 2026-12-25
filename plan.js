@@ -35,9 +35,9 @@ function suppBudget(prof) {
   const all = (prof.supps || []).map(id => { const s = Health.SUPPS.find(x => x.id === id); return s && { id, name: s.name, take: s.dose }; }).filter(Boolean)
     .concat((prof.customSupps || []).map(c => ({ id: c.id, name: c.name, take: c.slot })));
   return all.map(s => {
-    const i = info(s.id), price = Number(i.price), qty = Number(i.qty) > 0 ? Number(i.qty) : 0, perDay = Number(i.perDay) > 0 ? Number(i.perDay) : 1;
+    const i = info(s.id), price = Number(i.price), qty = Number(i.qty) > 0 ? Number(i.qty) : 0, doses = Number(i.perDay) > 0 ? Number(i.perDay) : 1, per = i.per || (s.id === "vitd" ? "week" : "day"), perDay = per === "week" ? doses / 7 : doses;
     if (!(price > 0)) return null;
-    return { id: s.id, name: s.name, product: i.brand || "", take: s.take || "", max: "", pack: "₹" + price, price, perPack: qty || 1, perMonth: qty ? perDay * 30 : 1, qty, perDay, unit: i.unit || "", proof: "", optional: false, prescriptionOnly: false };
+    return { id: s.id, name: s.name, product: i.brand || "", take: s.take || "", max: "", pack: "₹" + price, price, perPack: qty || 1, perMonth: qty ? perDay * 30 : 1, qty, perDay: doses, per, unit: i.unit || "", proof: "", optional: false, prescriptionOnly: false };
   }).filter(Boolean);
 }
 

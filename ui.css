@@ -638,3 +638,5 @@ details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
 .needp { color: var(--bad); font-weight: 600; white-space: nowrap; }
 .needcard { border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
 .chip.needchip { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: var(--badbg); }
+nav button .ic { position: relative; } .ndot { position: absolute; top: 1px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); border: 2px solid var(--card, #fff); }
+.suppdisc { margin: 8px 0; padding: 8px 10px; border-radius: var(--r-lg); background: var(--kpi); line-height: 1.4; }

@@ -93,5 +93,5 @@ function loadSnaps() {
   if (!el) return;
   Backup.list().then(list => { el.innerHTML = list.length ? list.map(x => `<div class="row between" style="padding:4px 0"><span>${esc(fmtDate(x.date))} <span class="tiny">(${esc(x.reason)})</span></span><button class="chip" data-act="snapRestore" data-v="${x.date}">Restore</button></div>`).join("") : "None yet. The first one is taken automatically this week."; });
 }
-function viewProfile() { return profileHero() + personalCard() + groupCard() + `<button class="btn sec full" data-act="settings">⚙️ Settings</button>`; }
+function viewProfile() { return profileHero() + suppNeedCard(true) + personalCard() + groupCard() + `<button class="btn sec full" data-act="settings">⚙️ Settings</button>`; }
 function viewData() { return dataCard(); }

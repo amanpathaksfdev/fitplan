@@ -175,7 +175,7 @@ function renderChrome() {
     ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
     : S.active && PLAN[S.active] ? `<button class="on avbtn" data-act="tab" data-v="profile">${avatarHtml(22)} ${esc(S.active)}</button>` : "");
   UI.last[groupOf(UI.tab).id] = UI.tab;
-  Morph.into(document.getElementById("nav"), NAV_GROUPS.map(g => { const on = g === groupOf(UI.tab); return `<button class="${on ? "on" : ""}" data-act="tab" data-v="${groupTarget(g)}"${on ? ' aria-current="page"' : ""}><span class="ic">${icon(g.ic, 22, on ? 2.3 : 1.9)}</span>${g.lb}</button>`; }).join(""));
+  Morph.into(document.getElementById("nav"), NAV_GROUPS.map(g => { const on = g === groupOf(UI.tab); return `<button class="${on ? "on" : ""}" data-act="tab" data-v="${groupTarget(g)}"${on ? ' aria-current="page"' : ""}><span class="ic">${icon(g.ic, 22, on ? 2.3 : 1.9)}${g.id === "me" && S.active && PLAN[S.active] && suppNudgeOn() ? '<i class="ndot" aria-label="Supplement prices needed"></i>' : ""}</span>${g.lb}</button>`; }).join(""));
   document.body.classList.toggle("bottomnav", S.settings.nav === "bottom");
   const mb = document.querySelector("header .menu"); if (mb) mb.style.visibility = S.active && PLAN[S.active] ? "" : "hidden";
   renderDrawer();
@@ -261,10 +261,11 @@ const actions = {
     PLAN[S.active] = buildPlan(pr); if (powder) { D().mealEdits = {}; toast("Meal plan updated for the protein powder change"); }
     save(); render();
   },
+  suppNudgeOff: () => { D().suppNudgeOff = true; save(); render(); },
   suppEdit: el => suppSheet(el.dataset.id ? -1 : Number(el.dataset.i), el.dataset.id),
   suppSave: () => {
     const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, pr = D().profile, sid = UI.suppId;
-    const f = { brand: brandVal("sp-brand"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price"), perDay: g("sp-perday") };
+    const f = { brand: brandVal("sp-brand"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price"), perDay: g("sp-perday"), per: g("sp-per") || "day" };
     if (sid) { (pr.suppInfo = pr.suppInfo || {})[sid] = f; if (!(pr.supps = pr.supps || []).includes(sid)) { pr.supps.push(sid); if (["whey", "plant"].includes(sid)) D().mealEdits = {}; } }
     else {
       const name = g("sp-name"); if (!name) return toast("Enter a name");

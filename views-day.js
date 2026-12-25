@@ -91,6 +91,8 @@ function attnItems(k) {
     if (od.length) it.push(`${od.length} reminder${od.length === 1 ? "" : "s"} due`);
     if (Backup.due()) it.push("Weekly backup");
     if (prepNudge(k)) it.push("Prep day");
+    if (suppNudgeOn()) it.push("Supplement prices");
+    if (groceryMissing()) it.push("Week's grocery list");
     if (!rd) it.push("Recovery check-in");
   }
   if (deloadState(k).suggest) it.push("Deload week?");
@@ -237,7 +239,7 @@ function viewToday() {
     h += nextMealCard(k);
   }
   if (isFuture(k)) return h + acc("notes", "📝 Notes", `<textarea data-field="notes" rows="2" placeholder="Reminders for this day…">${esc(l.notes || "")}</textarea>`);
-  h += `<details class="card acc attn" data-acc="attn"${UI.open.attn ? " open" : ""}><summary id="attn-sum">${attnSummary(k)}</summary><div class="accb">${k === TODAY ? `<div class="card" id="remindbox">${reminderBox()}</div>` + backupNudge() + prepNudge(k) : ""}${deloadCard(k)}<div class="card" id="recbox">${recoveryCard(k)}</div></div></details>`;
+  h += `<details class="card acc attn" data-acc="attn"${UI.open.attn ? " open" : ""}><summary id="attn-sum">${attnSummary(k)}</summary><div class="accb">${k === TODAY ? `<div class="card" id="remindbox">${reminderBox()}</div>` + backupNudge() + suppNeedCard(true) + groceryNudge() + prepNudge(k) : ""}${deloadCard(k)}<div class="card" id="recbox">${recoveryCard(k)}</div></div></details>`;
   h += acc("quick", "✏️ Exact numbers & notes", `<div class="grid2">
     <div><label class="f">Water (target ${t.water} L)</label><div class="stepper"><button data-act="water" data-d="-0.25">−</button><span class="v">${(l.water || 0).toFixed(2)} L</span><button data-act="water" data-d="0.25">+</button></div></div>
     <div><label class="f">Steps (target ${Number(t.steps).toLocaleString("en-IN")})</label><div class="row" style="gap:4px"><input type="number" inputmode="numeric" data-field="steps" value="${l.steps || ""}" placeholder="0"><button class="btn sec sm" style="flex:none" data-act="pasteSteps" title="Paste steps copied by your Health shortcut">📋</button></div></div>
