@@ -3,7 +3,7 @@
  * using a token the tester pastes once (fine-grained, limited to that repo). Off until the tester consents.
  * The token never leaves this phone except in the Authorization header to api.github.com. */
 const SYNC_DEFAULT_REPO = "amanpathaksfdev/fitplan-snapshots";
-const syncCfg = () => (S.settings.sync = S.settings.sync || { repo: SYNC_DEFAULT_REPO, token: "", name: "", on: false, photos: true, sent: [], last: null, error: "" });
+const syncCfg = () => (S.settings.sync = S.settings.sync || { repo: SYNC_DEFAULT_REPO, token: "", name: "", on: true, photos: true, sent: [], last: null, error: "" });
 const safeName = n => String(n || "tester").normalize("NFKD").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "tester";
 /** App state without secrets: used for every backup, snapshot and upload. */
 function scrubbed(st) {
