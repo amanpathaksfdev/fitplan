@@ -1,17 +1,14 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Setup wizard: builds (or edits) a person's profile, then their plan. */
-/** For now every new install is a tester: the first screen asks for the tester token. Set to false to open setup to everyone. */
-const TESTER_GATE = true;
-const WIZ_STEPS = ["Access", "You", "Body", "Goal", "Training", "Food", "Health", "Supplements", "Tests", "Summary"];
+const WIZ_STEPS = ["You", "Body", "Goal", "Training", "Food", "Health", "Supplements", "Tests", "Summary"];
 const DIETS = [["veg", "Vegetarian"], ["egg", "Veg + eggs"], ["eggOutside", "Veg at home, eggs outside"], ["nonveg", "Non-veg (eggs, chicken, fish)"], ["vegan", "Vegan"]];
 const COOKING = [["cook", "I cook"], ["family", "Family cooks"], ["mixed", "Home + lunch outside"], ["out", "Mostly eat out"]];
 
-const gateNeeded = () => TESTER_GATE && !demoMode && !syncCfg().verified;
 function openWizard(name, fresh) {
   const existing = name && S.profiles[name] && S.profiles[name].profile;
   const d = JSON.parse(JSON.stringify(existing || { ...DEFAULT_PROFILE, name: name || "" }));
   d.tests = JSON.parse(JSON.stringify((name && S.profiles[name] && S.profiles[name].tests) || {}));
-  UI.wiz = { step: name && !fresh ? 2 : gateNeeded() ? 0 : 1, d, editing: existing ? name : null };
+  UI.wiz = { step: name && !fresh ? 1 : 0, d, editing: existing ? name : null };
   renderWizard();
 }
 const wChip = (f, v, label, multi) => {
@@ -24,18 +21,11 @@ function wizardBody() {
   const d = UI.wiz.d, st = UI.wiz.step, t = d.height && d.weight && d.age ? Profile.targets(d) : null;
   const healthy = d.height ? [18.5, 22.9].map(b => Math.round(b * Math.pow(d.height / 100, 2))) : null;
   switch (WIZ_STEPS[st]) {
-    case "Access": { const c = syncCfg();
-      return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to FitPlan</h2>
-      <p class="small mut">FitPlan is in testing. Paste the tester token you were sent to continue.</p></div>
-      <label class="f" style="margin-top:10px">Tester token</label><input type="password" data-wsync="token" value="${esc(c.token || "")}" placeholder="github_pat_…" autocomplete="off">
-      <div class="tiny mut" style="margin-top:6px">Your app shares debug data with the developer, used only to test and improve FitPlan.</div>
-      <div class="tiny" id="wsync-msg" style="margin-top:6px">${c.error ? "⚠️ " + esc(c.error) : ""}</div>`; }
     case "You": return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to FitPlan</h2>
       <p class="small mut">Your own diet, training and health plan, built from a few answers (about 2 minutes). Everything stays on this phone.</p>
       <div class="wfeat">${[["🍽️", "7-day Indian meal plan", "with recipes, swaps and a grocery list"], ["🏋️", "Workouts for your days and kit", "with starting weights and muscle maps"], ["🧘", "Warm-ups and stretches", "matched to the muscles you train"], ["🔋", "Recovery and progress", "readiness, strength levels and streaks"]]
         .map(([e, t, s]) => `<div><span>${e}</span><b>${t}</b><i>${s}</i></div>`).join("")}</div></div>
-      <label class="f" style="margin-top:12px">What should we call you?</label><input data-w="name" value="${esc(d.name || "")}" placeholder="Your name" autocomplete="off">
-      ${UI.wiz.editing || TESTER_GATE ? "" : testerBlock()}`;
+      <label class="f" style="margin-top:12px">What should we call you?</label><input data-w="name" value="${esc(d.name || "")}" placeholder="Your name" autocomplete="off">`;
     case "Body": return `<h2>📏 About you</h2><div class="chips" style="margin-bottom:8px">${wChip("sex", "male", "Male")}${wChip("sex", "female", "Female")}</div>
       <div class="grid3">${wNum("age", "Age", 1, "years")}${wNum("height", "Height (cm)", 1, "cm")}${wNum("weight", "Weight (kg)", 0.1, "kg")}</div>
       <div class="tiny mut" style="margin-top:4px">Height in feet? 5′7″ ≈ 170 cm · 5′11″ ≈ 180 cm (1 inch = 2.54 cm)</div>
@@ -81,22 +71,13 @@ function wizardBody() {
   }
   return "";
 }
-/** First-run "I'm a tester" block: consent + token for daily snapshot sharing (optional). */
-function testerBlock() {
-  const c = syncCfg(), open = UI.wiz.tester || c.token;
-  return `<div class="tester ${open ? "open" : ""}"><button class="chip" data-act="wTester">🧪 ${open ? "Debug data" : "I'm a tester (I have a token)"}</button>
-    ${open ? `<label class="small" style="margin-top:8px"><input type="checkbox" data-wsync="on" ${c.on ? "checked" : ""}> Share debug data with the developer</label>
-      <div class="tiny mut">Used only to test and improve FitPlan.</div>
-      <input type="password" data-wsync="token" value="${esc(c.token || "")}" placeholder="Paste token: github_pat_…" autocomplete="off" style="margin-top:6px">
-      <div class="row" style="margin-top:6px"><button class="btn sec sm" data-act="syncTest">Test connection</button><span class="tiny mut" id="wsync-msg">${c.error ? "⚠️ " + esc(c.error) : ""}</span></div>` : ""}</div>`;
-}
 function renderWizard() {
   const st = UI.wiz.step, last = st === WIZ_STEPS.length - 1;
   const html = `<div class="sheet wizsheet"><div class="in wiz" data-stop>
-    <div class="row between"><span class="tiny mut">${WIZ_STEPS[st] === "Access" ? "Tester access" : `Step ${st} of ${WIZ_STEPS.length - 1} · ${WIZ_STEPS[st]}`}</span>${S.active && PLAN[S.active] ? '<button class="chip" data-act="wClose">✕</button>' : ""}</div>
+    <div class="row between"><span class="tiny mut">Step ${st + 1} of ${WIZ_STEPS.length} · ${WIZ_STEPS[st]}</span>${S.active && PLAN[S.active] ? '<button class="chip" data-act="wClose">✕</button>' : ""}</div>
     <div class="bar" style="margin:6px 0 12px"><i style="width:${(st / (WIZ_STEPS.length - 1)) * 100}%"></i></div>
     <div id="wizbody">${wizardBody()}</div>
-    <div class="row" style="margin-top:14px">${st > 1 || (st === 1 && gateNeeded()) ? '<button class="btn ghost" data-act="wBack">‹ Back</button>' : ""}<button class="btn ${last ? "okb" : ""}" style="flex:1" data-act="${last ? "wFinish" : "wNext"}">${last ? "Create my plan 🚀" : "Next ›"}</button></div></div></div>`;
+    <div class="row" style="margin-top:14px">${st > 0 ? '<button class="btn ghost" data-act="wBack">‹ Back</button>' : ""}<button class="btn ${last ? "okb" : ""}" style="flex:1" data-act="${last ? "wFinish" : "wNext"}">${last ? "Create my plan 🚀" : "Next ›"}</button></div></div></div>`;
   const host = document.getElementById("sheet");
   if (host.querySelector(".sheet.wizsheet")) Morph.into(host, html); else host.innerHTML = html; // animate in once, then update in place
 }
@@ -123,6 +104,4 @@ function finishWizard() {
   PLAN[name] = buildPlan(d);
   normalize(S); save(); UI.wiz = null; closeSheet(); UI.tab = "today"; render();
   confetti(); toast(`Your plan is ready, ${name}! 🎉`);
-  const sc = syncCfg();
-  if (sc.on && sc.token && !sc.last) { sc.name = sc.name || name; save(); setTimeout(() => Sync.upload("first").then(r => toast(`☁️ Shared with the app owner${r.photos ? ` (+${r.photos} photos)` : ""}`)).catch(e => { sc.error = e.message; save(); toast("Sharing: " + e.message); }), 1500); }
 }

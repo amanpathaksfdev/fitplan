@@ -244,16 +244,8 @@ const actions = {
   wSet: el => { const f = el.dataset.f, v = el.dataset.v === "true" ? !UI.wiz.d[f] : el.dataset.v; UI.wiz.d[f] = v; if (f === "gymTime") UI.wiz.d.gymAt = Sched.DEFAULT_AT[v]; renderWizard(); },
   wToggle: el => { const f = el.dataset.f, a = UI.wiz.d[f] = UI.wiz.d[f] || [], i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); renderWizard(); },
   wNext: () => {
-    if (WIZ_STEPS[UI.wiz.step] === "Access") {
-      const c = syncCfg(), msg = document.getElementById("wsync-msg"), btn = document.querySelector('[data-act="wNext"]');
-      if (!c.token) return toast("Paste your tester token");
-      if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
-      return Sync.test().then(() => { Object.assign(c, { verified: true, on: true, photos: true, error: "" }); save(); UI.wiz.step++; renderWizard(); })
-        .catch(e => { c.error = e.message; save(); if (msg) msg.textContent = "⚠️ " + e.message; if (btn) { btn.disabled = false; btn.textContent = "Next ›"; } toast(e.message); });
-    }
     const err = wizardError(); if (err) return toast(err); UI.wiz.step++; renderWizard(); document.querySelector(".wiz").scrollTop = 0; },
   wBack: () => { UI.wiz.step--; renderWizard(); },
-  wTester: () => { UI.wiz.tester = !UI.wiz.tester; renderWizard(); },
   wFinish: finishWizard,
   wClose: () => { UI.wiz = null; closeSheet(); render(); },
   suppToggle: el => {
@@ -610,9 +602,7 @@ const actions = {
   shareReport: () => navigator.share({ text: UI.report }).catch(() => {}),
   copyReport: () => (navigator.clipboard ? navigator.clipboard.writeText(UI.report).then(() => toast("Copied: paste it in WhatsApp")) : toast("Copy not supported here")),
   ics: () => { download(`FitPlan-${S.active}-reminders.ics`, L.buildICS(S.active, reminderEvents()), "text/calendar"); toast("Calendar file downloaded: open it to add the reminders"); },
-  export: () => download(`fitplan-backup-${TODAY}.json`, JSON.stringify(scrubbed(), null, 1), "application/json"),
-  syncTest: () => { const c = syncCfg(), msg = document.getElementById("wsync-msg"); if (!c.token) return toast("Paste the token first"); toast("Checking…"); Sync.test().then(n => { c.error = ""; save(); toast(`✅ Connected to ${n}`); if (msg) msg.textContent = "✅ Connected"; else render(); }).catch(e => { c.error = e.message; save(); toast(e.message); if (msg) msg.textContent = "⚠️ " + e.message; else render(); }); },
-  syncNow: el => { el.disabled = true; el.textContent = "Uploading…"; Sync.upload("manual").then(r => { toast(`☁️ Shared${r.photos ? ` + ${r.photos} photos` : ""}`); render(); }).catch(e => { syncCfg().error = e.message; save(); render(); toast(e.message); }); },
+  export: () => download(`fitplan-backup-${TODAY}.json`, JSON.stringify(S, null, 1), "application/json"),
   demoLoad: () => { if (confirm("Replace ALL data on this device with demo data? Export a backup first if you have real data.")) { S = makeDemo(); save(); closeSheet(); render(); toast("Demo data loaded"); } },
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
 };
@@ -699,15 +689,14 @@ document.addEventListener("change", e => {
   if (el.id === "cmpA" || el.id === "cmpB") { UI[el.id] = el.value; loadPhotos(); return; }
   if (el.id === "photoFile" && el.files[0]) {
     resizeImage(el.files[0], 1600, 0.88).then(blob => PDB.put({ id: `${S.active}-${Date.now()}`, who: S.active, date: UI.viewDate, pose: UI.photoPose, blob }))
-      .then(() => { toast("Photo saved on this phone"); loadPhotos(); Sync.photoSaved(); }).catch(err => toast("Couldn't save photo: " + err.message));
+      .then(() => { toast("Photo saved on this phone"); loadPhotos(); }).catch(err => toast("Couldn't save photo: " + err.message));
     el.value = ""; return;
   }
   if (el.id === "importFile" && el.files[0]) {
     el.files[0].text().then(txt => {
       const d = JSON.parse(txt); if (!d || d.version !== 1 || !d.profiles) throw new Error("Not a FitPlan backup");
       const photos = d.photos; delete d.photos;
-      const tok = S.settings && S.settings.sync ? S.settings.sync.token : "";
-      return (S.active ? Backup.snapshot("before import").catch(() => {}) : Promise.resolve()).then(() => { S = normalize(d); if (S.settings.sync) S.settings.sync.token = tok; save(); return Backup.importPhotos(photos); })
+      return (S.active ? Backup.snapshot("before import").catch(() => {}) : Promise.resolve()).then(() => { S = normalize(d); save(); return Backup.importPhotos(photos); })
         .then(n => { Object.keys(S.profiles).forEach(p => { if (S.profiles[p].profile) PLAN[p] = buildPlan(S.profiles[p].profile); }); closeSheet(); render(); toast(`Backup restored${n ? ` with ${n} photos` : ""}`); });
     }).catch(err => toast("Import failed: " + err.message));
     el.value = "";
@@ -717,12 +706,10 @@ document.addEventListener("change", e => {
       .then(url => { D().avatar = url; save(); render(); toast("Profile photo updated"); }).catch(err => toast("Couldn't use that photo: " + err.message));
     el.value = "";
   }
-  if (el.dataset.wsync) { const c = syncCfg(), f = el.dataset.wsync; c[f] = el.type === "checkbox" ? el.checked : el.value.trim(); c.error = ""; save(); return; }
-  if (el.dataset.sync) { const c = syncCfg(), f = el.dataset.sync; c[f] = el.type === "checkbox" ? el.checked : el.value.trim(); if (f === "on" && el.checked && !c.name) c.name = S.active; c.error = ""; save(); if (el.type === "checkbox") render(); else toast("Saved"); return; }
   if (el.dataset.capture && el.files && el.files[0]) {
     const pose = el.dataset.capture;
     resizeImage(el.files[0], 1600, 0.88).then(blob => PDB.put({ id: `${S.active}-${Date.now()}`, who: S.active, date: TODAY, pose, blob }))
-      .then(() => { Object.keys(posePhotos).forEach(k => delete posePhotos[k]); toast(`📸 ${pose} saved to progress photos`); render(); Sync.photoSaved(); }).catch(err => toast("Couldn't save photo: " + err.message));
+      .then(() => { Object.keys(posePhotos).forEach(k => delete posePhotos[k]); toast(`📸 ${pose} saved to progress photos`); render(); }).catch(err => toast("Couldn't save photo: " + err.message));
     el.value = ""; return;
   }
   if (el.dataset.wrap) { const c = D().wrap = D().wrap || {}; c[el.dataset.wrap] = el.dataset.wrap === "on" ? el.value === "1" : el.value; save(); render(); toast("Saved"); return; }

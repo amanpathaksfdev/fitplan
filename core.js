@@ -25,6 +25,7 @@ function fresh() { return { version: 1, active: null, start: nextMonday(TODAY), 
 /** Fills in fields added in later versions so old backups keep working. */
 function normalize(s) {
   s.settings = Object.assign({ theme: "auto", style: "aurora", sound: true, bar: 20, ezBar: 10, nav: "bottom" }, s.settings || {});
+  delete s.settings.sync; // purges the old tester-sharing config and token
   s.profiles = s.profiles || {};
   Object.keys(s.profiles).forEach(n => {
     const p = s.profiles[n] = Object.assign(blankProfile(), s.profiles[n] || {});

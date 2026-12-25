@@ -323,8 +323,6 @@ body.draweropen #drawer { transform: none; } body.draweropen #scrim { opacity: 1
 .howto.steps li { margin-bottom: 7px; line-height: 1.5; }
 .item.skipped .body { opacity: .5; text-decoration: line-through; }
 
-.tester { margin-top: 14px; padding: 10px 12px; border-radius: var(--r-lg); background: var(--kpi); text-align: left; } .tester.open { border: 1px solid color-mix(in srgb, var(--pri) 25%, transparent); }
-.tester label { display: block; margin-top: 4px; }
 
 /* ===================== Phone-safe sheets ===================== */
 html, body { overflow-x: hidden; max-width: 100%; }

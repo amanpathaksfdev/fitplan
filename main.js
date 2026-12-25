@@ -25,5 +25,4 @@ render();
 // First launch (or a profile without answers): the setup wizard is the first screen.
 if (!demoMode && !PLAN[S.active]) openWizard(S.settings.me || Object.keys(S.profiles).find(n => !S.profiles[n].profile) || null);
 Backup.auto();
-Sync.photoSaved(); Sync.auto();
 window.__fitplan = { state: () => S, render };
