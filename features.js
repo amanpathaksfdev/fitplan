@@ -291,8 +291,9 @@ function checkBadges() {
   if (!fresh.length) return;
   D().badgesSeen = earned; save();
   const b = all.find(x => x.id === fresh[fresh.length - 1]);
-  confetti(); toast(`🎖️ New badge: ${b.icon} ${b.name}`);
-  sharePrompt(`🎖️ ${S.active} unlocked the ${b.icon} ${b.name} badge in FitPlan!`, `${b.icon} ${b.name} unlocked`);
+  confetti();
+  if (document.getElementById("sheet").innerHTML.trim() || UI.flow) { toast(`🎖️ New badge: ${b.icon} ${b.name}`); sharePrompt(`🎖️ ${S.active} unlocked the ${b.icon} ${b.name} badge in FitPlan!`, `${b.icon} ${b.name} unlocked`); }
+  else celebrateSheet(b);
 }
 function badgesCard() {
   const all = L.badges(badgeStats()), earned = all.filter(b => b.earned);

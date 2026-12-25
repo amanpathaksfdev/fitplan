@@ -30,6 +30,8 @@ function settingsSheet() {
       <div><label class="f">Every</label><select data-wrem="every">${[1, 1.5, 2, 3].map(h => `<option value="${h}" ${Number(waterCfg().every) === h ? "selected" : ""}>${h} h</option>`).join("")}</select></div>
       <div><label class="f">From</label><input type="time" data-wrem="from" value="${waterCfg().from}"></div><div><label class="f">Until</label><input type="time" data-wrem="to" value="${waterCfg().to}"></div></div>
     <p class="tiny mut">Your daily water target is spread across these times. When one is due and you are behind, it shows up as the Up Next card, with a snooze. Missed ones also appear under Needs attention.</p>
+    <h3>Evening wrap-up</h3><div class="grid2"><div><label class="f">Wrap-up card</label><select data-wrap="on"><option value="1" ${wrapCfg().on ? "selected" : ""}>On</option><option value="0" ${wrapCfg().on ? "" : "selected"}>Off</option></select></div><div><label class="f">Show after</label><input type="time" data-wrap="at" value="${wrapCfg().at}"></div></div>
+    <p class="tiny mut">After this time Today shows one card: what you hit, what is still open and a tap to plan tomorrow. Turn it on in the calendar file too and your phone nudges you at the same time.</p>
     <h3>Reminders on your phone</h3><p class="small mut">Download a calendar file with every meal, supplement, water, gym and bedtime reminder (repeating, with alerts). Open it and tap <b>Add all</b> (iPhone) or import it into Google Calendar (Android).</p>
     <button class="btn" data-act="ics">📅 Add reminders to calendar</button>
     <h3>Help</h3><button class="btn sec" data-act="tourStart">🧭 Replay the tour</button>
@@ -99,6 +101,11 @@ function reportSheet() {
     ${navigator.share ? '<button class="btn" data-act="shareReport">Share…</button>' : ""}<button class="btn sec" data-act="copyReport">Copy</button><button class="btn ghost" data-act="closeSheet">Close</button></div>`);
 }
 
+async function shareBlob(blob, name, title) {
+  const f = new File([blob], name, { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title }); } catch (e) { /* cancelled */ } return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); toast("Saved the image");
+}
 /** A shareable weekly recap card, drawn on a canvas (no network, nothing leaves the phone until you share it). */
 function drawRecap(cv) {
   const r = reportData(), x = cv.getContext("2d"), W = 1080, H = 1350, days = r.days, logged = days.filter(d => d.logged), n = logged.length || 1;
@@ -560,11 +567,14 @@ const actions = {
   delSpend: el => { D().spends = D().spends.filter(s => s.id !== el.dataset.id); save(); render(); },
   delPhoto: el => { if (confirm("Delete this photo?")) PDB.del(el.dataset.id).then(loadPhotos); },
   report: () => { reportSheet(); const cv = document.getElementById("recap"); if (cv) drawRecap(cv); },
-  shareRecap: async () => {
-    const blob = await recapBlob(), f = new File([blob], "fitplan-week.png", { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: "My FitPlan week" }); } catch (e) { /* cancelled */ } return; }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fitplan-week.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); toast("Saved the image");
-  },
+  shareRecap: async () => shareBlob(await recapBlob(), "fitplan-week.png", "My FitPlan week"),
+  shareMoment: () => document.getElementById("momentCv").toBlob(b => shareBlob(b, "fitplan-milestone.png", UI.moment.name), "image/png"),
+  wrapOff: () => { mutLog(TODAY).wrapOff = true; save(); render(); },
+  memoOff: () => { mutLog(TODAY).memoOff = true; save(); render(); },
+  weekReview: weekReviewSheet,
+  reviewDone: el => { D().reviewed = [...new Set((D().reviewed || []).concat(el.dataset.wk))]; save(); closeSheet(); render(); toast("Check-in saved"); },
+  reviewDeload: () => { D().deloads = [...new Set((D().deloads || []).concat(L.addDays(weekStartOf(TODAY), 7)))]; D().reviewed = [...new Set((D().reviewed || []).concat(reviewWeek(TODAY) || weekStartOf(TODAY)))]; save(); closeSheet(); render(); toast("Next week is a deload"); },
+  duoTarget: el => { S.settings.duoTarget = Math.min(7, Math.max(1, (Number(S.settings.duoTarget) || 4) + Number(el.dataset.d))); save(); render(); },
   shareReport: () => navigator.share({ text: UI.report }).catch(() => {}),
   copyReport: () => (navigator.clipboard ? navigator.clipboard.writeText(UI.report).then(() => toast("Copied: paste it in WhatsApp")) : toast("Copy not supported here")),
   ics: () => { download(`FitPlan-${S.active}-reminders.ics`, L.buildICS(S.active, reminderEvents()), "text/calendar"); toast("Calendar file downloaded: open it to add the reminders"); },
@@ -683,6 +693,7 @@ document.addEventListener("change", e => {
       .then(() => { Object.keys(posePhotos).forEach(k => delete posePhotos[k]); toast(`📸 ${pose} saved to progress photos`); render(); Sync.photoSaved(); }).catch(err => toast("Couldn't save photo: " + err.message));
     el.value = ""; return;
   }
+  if (el.dataset.wrap) { const c = D().wrap = D().wrap || {}; c[el.dataset.wrap] = el.dataset.wrap === "on" ? el.value === "1" : el.value; save(); render(); toast("Saved"); return; }
   if (el.dataset.wrem) { const c = D().waterRem = D().waterRem || {}; c[el.dataset.wrem] = el.dataset.wrem === "on" ? el.value === "1" : el.dataset.wrem === "every" ? Number(el.value) : el.value; save(); render(); toast("Saved"); return; }
   if (el.dataset.personal) { const p = D().personal = D().personal || {}; p[el.dataset.personal] = el.value.trim(); save(); toast("Saved"); }
 });

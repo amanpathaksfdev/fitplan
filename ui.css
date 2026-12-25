@@ -563,3 +563,8 @@ details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
 .baR { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
 .seg2 { float: right; display: inline-flex; gap: 4px; } .seg2 .chip.on { background: var(--brand, #5b4bf5); color: #fff; }
 .handd { margin-top: 6px; } .handd .handg { margin-top: 8px; }
+.wrapc .wline { font-size: 16px; font-weight: 700; margin: 2px 0 0; line-height: 1.3; } .duol { margin-top: 8px; }
+.memo { display: flex; align-items: center; gap: var(--s3); padding: 10px 12px; } .memo .memi { font-size: 22px; flex: none; }
+.duob { margin: 6px 0; } .duob .vtrack { height: 10px; background: var(--chip); border-radius: var(--r-pill); overflow: hidden; position: relative; margin-top: 4px; } .duob .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--r-pill); }
+.duob .fill.ok { background: var(--ok); } .duob .fill.low { background: #5b4bf5; }
+.celeb .recap { max-width: 100%; border-radius: var(--r-lg); }

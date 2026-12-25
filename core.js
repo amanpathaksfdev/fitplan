@@ -307,6 +307,7 @@ function reminderEvents() {
     (groups[key] = groups[key] || { time: m.time, title, desc: m.desc, days: [] }).days.push(day);
   }));
   const ev = Object.values(groups).map(g => ({ title: g.title, desc: g.desc, time: g.time, startKey: firstOn(g.days), rrule: `FREQ=WEEKLY;BYDAY=${g.days.map(x => BY[x]).join(",")}` }));
+  if (wrapCfg().on) ev.push({ title: "🌙 Close the day in FitPlan: protein, steps, plan tomorrow", time: wrapCfg().at, startKey: base, rrule: "FREQ=DAILY" });
   ev.push({ title: "⚖️ Weigh in (after toilet, before food)", time: "08:00", startKey: base, rrule: "FREQ=DAILY" });
   ["10:00", "12:00", "14:00", "16:00", "18:00", "20:30"].forEach(t => ev.push({ title: "💧 Drink a glass of water (~500 ml)", time: t, startKey: base, rrule: "FREQ=DAILY" }));
   ev.push({ title: "🚶 10-min walk after lunch", time: "13:45", startKey: base, rrule: "FREQ=DAILY" });

@@ -221,7 +221,7 @@ function viewToday() {
   let h = k === TODAY ? greeting(k, wo) : "";
   h += dateBar(k);
   h += `<div class="card heroCard" id="scorebox">${scoreBox(k)}</div>`;
-  if (k === TODAY) h += heroCard(k);
+  if (k === TODAY) h += heroCard(k) + dayWrapCard(k) + memoryCard(k);
   else {
   if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">${esc(fmtDate(k)).toUpperCase()} · WORKOUT · ${esc(gymAtOn(k))}</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
         ${isFuture(k) ? '<span class="badge">Planned</span>' : l.workout.done ? '<span class="badge good">Done ✓</span>' : `${startBtn(k)}`}</div>
