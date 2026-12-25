@@ -6,7 +6,7 @@ const NAV_GROUPS = [
   { id: "eat", ic: "food", lb: "Meals", views: [["eat", "Meals", "food"], ["week", "Plan", "food"], ["recipes", "Recipes", "food"], ["supps", "Supps", "health"]] },
   { id: "train", ic: "train", lb: "Train", views: [["train", "Workout", "train"], ["mobility", "Mobility", "stretch"]] },
   { id: "perf", ic: "stats", lb: "Performance", views: [["stats", "Stats", "stats"], ["trends", "Trends", "trend"], ["body", "Progress", "body"]] },
-  { id: "me", ic: "user", lb: "Me", get views() { return ME_VIEWS.filter(v => v[0] !== "budget" || moneyMode() === "track"); } },
+  { id: "me", ic: "user", lb: "Me", views: ME_VIEWS },
 ];
 /** Pages tucked under a sibling (4th entry) get no tab of their own; the parent stays highlighted. */
 const shownViews = g => g.views.filter(v => !v[3]), parentTab = tab => { const v = NAV_GROUPS.flatMap(g => g.views).find(x => x[0] === tab); return v && v[3] ? v[3] : tab; };

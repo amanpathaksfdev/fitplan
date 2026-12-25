@@ -12,7 +12,7 @@ const DEMO_PROFILES = {
     budget: "high", avoid: "", conditions: [], supps: ["whey", "creatine", "vitd", "multi", "omega", "magnesium"] },
 };
 const DEFAULT_PROFILE = { sex: "male", age: 30, height: 170, weight: 70, goal: "lose", pace: "normal", targetWeight: 65, job: "desk", wfh: false,
-  gymDays: ["Mon", "Tue", "Thu", "Fri"], gymTime: "evening", experience: "some", equipment: "gym", diet: "veg", cooking: "cook", budget: "moderate", money: "est", avoid: "", conditions: [], supps: [] };
+  gymDays: ["Mon", "Tue", "Thu", "Fri"], gymTime: "evening", experience: "some", equipment: "gym", diet: "veg", cooking: "cook", budget: "moderate", avoid: "", conditions: [], supps: [] };
 
 const SUPP_LABEL = { whey: "1 scoop whey", plant: "1 scoop plant protein", creatine: "Creatine 3–5 g", vitd: "Vitamin D3 60K (weekly)", b12: "B12 tablet",
   omega: "Fish-oil softgels", algae: "Algae omega-3", multi: "Multivitamin", magnesium: "Magnesium", iron: "Iron (as prescribed)", folate: "Folic acid",

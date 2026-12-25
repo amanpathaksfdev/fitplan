@@ -131,8 +131,6 @@ function moneyWeek(off = UI.moneyWk || 0) {
     g: spendIn(ws, we, ["Groceries"]), o: spendIn(ws, we, ["Eating out"]), other: spendIn(ws, we, ["Supplements", "Gym", "Other"]), list: D().spends.filter(s => s.date >= ws && s.date <= we) };
 }
 function viewMoney() {
-  if (moneyMode() !== "track") return `<div class="card"><h2>💰 Budget</h2><div class="small">${moneyMode() === "off" ? "Food costs are switched off." : "You're seeing cost estimates only."} Turn on <b>Track spending</b> to log what you buy, set a weekly limit and see your trend.</div>
-    <div class="row wrap" style="margin-top:10px"><button class="btn okb" data-act="setMoney" data-v="track">Track spending</button>${moneyMode() === "off" ? '<button class="btn sec" data-act="setMoney" data-v="est">Show estimates</button>' : ""}</div></div>`;
   const m = moneyWeek(), { b, wk, cap, defCap } = m, spent = m.g + m.o, plan = P();
   const dayIdx = (new Date().getDay() + 6) % 7, daysLeft = 7 - dayIdx, pace = cap * (dayIdx + 1) / 7, cur = m.off === 0;
   const pct = cap > 0 ? Math.min(100, Math.round(spent / cap * 100)) : 0, cls = spent > cap ? "bad" : cur && spent > pace * 1.05 ? "warn" : "ok";
@@ -151,7 +149,8 @@ function viewMoney() {
     return `<div class="catrow" data-act="${act}" ${extra}><div class="row between"><b>${name}</b><span>${inr(v)} <span class="mut small">of ${inr(p)}</span></span></div><div class="mbar sm"><i class="${k}" style="width:${Math.min(100, Math.round(r * 100))}%"></i></div><div class="tiny mut" style="margin-top:3px">${sub}</div></div>`; };
   h += `<div class="card"><h2>${cur ? "This week" : esc(label)} <span class="tiny mut">spent vs plan</span></h2>${row("🛒 Groceries", m.g, m.planG, "openGrocery", wk > 0 ? `Your meals need about ${inr(m.planG)} of shopping. Tick items as you buy them and they count here.` : "Open the grocery list")}
     ${m.planO > 0 ? row("🍽️ Eating out", m.o, m.planO, "spendSheet", "Tap to add a restaurant or takeaway spend", 'data-cat="Eating out"') : ""}
-    ${m.other ? `<div class="tiny mut" style="margin-top:8px">Also ${inr(m.other)} on supplements, gym and other. These are not part of the weekly food budget.</div>` : ""}</div>`;
+    ${m.other ? `<div class="tiny mut" style="margin-top:8px">Also ${inr(m.other)} on supplements, gym and other. These are not part of the weekly food budget.</div>` : ""}
+    ${cur && wk > 0 ? '<button class="btn ghost sm" style="margin-top:8px" data-act="weekCost">💸 Meal costs by day, make it cheaper</button>' : ""}</div>`;
   if (m.weeks.some(w => w.v > 0)) {
     const top = Math.max(cap, ...m.weeks.map(w => w.v), spent) || 1, cols = [...m.weeks, { ws: m.ws, v: spent, now: true }].slice(-6);
     h += `<div class="card"><h2>📈 Your weeks</h2><div class="wtrend">${cols.map(w => `<div class="wcol"><div class="wbar"><i class="${w.v > cap ? "bad" : ""} ${w.now ? "now" : ""}" style="height:${Math.round(w.v / top * 100)}%"></i><u style="bottom:${Math.round(cap / top * 100)}%"></u></div><span>${esc(shortDate(w.ws))}</span></div>`).join("")}</div>

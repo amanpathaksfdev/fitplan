@@ -62,8 +62,6 @@ function wizardBody() {
     case "Food": return `<h2>🍽️ Food</h2><label class="f">Diet</label><div class="chips">${DIETS.map(([v, n]) => wChip("diet", v, n)).join("")}</div>
       <label class="f" style="margin-top:10px">Who cooks?</label><div class="chips">${COOKING.map(([v, n]) => wChip("cooking", v, n)).join("")}</div>
       <label class="f" style="margin-top:10px">Budget</label><div class="chips">${[["low", "Low"], ["moderate", "Moderate"], ["high", "No limit"]].map(([v, n]) => wChip("budget", v, n)).join("")}</div>
-      <label class="f" style="margin-top:10px">Food costs</label><div class="chips">${MONEY_MODES.map(([v, n]) => `<button class="chip ${(d.money || "est") === v ? "sel" : ""}" data-act="wSet" data-f="money" data-v="${v}">${n}</button>`).join("")}</div>
-      <div class="tiny mut">${MONEY_HINT[d.money || "est"]} You can change this any time in Settings.</div>
       <label class="f" style="margin-top:10px">Foods you don't eat (comma-separated)</label><input data-w="avoid" value="${esc(d.avoid || "")}" placeholder="e.g. mushroom, paneer">
       <label class="f" style="margin-top:10px">Fasting days (optional)</label><div class="chips">${WEEKDAYS.map(w => wChip("fastDays", w, w, true)).join("")}</div>
       <div class="tiny mut">Vrat menu on those days: sabudana, kuttu, samak rice, makhana, milk and paneer, cooked with sendha namak (no regular salt, onion or garlic). The grocery list follows.</div>`;

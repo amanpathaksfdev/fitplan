@@ -130,7 +130,7 @@ function recipeCards(parts) {
 function mealDetailSheet(wd, i) {
   const m = dayPlanFor(wd).meals[i], alts = mealAlternatives(wd, i), out = (m.parts || []).some(([id]) => String(id).startsWith("f:"));
   UI.mealCtx = { wd, i };
-  const cost = moneyOn() ? mealCostOf(m.parts || []) : 0, costTag = c => (c > 0 && moneyOn() ? `<span class="gest" style="display:inline">≈ ${inr(c)}</span>` : ""), saveTag = a => { const c = moneyOn() ? mealCostOf(a.parts || []) : 0; if (!(cost > 0) || !(c > 0) || Math.abs(c - cost) < 2) return costTag(c); const d = Math.round(c - cost); return `${costTag(c)} <span class="${d < 0 ? "gdn" : "gup"}" style="font-size:11px">${d < 0 ? "saves" : "costs"} ${inr(Math.abs(d))}</span>`; };
+  const cost = mealCostOf(m.parts || []), costTag = c => (c > 0 ? `<span class="gest" style="display:inline">≈ ${inr(c)}</span>` : ""), saveTag = a => { const c = mealCostOf(a.parts || []); if (!(cost > 0) || !(c > 0) || Math.abs(c - cost) < 2) return costTag(c); const d = Math.round(c - cost); return `${costTag(c)} <span class="${d < 0 ? "gdn" : "gup"}" style="font-size:11px">${d < 0 ? "saves" : "costs"} ${inr(Math.abs(d))}</span>`; };
   openSheet(`<div class="row between"><span class="tiny mut">${esc(wd)} · ${esc(m.time)} · ${esc(m.meal)}</span><button class="chip" data-act="closeSheet">✕</button></div>
     <h2 style="margin:6px 0">${esc(m.name || m.meal)}${m.edited ? ' <span class="badge">swapped</span>' : ""}</h2>
     <div class="grid3">${kpi("Calories", m.kcal, "kcal")}${kpi("Protein", m.protein + " g", "")}${kpi("Carbs", (m.carbs || 0) + " g", "")}${kpi("Fat", (m.fat || 0) + " g", "")}${kpi("Fiber", (m.fiber || 0) + " g", "")}${kpi("Goal", m.goalKcal || "–", m.goalProtein ? `${m.goalProtein} g protein` : "")}</div>

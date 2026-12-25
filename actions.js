@@ -27,8 +27,6 @@ function settingsSheet() {
     <p class="tiny mut">The plan keeps rolling after 12 weeks as Block 2, 3… with new strength targets from your best lifts. Maintain and Lean bulk use your measured maintenance calories.</p>
     <h3>Daily targets</h3><div class="grid2">${TARGET_FIELDS.map(([f, lb]) => `<div><label class="f">${lb} <span class="mut">(plan ${plan[f]})</span></label><input type="number" inputmode="decimal" data-target="${f}" value="${t[f]}"></div>`).join("")}</div>
     <button class="btn ghost" style="margin-top:8px" data-act="resetTargets">Reset targets to the plan</button>
-    <h3 id="set-money">Food costs</h3><div class="chips">${MONEY_MODES.map(([v, n]) => `<button class="chip ${moneyMode() === v ? "sel" : ""}" data-act="setMoney" data-v="${v}">${n}</button>`).join("")}</div>
-    <p class="tiny mut">${MONEY_HINT[moneyMode()]}</p>
     <h3>Water reminders</h3><div class="grid2"><div><label class="f">Reminders</label><select data-wrem="on"><option value="1" ${waterCfg().on ? "selected" : ""}>On</option><option value="0" ${waterCfg().on ? "" : "selected"}>Off</option></select></div>
       <div><label class="f">Every</label><select data-wrem="every">${[1, 1.5, 2, 3].map(h => `<option value="${h}" ${Number(waterCfg().every) === h ? "selected" : ""}>${h} h</option>`).join("")}</select></div>
       <div><label class="f">From</label><input type="time" data-wrem="from" value="${waterCfg().from}"></div><div><label class="f">Until</label><input type="time" data-wrem="to" value="${waterCfg().to}"></div></div>
@@ -223,7 +221,6 @@ const actions = {
     save(); render(); mealDetailSheet(wd, i); toast(`Swapped to ${alt.name}`);
   },
   weekCost: () => weekCostSheet(),
-  setMoney: el => { P().profile.money = el.dataset.v; save(); if (el.dataset.close) closeSheet(); else if (document.getElementById("set-money")) settingsSheet(); render(); toast(`Food costs: ${MONEY_MODES.find(x => x[0] === el.dataset.v)[1]}`); },
   limitSet: () => { D().weekCap = Math.max(100, Math.round(weekShopCost() / 50) * 50); save(); weekCostSheet(); render(); },
   limitStep: el => { D().weekCap = Math.max(100, weekLimit() + Number(el.dataset.v)); save(); weekCostSheet(); render(); },
   limitNone: () => { D().weekCap = null; save(); weekCostSheet(); render(); },
