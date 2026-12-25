@@ -1,7 +1,7 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Sheets, demo data, rendering and event handling. */
 function recRefresh() { const b = document.getElementById("recbox"); if (b) { const t = document.createElement("div"); t.innerHTML = recoveryCard(UI.viewDate); decorate(t); Morph.into(b, t.innerHTML); } else render(); }
-function tickRow(el, on) { el.classList.toggle("done", !!on); el.querySelector(".box").textContent = on ? "✅" : "⬜"; }
+function tickRow(el, on) { el.classList.toggle("done", !!on); }
 function openSheet(html) {
   const el = document.getElementById("sheet"), inn = el.querySelector(".sheet:not(.wizsheet) > .in");
   if (inn) { const t = document.createElement("div"); t.innerHTML = html; decorate(t); Morph.into(inn, t.innerHTML); } // already open: update in place, no slide-in again

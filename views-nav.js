@@ -14,7 +14,10 @@ const groupTarget = g => (g.views.some(v => v[0] === UI.tab) ? UI.tab : g.views.
 function segBar() {
   const g = groupOf(UI.tab);
   if (g.views.length < 2) return "";
-  return `<div class="seg${g.views.length > 3 ? " many" : ""}" role="tablist" aria-label="${g.lb}">${g.views.map(([id, lb]) => `<button class="${id === UI.tab ? "on" : ""}" role="tab" aria-selected="${id === UI.tab}" data-act="tab" data-v="${id}">${lb}</button>`).join("")}</div>`;
+  const cur = Math.max(0, g.views.findIndex(v => v[0] === UI.tab)), prev = UI.segPrev && UI.segPrev.g === g.id ? UI.segPrev.i : cur;
+  UI.segPrev = { g: g.id, i: cur };
+  if (prev !== cur) setTimeout(() => document.querySelectorAll(".seg[data-i]").forEach(s => s.style.setProperty("--i", s.dataset.i)), 40);
+  return `<div class="seg${g.views.length > 3 ? " many" : ""}" role="tablist" aria-label="${g.lb}" data-i="${cur}" style="--n:${g.views.length};--i:${prev}">${g.views.map(([id, lb]) => `<button class="${id === UI.tab ? "on" : ""}" role="tab" aria-selected="${id === UI.tab}" data-act="tab" data-v="${id}">${lb}</button>`).join("")}</div>`;
 }
 const TIPS = {
   today: "The big card is your next step. Tap the buttons under the rings to log.",
