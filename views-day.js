@@ -79,7 +79,7 @@ function recipeChips(m) {
 function greeting(k, wo) {
   const h = new Date().getHours(), hi = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening", si = streakInfo(k), st = si.days, l = getLog(k), t = targets();
   const left = Math.max(0, Math.round(t.proteinMin - L.dayTotals(dayPlan(k), l).protein));
-  const nudge = wo && !l.workout.done ? `${esc(wo.title)} today. Let's go 💪` : wo ? "Workout done. Recover well 🙌" : left ? `${left} g protein to go today` : "Protein target hit 🎯";
+  const nudge = wo && !l.workout.done ? `${esc(wo.title)} today. Let's go` : wo ? "Workout done. Recover well" : left ? `${left} g protein to go today` : "Protein target hit";
   return `<div class="greet"><div><div class="gd">${esc(weekInfo(k).label)}${weekInfo(k).phLabel ? ` · ${esc(weekInfo(k).phLabel)}` : ""}</div><div class="gh">${hi}, ${esc(S.active)}</div><div class="gn">${nudge}</div></div>
     <div class="streak ${st ? "" : "zero"}">${icon("flame", 22, 2.2)}<b>${st}</b><span>day${st === 1 ? "" : "s"}</span>${si.saves ? `<em title="${si.saves} missed day${si.saves === 1 ? '' : 's'} forgiven">${icon("shield", 10, 2.6)}${si.saves}</em>` : ""}</div></div>`;
 }

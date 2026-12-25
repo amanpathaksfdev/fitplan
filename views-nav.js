@@ -1,6 +1,6 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Side menu: a hideable drawer on phones (☰ or swipe from the left edge), docked on wide screens. Add new pages to NAV_GROUPS / NAV_TOOLS. */
-const ME_VIEWS = [["profile", "Profile", "user"], ["posing", "Posing", "pose"], ["health", "Health", "health"], ["budget", "Budget", "₹"], ["data", "Data", "💾"]];
+const ME_VIEWS = [["profile", "Profile", "user"], ["posing", "Posing", "pose"], ["health", "Health", "health"], ["budget", "Budget", "money"], ["data", "Data", "download"]];
 const NAV_GROUPS = [
   { id: "today", ic: "today", lb: "Today", views: [["today", "Today", "today"]] },
   { id: "eat", ic: "food", lb: "Meals", views: [["eat", "Meals", "food"], ["week", "Plan", "food"], ["recipes", "Recipes", "food"], ["supps", "Supps", "health"]] },
@@ -29,16 +29,16 @@ const TIPS = {
 };
 function tipBar() {
   const g = groupOf(UI.tab), tips = S.settings.tips || {};
-  return TIPS[g.id] && !tips[g.id] && S.active && PLAN[S.active] ? `<div class="tip"><span>💡</span><div>${esc(TIPS[g.id])}</div><button class="chip" data-act="tipOff" data-v="${g.id}">Got it</button></div>` : "";
+  return TIPS[g.id] && !tips[g.id] && S.active && PLAN[S.active] ? `<div class="tip"><span>${icon("bulb", 20, 2)}</span><div>${esc(TIPS[g.id])}</div><button class="chip" data-act="tipOff" data-v="${g.id}">Got it</button></div>` : "";
 }
-const NAV_TOOLS = [["schedOpen", "📅", "Reschedule today"], ["openGrocery", "🛒", "Grocery list"], ["openPrep", "🧑‍🍳", "Meal prep"], ["libraryOpen", "📚", "Exercise library"], ["plates", "🧮", "Plate calculator"], ["settings", "⚙️", "Settings"]];
+const NAV_TOOLS = [["schedOpen", "cal", "Reschedule today"], ["openGrocery", "cart", "Grocery list"], ["openPrep", "food", "Meal prep"], ["libraryOpen", "book", "Exercise library"], ["plates", "calc", "Plate calculator"], ["settings", "settings", "Settings"]];
 const isWide = () => window.matchMedia("(min-width: 900px)").matches;
 const drawerIsOpen = () => (isWide() ? !document.body.classList.contains("dockoff") : document.body.classList.contains("draweropen"));
 function drawer(open) {
   if (isWide()) { document.body.classList.toggle("dockoff", !open); if (S && S.settings) { S.settings.dockoff = !open; save(); } }
   else document.body.classList.toggle("draweropen", !!open);
 }
-const drawerItem = ([id, lb, ic]) => `<button class="ditem ${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="dic${ic.length < 3 ? " emo" : ""}">${ic.length < 3 ? ic : icon(ic, 20, 2.1)}</span>${lb}</button>`;
+const drawerItem = ([id, lb, ic]) => `<button class="ditem ${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="dic">${icon(ic, 20, 2.1)}</span>${lb}</button>`;
 function renderDrawer() {
   const el = document.getElementById("drawer");
   if (!el) return;
@@ -46,7 +46,7 @@ function renderDrawer() {
   if (S.settings.dockoff) document.body.classList.add("dockoff");
   Morph.into(el, has ? `<div class="dhead" data-act="tab" data-v="profile">${avatarHtml(46)}<div><b>${esc(S.active)}</b><span>View profile ›</span></div></div>
     <div class="dgroups">${NAV_GROUPS.map(g => g.views.length === 1 ? `<div class="dsec">${drawerItem(g.views[0])}</div>` : `<div class="dlabel">${g.lb}</div><div class="dsec">${g.views.map(drawerItem).join("")}</div>`).join("")}</div>
-    <div class="dlabel">Tools</div><div class="dsec">${NAV_TOOLS.map(([act, e, lb]) => `<button class="ditem" data-act="navTool" data-v="${act}"><span class="dic emo">${e}</span>${lb}</button>`).join("")}</div>
+    <div class="dlabel">Tools</div><div class="dsec">${NAV_TOOLS.map(([act, e, lb]) => `<button class="ditem" data-act="navTool" data-v="${act}"><span class="dic">${icon(e, 20, 2.1)}</span>${lb}</button>`).join("")}</div>
     <div class="dfoot tiny">FitPlan © 2026 Aman Pathak<br>All rights reserved</div>` : "");
 }
 // Swipe right from the left edge to open, swipe left on the drawer to close (phones only).

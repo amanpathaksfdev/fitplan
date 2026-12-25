@@ -496,7 +496,7 @@ details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
 .mtile i { color: #fff; }
 /* v34: line icons in tiles, chips and buttons */
 .hico svg { width: 19px; height: 19px; }
-.ei { display: inline-flex; vertical-align: -3px; margin-right: 6px; } .ei svg { width: 15px; height: 15px; }
+.ei { display: inline-flex; vertical-align: -3px; margin-right: 6px; } .ei svg { width: 15px; height: 15px; } .ei.em { vertical-align: -.2em; margin-right: .28em; } .ei.em svg { width: 1.1em; height: 1.1em; }
 .pstats .ei { margin: 0; } .pstats .ei svg { width: 22px; height: 22px; } .sessstrip .ei { margin-right: 4px; }
 .mtile .me { display: inline-flex; } .mtile .me svg { width: 20px; height: 20px; }
 .tick .box { width: 22px; height: 22px; flex: none; border: 2px solid var(--line); border-radius: 7px; margin-right: 8px; display: grid; place-items: center; font-size: 0; transition: background .15s, border-color .15s; }

@@ -203,7 +203,7 @@ function beep() {
 }
 function toast(msg, undo) {
   document.querySelectorAll(".toast").forEach(x => x.remove());
-  const t = document.createElement("div"); t.className = "toast" + (undo ? " u" : ""); t.setAttribute("role", "status"); t.append(msg);
+  const t = document.createElement("div"); t.className = "toast" + (undo ? " u" : ""); t.setAttribute("role", "status"); t.append(msg); if (typeof iconify === "function") iconify(t);
   if (undo) { const b = document.createElement("button"); b.className = "tundo"; b.textContent = "Undo"; b.onclick = () => { t.remove(); undo(); }; t.append(b); }
   document.body.appendChild(t); setTimeout(() => t.remove(), undo ? 4500 : 2200);
 }

@@ -53,6 +53,11 @@ const ICONS = {
   shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6Z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
   moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z"/>',
   play: '<path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1a.8.8 0 0 0-1.2.7Z" fill="currentColor"/>',
+  leaf: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-5 6-8 10-10"/>',
+  fish: '<path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3Z"/><path d="M7.5 11.5h.01"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  egg: '<path d="M12 3c-3.5 0-6.5 6-6.5 10a6.5 6.5 0 0 0 13 0C18.5 9 15.5 3 12 3Z"/>',
 };
 const icon = (name, size = 22, sw = 2) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
 
@@ -64,10 +69,11 @@ const TILE_OF = {};
 Object.entries(TILE_GROUPS).forEach(([tint, s]) => [...new Intl.Segmenter().segment(s)].forEach(({ segment }) => { TILE_OF[segment.replace(/\uFE0F/g, "")] = tint; }));
 // Emoji → line icon. Mapped emoji are swapped for icons in headings, chips and buttons; anything unmapped stays as the emoji.
 const EMOJI_ICON = {
-  cart: "🛒", battery: "🔋", flask: "🧪🔬", clock: "🕒⏱⏰", pill: "💊", skip: "⏭", download: "💾", share: "📤", target: "🎯", book: "📖📚", smile: "😌", trophy: "🏆🏅🎖👑",
-  bowl: "🥗", clipboard: "📋", bolt: "⚡⚔", ruler: "📏", camera: "📸📷", bed: "🛌", bulb: "💡", lock: "🔒", edit: "✎✏", plus: "➕", cal: "📅🗓", money: "₹💸💰🧮", trend: "📈",
-  users: "👥", idcard: "🪪", compass: "🧭", star: "⭐🎉", warn: "⚠", shuffle: "🔀", moon: "🌙", food: "🍽🍳🥚🍗🔪", train: "🏋💪", health: "🩺❤", settings: "⚙", user: "👤👋🧑", pose: "🧍",
-  stretch: "🧘", flame: "🔥", drop: "💧", steps: "👟", weigh: "⚖", check: "✅",
+  cart: "🛒", battery: "🔋", flask: "🧪🔬", clock: "🕒⏱⏰🕰⏳", pill: "💊", skip: "⏭", download: "💾⬇", share: "📤📲", target: "🎯", book: "📖📚🎓", smile: "😌🙂😊", trophy: "🏆🏅🎖👑",
+  bowl: "🥗🥣🫘🍚🧀🥄", clipboard: "📋🧾📝", bolt: "⚡⚔💢🚀", ruler: "📏", camera: "📸📷🖼", bed: "🛌😴", bulb: "💡👆", lock: "🔒", edit: "✎✏🖊", plus: "➕", cal: "📅🗓", money: "₹💸💰🧮", trend: "📈",
+  users: "👥🤝", idcard: "🪪", compass: "🧭", star: "⭐🎉🙌✨", warn: "⚠🚫", shuffle: "🔀🔁", moon: "🌙", food: "🍽🍳🍗🔪🧑‍🍳🍴", train: "🏋💪🦵", health: "🩺❤🩹", settings: "⚙💻", user: "👤👋🧑", pose: "🧍✋",
+  stretch: "🧘", flame: "🔥🪔", drop: "💧🥛🧊", steps: "👟🚶", weigh: "⚖", check: "✅✔️",
+  search: "🔍👀", leaf: "🥬🌱🌿🥦🍃", fish: "🐟", sun: "🌅☀🌞", upload: "⬆", egg: "🥚", 
 };
 const ICON_OF = {};
 Object.entries(EMOJI_ICON).forEach(([name, s]) => [...new Intl.Segmenter().segment(s)].forEach(({ segment }) => { ICON_OF[segment.replace(/\uFE0F/g, "")] = name; }));
@@ -85,7 +91,7 @@ function decorate(root) {
     t.textContent = t.textContent.slice(m[0].length);
     const s = document.createElement("span");
     const ic = ICON_OF[m[1].replace(/\uFE0F/g, "")];
-    s.className = `hico t-${tint}`; if (ic) s.innerHTML = icon(ic, 19, 2); else s.textContent = m[1];
+    s.className = `hico t-${tint}`; s.innerHTML = icon(ic || "star", 19, 2);
     h.insertBefore(s, t); h.classList.add("hasico");
   });
   root.querySelectorAll(".chip, .btn, .badge, .note, .sessstrip > *, .pstats span, .sp b, .tiny, .small, .avedit, h3, summary, summary b, summary > span").forEach(el => {
@@ -97,5 +103,35 @@ function decorate(root) {
     const s = document.createElement("span");
     s.className = "ei"; s.innerHTML = icon(ic, 15, 2.2);
     el.insertBefore(s, t);
+  });
+  iconify(root);
+}
+
+// Typographic marks the app draws on purpose; every other pictograph becomes a line icon, or is dropped.
+const KEEP_GLYPH = new Set("✓✔✕✖✗✘☰☐☑❚★☆⌫♀♂");
+const PICT_SRC = "(?:[\\u{1F000}-\\u{1FAFF}\\u2300-\\u23FF\\u2600-\\u27BF\\u2B00-\\u2BFF])(?:\\uFE0F|\\u200D[\\u{1F000}-\\u{1FAFF}\\u2600-\\u27BF]\\uFE0F?|[\\u{1F3FB}-\\u{1F3FF}])*";
+const PICT_TEST = new RegExp(PICT_SRC, "u");
+const hasPict = v => !!v && PICT_TEST.test(v);
+const iconName = g => { const k = g.replace(/\uFE0F/g, ""); return ICON_OF[k] || ICON_OF[[...k][0]]; };
+const ATTRS = ["title", "aria-label", "placeholder"];
+/** No emoji ever reaches the screen. Idempotent. */
+function iconify(root) {
+  if (!root) return;
+  const els = [...root.querySelectorAll("[title],[aria-label],[placeholder]")];
+  els.forEach(e => ATTRS.forEach(a => { const v = e.getAttribute(a); if (hasPict(v)) e.setAttribute(a, v.replace(new RegExp(PICT_SRC, "gu"), g => (KEEP_GLYPH.has(g[0]) ? g : "")).replace(/\s{2,}/g, " ").trim()); }));
+  if (!hasPict(root.textContent)) return;
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement && n.parentElement.closest("svg,script,style,textarea,.ei") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const nodes = []; for (let n = tw.nextNode(); n; n = tw.nextNode()) if (hasPict(n.nodeValue)) nodes.push(n);
+  nodes.forEach(n => {
+    const text = n.nodeValue, inOpt = !!(n.parentElement && n.parentElement.closest("option")), rx = new RegExp(PICT_SRC, "gu"), frag = document.createDocumentFragment(); let last = 0, m;
+    while ((m = rx.exec(text))) {
+      if (KEEP_GLYPH.has(m[0][0])) continue;
+      const nm = !inOpt && iconName(m[0]);
+      frag.append(text.slice(last, m.index));
+      if (nm) { const s = document.createElement("span"); s.className = "ei em"; s.innerHTML = icon(nm, "1.1em", 2.2); frag.append(s); }
+      last = m.index + m[0].length;
+      if (!nm && text[last] === " " && (m.index === 0 || text[m.index - 1] === " ")) last++;
+    }
+    frag.append(text.slice(last)); n.replaceWith(frag);
   });
 }
