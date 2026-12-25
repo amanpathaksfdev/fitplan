@@ -162,13 +162,14 @@ function viewMoney() {
     h += `<div class="card"><h2>🧾 Spends</h2>${shown.map(s => `<div class="item"><div class="t">${shortDate(s.date)}</div><div class="body small"><b>${esc(s.cat)}</b> ${esc(s.note || "")}${s.est ? ' <span class="tiny mut">estimate</span>' : ""}</div><div class="kc"><b>${inr(s.amount)}</b></div><button class="chip" data-act="delSpend" data-id="${esc(s.id)}" aria-label="Delete">✕</button></div>`).join("")}
       ${list.length > 5 ? `<button class="chip" style="margin-top:6px" data-act="spendAll">${UI.allSpends ? "Show less" : `Show all ${list.length}`}</button>` : ""}</div>`;
   }
-  const unpriced = [...(plan.profile.supps || []).map(id => (Health.SUPPS.find(x => x.id === id) || {}).name), ...(plan.profile.customSupps || []).map(c => c.name)].filter(Boolean).filter(n => !b.supps.some(s => s.name === n));
-  const suppBody = `<div class="row between" style="margin-bottom:6px"><span class="tiny mut">per month</span><button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></div>${b.supps.length ? `<table>
+  const unpriced = suppsNeedPrice(plan.profile);
+  const unpricedRows = unpriced.map(u => `<tr><td></td><td data-act="suppEdit" ${u.i >= 0 ? `data-i="${u.i}"` : `data-id="${esc(u.id)}"`}><b>${esc(u.name)}</b><div class="tiny">${needTag}</div></td><td class="r"><span class="needp">add ›</span></td><td class="r mut">–</td></tr>`).join("");
+  const suppBody = `<div class="row between" style="margin-bottom:6px"><span class="tiny mut">per month</span><button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></div>${b.supps.length || unpriced.length ? `<table>
     <tr><th></th><th>Item</th><th class="r">Paid ₹</th><th class="r">/ month</th></tr>${b.supps.map(s => `<tr><td data-act="suppOn" data-id="${esc(s.id)}">${chk(s.on)}</td>
       <td data-act="suppEdit" ${String(s.id).startsWith("c") ? `data-i="${(plan.profile.customSupps || []).findIndex(c => c.id === s.id)}"` : `data-id="${esc(s.id)}"`}><b>${esc(s.name)}</b><div class="tiny mut">${[s.product, s.qty ? `${s.qty} ${s.unit || ""}`.trim() : "", s.qty ? `${s.perDay}/day` : "counted as one month"].filter(Boolean).map(esc).join(" · ")}</div></td><td class="r">${inr(s.price)}</td>
-      <td class="r">${s.on ? inr(s.monthly) : `<span class="mut">${inr(s.monthly)}</span>`}</td></tr>`).join("")}
+      <td class="r">${s.on ? inr(s.monthly) : `<span class="mut">${inr(s.monthly)}</span>`}</td></tr>`).join("")}${unpricedRows}
     <tr><td></td><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.suppTotal)}</b></td></tr></table>` : `<div class="small mut">No supplement costs yet.</div>`}
-    ${unpriced.length ? `<div class="tiny mut" style="margin-top:6px">No price yet: ${unpriced.map(esc).join(", ")}. Tap one in Meals › Supps to add it.</div>` : ""}`;
+`;
   const foodBody = `<div class="tiny mut" style="margin-bottom:6px">Home groceries follow your meal plan until you type your own weekly amount.</div><table><tr><th>Item</th><th class="r">Weekly ₹</th><th class="r">/ month</th></tr>${b.food.map(f => `<tr><td>${esc(f.name)}${D().overrides.food[f.id] != null ? ` <button class="chip" data-act="foodReset" data-id="${esc(f.id)}">↺</button>` : ""}</td>
     <td class="r"><input class="price" type="number" inputmode="numeric" data-food="${esc(f.id)}" value="${f.weekly}"></td><td class="r">${inr(f.monthly)}</td></tr>`).join("")}
     <tr><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.foodTotal)}</b></td></tr></table>`;
@@ -181,7 +182,9 @@ function viewMoney() {
     <div class="row wrap" style="gap:6px;margin:8px 0"><span class="tiny mut">Grocery prices in your city</span>${PRICE_LEVELS.map(([id, n]) => `<button class="chip ${(S.settings.priceLevel || "avg") === id ? "sel" : ""}" data-act="priceLevel" data-v="${id}">${n}</button>`).join("")}</div>
     <h3>Supplements</h3>${suppBody}<h3>Food lines</h3>${foodBody}${restock ? `<h3>Restock tracker</h3><div class="tiny mut" style="margin-bottom:6px">Set the date you opened each pack and the app counts down the days left.</div>${restock}` : ""}`;
   const pv = proteinValueCard();
-  return h + sect("m_more", "⚙️ Prices, supplements & more", `${inr(b.total)} a month plan`, more) + (pv.includes("See what 25 g") ? "" : pv);
+  const needCard = unpriced.length ? `<div class="card needcard"><h2>💊 Add prices for your supplements</h2><div class="tiny mut" style="margin:-4px 0 8px">You picked these in setup. Add the brand and price so the budget is accurate.</div>
+    <div class="chips">${unpriced.map(u => `<button class="chip needchip" data-act="suppEdit" ${u.i >= 0 ? `data-i="${u.i}"` : `data-id="${esc(u.id)}"`}>● ${esc(u.name)}</button>`).join("")}</div></div>` : "";
+  return h + needCard + sect("m_more", "⚙️ Prices, supplements & more", `${inr(b.total)} a month plan${unpriced.length ? ` · <b class="needp">${unpriced.length} need price</b>` : ""}`, more) + (pv.includes("See what 25 g") ? "" : pv);
 }
 
 function viewRecipes() { return recipesCard(); }

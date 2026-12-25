@@ -244,6 +244,13 @@ const actions = {
   wSet: el => { const f = el.dataset.f, v = el.dataset.v === "true" ? !UI.wiz.d[f] : el.dataset.v; UI.wiz.d[f] = v; if (f === "gymTime") UI.wiz.d.gymAt = Sched.DEFAULT_AT[v]; renderWizard(); },
   wToggle: el => { const f = el.dataset.f, a = UI.wiz.d[f] = UI.wiz.d[f] || [], i = a.indexOf(el.dataset.v); if (i >= 0) a.splice(i, 1); else a.push(el.dataset.v); renderWizard(); },
   wNext: () => {
+    if (WIZ_STEPS[UI.wiz.step] === "Access") {
+      const inp = document.getElementById("wtoken"), msg = document.getElementById("wtoken-msg"), btn = document.querySelector('[data-act="wNext"]');
+      if (!inp || !inp.value.trim()) return toast("Paste your access token");
+      if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
+      return verifyAccess(inp.value).then(() => { UI.wiz.step++; renderWizard(); })
+        .catch(e => { if (msg) msg.textContent = "⚠️ " + e.message; if (btn) { btn.disabled = false; btn.textContent = "Next ›"; } toast(e.message); });
+    }
     const err = wizardError(); if (err) return toast(err); UI.wiz.step++; renderWizard(); document.querySelector(".wiz").scrollTop = 0; },
   wBack: () => { UI.wiz.step--; renderWizard(); },
   wFinish: finishWizard,

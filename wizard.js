@@ -1,6 +1,20 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Setup wizard: builds (or edits) a person's profile, then their plan. */
-const WIZ_STEPS = ["You", "Body", "Goal", "Training", "Food", "Health", "Supplements", "Tests", "Summary"];
+/** New installs need an access token (a read-only GitHub fine-grained PAT) that can open this private repo. Only a "verified" flag is kept on the phone, never the token. */
+const ACCESS_REPO = "amanpathaksfdev/fitplan-snapshots", ACCESS_KEY = "fitplan.access";
+const accessOk = () => { try { return !!JSON.parse(localStorage.getItem(ACCESS_KEY) || "null"); } catch (e) { return false; } };
+const gateNeeded = () => !demoMode && !accessOk();
+/** Resolves if the token can read the access repo; otherwise rejects with a readable message. */
+async function verifyAccess(token) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+  let r;
+  try { r = await fetch(`https://api.github.com/repos/${ACCESS_REPO}`, { cache: "no-store", signal: ctl.signal, headers: { Authorization: `Bearer ${token.trim()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } }); await r.text(); }
+  catch (e) { throw new Error(e.name === "AbortError" ? "No answer in time. Check your internet and try again" : "Couldn't reach GitHub. Check your internet"); }
+  finally { clearTimeout(timer); }
+  if (!r.ok) throw new Error(r.status === 401 ? "Token not accepted (expired or mistyped)" : "This token doesn't have access to FitPlan");
+  try { localStorage.setItem(ACCESS_KEY, JSON.stringify({ at: TODAY })); } catch (e) { /* private mode */ }
+}
+const WIZ_STEPS = ["Access", "You", "Body", "Goal", "Training", "Food", "Health", "Supplements", "Tests", "Summary"];
 const DIETS = [["veg", "Vegetarian"], ["egg", "Veg + eggs"], ["eggOutside", "Veg at home, eggs outside"], ["nonveg", "Non-veg (eggs, chicken, fish)"], ["vegan", "Vegan"]];
 const COOKING = [["cook", "I cook"], ["family", "Family cooks"], ["mixed", "Home + lunch outside"], ["out", "Mostly eat out"]];
 
@@ -8,7 +22,7 @@ function openWizard(name, fresh) {
   const existing = name && S.profiles[name] && S.profiles[name].profile;
   const d = JSON.parse(JSON.stringify(existing || { ...DEFAULT_PROFILE, name: name || "" }));
   d.tests = JSON.parse(JSON.stringify((name && S.profiles[name] && S.profiles[name].tests) || {}));
-  UI.wiz = { step: name && !fresh ? 1 : 0, d, editing: existing ? name : null };
+  UI.wiz = { step: name && !fresh ? 2 : gateNeeded() ? 0 : 1, d, editing: existing ? name : null };
   renderWizard();
 }
 const wChip = (f, v, label, multi) => {
@@ -21,6 +35,11 @@ function wizardBody() {
   const d = UI.wiz.d, st = UI.wiz.step, t = d.height && d.weight && d.age ? Profile.targets(d) : null;
   const healthy = d.height ? [18.5, 22.9].map(b => Math.round(b * Math.pow(d.height / 100, 2))) : null;
   switch (WIZ_STEPS[st]) {
+    case "Access": return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to FitPlan</h2>
+      <p class="small mut">FitPlan is invite-only for now. Paste the access token you were sent to continue.</p></div>
+      <label class="f" style="margin-top:10px">Access token</label><input type="password" id="wtoken" placeholder="github_pat_…" autocomplete="off">
+      <div class="tiny mut" style="margin-top:6px">The token is only checked once and is not stored or shared. Nothing about you leaves this phone.</div>
+      <div class="tiny" id="wtoken-msg" style="margin-top:6px"></div>`;
     case "You": return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to FitPlan</h2>
       <p class="small mut">Your own diet, training and health plan, built from a few answers (about 2 minutes). Everything stays on this phone.</p>
       <div class="wfeat">${[["🍽️", "7-day Indian meal plan", "with recipes, swaps and a grocery list"], ["🏋️", "Workouts for your days and kit", "with starting weights and muscle maps"], ["🧘", "Warm-ups and stretches", "matched to the muscles you train"], ["🔋", "Recovery and progress", "readiness, strength levels and streaks"]]
@@ -74,10 +93,10 @@ function wizardBody() {
 function renderWizard() {
   const st = UI.wiz.step, last = st === WIZ_STEPS.length - 1;
   const html = `<div class="sheet wizsheet"><div class="in wiz" data-stop>
-    <div class="row between"><span class="tiny mut">Step ${st + 1} of ${WIZ_STEPS.length} · ${WIZ_STEPS[st]}</span>${S.active && PLAN[S.active] ? '<button class="chip" data-act="wClose">✕</button>' : ""}</div>
+    <div class="row between"><span class="tiny mut">${WIZ_STEPS[st] === "Access" ? "Access" : `Step ${st} of ${WIZ_STEPS.length - 1} · ${WIZ_STEPS[st]}`}</span>${S.active && PLAN[S.active] ? '<button class="chip" data-act="wClose">✕</button>' : ""}</div>
     <div class="bar" style="margin:6px 0 12px"><i style="width:${(st / (WIZ_STEPS.length - 1)) * 100}%"></i></div>
     <div id="wizbody">${wizardBody()}</div>
-    <div class="row" style="margin-top:14px">${st > 0 ? '<button class="btn ghost" data-act="wBack">‹ Back</button>' : ""}<button class="btn ${last ? "okb" : ""}" style="flex:1" data-act="${last ? "wFinish" : "wNext"}">${last ? "Create my plan 🚀" : "Next ›"}</button></div></div></div>`;
+    <div class="row" style="margin-top:14px">${st > 1 || (st === 1 && gateNeeded()) ? '<button class="btn ghost" data-act="wBack">‹ Back</button>' : ""}<button class="btn ${last ? "okb" : ""}" style="flex:1" data-act="${last ? "wFinish" : "wNext"}">${last ? "Create my plan 🚀" : "Next ›"}</button></div></div></div>`;
   const host = document.getElementById("sheet");
   if (host.querySelector(".sheet.wizsheet")) Morph.into(host, html); else host.innerHTML = html; // animate in once, then update in place
 }

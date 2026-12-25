@@ -26,6 +26,13 @@ function brandPick(id, cur, list) {
 }
 function brandVal(id) { const s = document.getElementById(id); if (!s) return ""; if (s.value !== "__o") return s.value; const o = document.getElementById(id + "-o"); return o ? o.value.trim() : ""; }
 
+/** Supplements the person takes that have no price yet: [{ id, name, i }] (i = index for custom ones, else -1). */
+function suppsNeedPrice(pr) {
+  const info = (pr.suppInfo || {}), has = c => Number(c && c.price) > 0;
+  return [...(pr.supps || []).map(id => { const d = Health.SUPPS.find(x => x.id === id); return d && !has(info[id]) ? { id, name: d.name, i: -1 } : null; }),
+    ...(pr.customSupps || []).map((c, i) => (has(c) ? null : { id: c.id, name: c.name, i }))].filter(Boolean);
+}
+const needTag = '<span class="needp">● price needed</span>';
 const SUPP_UNITS = ["tablets", "capsules", "scoops", "ml", "g", "sachets"], SUPP_SLOTS = ["breakfast", "lunch", "dinner", "pre", "post", "bed"];
 function suppCard() {
   const pr = P().profile || {}, using = pr.supps || [], mine = pr.customSupps || [], info = pr.suppInfo || {};
@@ -35,8 +42,8 @@ function suppCard() {
     <div class="tiny mut" style="margin:-4px 0 6px">Tick what you take. Tap a row to add the brand, price and quantity.</div>
     ${ess.map(d => { const on = using.includes(d.id), m = meta(info[d.id] || {});
       return `<div class="item ${on ? "" : "dim"}"><button class="suppchk" data-act="suppToggle" data-id="${d.id}" aria-label="${on ? "Stop" : "Take"} ${esc(d.name)}">${chk(on)}</button>
-        <div class="body" data-act="suppEdit" data-id="${d.id}"><b>${esc(d.name)}</b><div class="tiny mut">${m || (on ? "Tap to add brand, price & quantity" : "Not taking")}</div></div><span class="mut" data-act="suppEdit" data-id="${d.id}">›</span></div>`; }).join("")}
-    ${mine.length ? "<h3>Other</h3>" + mine.map((c, i) => `<div class="item" data-act="suppEdit" data-i="${i}"><div class="body"><b>${esc(c.name)}</b><div class="tiny mut">${esc(c.slot)}${meta(c) ? " · " + meta(c) : ""}</div></div><span class="mut">›</span></div>`).join("") : ""}</div>`;
+        <div class="body" data-act="suppEdit" data-id="${d.id}"><b>${esc(d.name)}</b><div class="tiny mut">${m || (on ? "Tap to add brand, price & quantity" : "Not taking")}${on && !((info[d.id] || {}).price > 0) ? " " + needTag : ""}</div></div><span class="mut" data-act="suppEdit" data-id="${d.id}">›</span></div>`; }).join("")}
+    ${mine.length ? "<h3>Other</h3>" + mine.map((c, i) => `<div class="item" data-act="suppEdit" data-i="${i}"><div class="body"><b>${esc(c.name)}</b><div class="tiny mut">${esc(c.slot)}${meta(c) ? " · " + meta(c) : ""}${Number(c.price) > 0 ? "" : " " + needTag}</div></div><span class="mut">›</span></div>`).join("") : ""}</div>`;
 }
 /** Add or edit a supplement: a custom one by index i, or an essential by id. */
 function suppSheet(i, id) {

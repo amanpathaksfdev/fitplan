@@ -635,3 +635,6 @@ details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
 .mstrip-n { font-size: 20px; font-variant-numeric: tabular-nums; } .mstrip-n span { font-size: 13px; font-weight: 500; color: var(--mut); }
 .mstat { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--line); color: var(--mut); }
 .mstat.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); } .mstat.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); } .mstat.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.needp { color: var(--bad); font-weight: 600; white-space: nowrap; }
+.needcard { border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
+.chip.needchip { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: var(--badbg); }
