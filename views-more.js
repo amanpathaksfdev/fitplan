@@ -219,5 +219,5 @@ function viewStats() {
       + `<div class="small">Top set: <b>${top[top.length - 1].value} kg</b> · best estimated 1-rep max: <b>${best.toFixed(1)} kg</b> · sessions: ${top.length}</div>`
       : `<div class="mut small" style="margin-top:8px">Log this exercise in Train to see your progress line${ex.target ? ` against the week-12 target (${ex.target} kg)` : ""}.</div>`}</div>`;
   return h + sect("s_str", "💪 Strength", "levels, volume, lift trends", cStr, true) + sect("s_nut", "🍽️ Nutrition and consistency", "calories, protein, 28-day heatmap", cNut)
-    + sect("s_rec", "🔋 Recovery", "muscles, readiness trend", cRec) + sect("s_badge", "🏅 Challenges and badges", "", cBadge);
+    + sect("s_rec", "🔋 Recovery", "muscles, recovery score trend", cRec) + sect("s_badge", "🏅 Challenges and badges", "", cBadge);
 }

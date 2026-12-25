@@ -95,7 +95,8 @@ h2.sect { font-size: 16px; color: var(--pri-d); margin: 18px 4px 8px; }
 .swap { border-top: 1px solid var(--line2); padding: 8px 0; } .swap:first-of-type { border-top: 0; }
 .tick { cursor: pointer; } .tick .box { font-size: 18px; width: 26px; flex: none; }
 .tick.done b, .tick.done .body { text-decoration: line-through; opacity: .5; } .tick.done .kc { opacity: .5; }
-.recrow { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: var(--s2); margin: 4px 0; } .recrow .chip { padding: 5px 8px; font-size: 12px; }
+.recrow { margin: 8px 0 10px; } .recrow .rl { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 5px; } .recrow .rl .ico { color: var(--mut); }
+.recrow .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } .recrow .chip { justify-content: center; text-align: center; padding: 7px 2px; font-size: 12px; min-width: 0; }
 .lvl { padding: 8px 0; border-top: 1px solid var(--line2); cursor: pointer; } .lvl:first-of-type { border-top: 0; }
 .lvlegend { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 4px 0 2px; } .lvlegend i, i.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
 .card.deload { border: 2px solid var(--warn); }
@@ -496,6 +497,7 @@ details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
 .mtile i { color: #fff; }
 /* v34: line icons in tiles, chips and buttons */
 .hico svg { width: 19px; height: 19px; }
+.remh { display: flex; align-items: center; gap: 8px; } .remi { flex: none; width: 26px; height: 26px; border-radius: 9px; display: inline-grid; place-items: center; } .remi svg { width: 15px; height: 15px; } .remh + div { padding-left: 34px; margin-top: -2px; }
 .ei { display: inline-flex; vertical-align: -3px; margin-right: 6px; } .ei svg { width: 15px; height: 15px; } .ei.em { vertical-align: -.2em; margin-right: .28em; } .ei.em svg { width: 1.1em; height: 1.1em; }
 .pstats .ei { margin: 0; } .pstats .ei svg { width: 22px; height: 22px; } .sessstrip .ei { margin-right: 4px; }
 .mtile .me { display: inline-flex; } .mtile .me svg { width: 20px; height: 20px; }

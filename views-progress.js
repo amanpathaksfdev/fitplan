@@ -1,6 +1,6 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Recovery check-in (readiness → lighter session / deload week) and strength levels vs bodyweight standards. */
-const REC_ROWS = [["sleep", "😴 Sleep", ["Awful", "Poor", "OK", "Good", "Great"]], ["sore", "💢 Soreness", ["None", "Mild", "Some", "Sore", "Very"]], ["energy", "⚡ Energy", ["Drained", "Low", "OK", "Good", "Great"]]];
+const REC_ROWS = [["sleep", "bed", "Sleep", ["Awful", "Poor", "OK", "Good", "Great"]], ["sore", "pulse", "Soreness", ["None", "Mild", "Some", "Sore", "Very"]], ["energy", "bolt", "Energy", ["Drained", "Low", "OK", "Good", "Great"]]];
 
 /** The session type for a day: the week's phase, made lighter if the check-in's advice was applied. */
 function dayPhase(k) {
@@ -11,12 +11,12 @@ function readinessOn(k) { return Recovery.readiness(getLog(k).recovery); }
 
 function recoveryCard(k) {
   const r = getLog(k).recovery || {}, rd = Recovery.readiness(r), wo = workoutOn(k), lighter = rd && (rd.mode === "light" || rd.mode === "recover");
-  const rows = REC_ROWS.map(([f, label, opts]) => `<div class="recrow"><span class="small">${label}</span><div class="chips">${(f === "sore" ? opts.map((o, i) => [o, i + 1]).reverse() : opts.map((o, i) => [o, i + 1])).map(([o, v]) => `<button class="chip ${r[f] === v ? "sel" : ""}" data-act="recSet" data-f="${f}" data-v="${v}">${o}</button>`).join("")}</div></div>`).join("")
+  const rows = REC_ROWS.map(([f, ic, label, opts]) => `<div class="recrow"><span class="rl">${icon(ic, 16, 2.2)}${label}</span><div class="chips">${(f === "sore" ? opts.map((o, i) => [o, i + 1]).reverse() : opts.map((o, i) => [o, i + 1])).map(([o, v]) => `<button class="chip ${r[f] === v ? "sel" : ""}" data-act="recSet" data-f="${f}" data-v="${v}">${o}</button>`).join("")}</div></div>`).join("")
     + `<div class="tiny mut" style="margin-top:2px">Worst on the left, best on the right in every row.</div><div class="row" style="margin-top:6px;gap:8px"><label class="small" style="flex:1">Hours slept <input type="number" inputmode="decimal" step="0.5" data-rec="hours" value="${r.hours || ""}" placeholder="e.g. 7" style="width:80px;display:inline-block"></label>
       <button class="chip ${r.pain ? "sel" : ""}" data-act="recPain">⚠️ Sharp / joint pain</button></div>`;
   if (!rd) return `<h2>🔋 Recovery check-in</h2><div class="tiny mut" style="margin-bottom:6px">10 seconds each morning. It tunes today's session${wo ? ` (${esc(wo.title)})` : ""} and spots when you need a deload week.</div>${rows}`;
   const applied = r.applied && wo;
-  return `<div class="row between"><h2 style="margin:0">🔋 Readiness</h2><span class="badge ${rd.level}">${esc(rd.label)}</span></div>
+  return `<div class="row between"><h2 style="margin:0">🔋 Recovery score</h2><span class="badge ${rd.level}">${esc(rd.label)}</span></div>
     <div class="row" style="gap:12px;margin-top:6px">${ring(rd.score)}<div class="small" style="flex:1">${esc(wo ? rd.text : rd.mode === "go" ? "Well recovered. Enjoy the rest day." : "Rest day today: walk, stretch and get to bed on time.")}</div></div>
     ${wo && lighter ? (applied ? `<div class="note good" style="margin-top:8px">✓ <b>${r.applied === "light" ? "Lighter" : "Recovery"} session is on.</b> The Train tab shows fewer sets and lighter weights. <button class="chip" data-act="recUndo">Undo</button></div>`
       : `<button class="btn full" style="margin-top:8px" data-act="recApply" data-v="${rd.mode}">Use the ${rd.mode === "light" ? "lighter" : "recovery"} session today</button>`) : ""}
@@ -37,7 +37,7 @@ function deloadState(k) {
 }
 function deloadCard(k) {
   const a = deloadState(k);
-  if (a.why === "planned-soon") return `<div class="note info">🔋 Your readiness has been low, but a planned deload starts <b>${fmtDate(a.plannedSoon)}</b>. Hold steady until then: use lighter sessions on bad days.</div>`;
+  if (a.why === "planned-soon") return `<div class="note info">🔋 Your recovery score has been low, but a planned deload starts <b>${fmtDate(a.plannedSoon)}</b>. Hold steady until then: use lighter sessions on bad days.</div>`;
   if (!a.suggest) return "";
   return `<div class="card deload"><h2>🛌 Time for a deload week?</h2><div class="small">${esc(a.reason)}</div>
     <div class="small" style="margin-top:6px">A deload is a week at <b>half the sets and about 10% lighter</b>. Fatigue drops, and you usually come back stronger. Your next planned deload adjusts around it.</div>
@@ -48,7 +48,7 @@ function deloadCard(k) {
 function recoveryTrendCard(k) {
   const days = Array.from({ length: 28 }, (_, i) => L.addDays(k, i - 27)), vals = days.map(d => (readinessOn(d) || {}).score || 0), got = vals.filter(Boolean);
   const wk = [0, 1, 2, 3].map(w => { const xs = vals.slice(w * 7, w * 7 + 7).filter(Boolean); return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : "—"; });
-  return `<div class="card"><h2>🔋 Readiness (28 days)</h2>${got.length ? barChart({ items: days.map((d, i) => ({ label: L.parseKey(d).getDate(), value: vals[i] })), band: [70, 100] })
+  return `<div class="card"><h2>🔋 Recovery score (28 days)</h2>${got.length ? barChart({ items: days.map((d, i) => ({ label: L.parseKey(d).getDate(), value: vals[i] })), band: [70, 100] })
     + `<div class="tiny mut">Green = 70+ (good to go). Weekly averages: ${wk.join(" → ")}. Two weeks below 55 triggers a deload suggestion.</div>`
     : `<div class="small mut">Do the morning check-in on the Today tab to see your recovery trend.</div>`}</div>`;
 }

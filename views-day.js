@@ -48,13 +48,16 @@ function nutriBox(k) {
     ${goalMode() !== "cut" ? `<div class="tiny mut">Goal: ${{ maintain: "Maintain", bulk: "Lean bulk" }[goalMode()]} · calories follow your maintenance estimate</div>` : D().adjust.kcalDelta ? `<div class="tiny mut">Calories adjusted ${D().adjust.kcalDelta > 0 ? "+" : ""}${D().adjust.kcalDelta} kcal from check-ins</div>` : ""}`;
 }
 
+const REM_LEAD = /^\s*(?:[\u{1F000}-\u{1FAFF}\u2300-\u23FF\u2600-\u27BF](?:\uFE0F|\u200D[\u{1F000}-\u{1FAFF}])*\s*)+/u;
+const REM_ICON = { water: ["drop", "sky"], steps: ["steps", "violet"], weigh: ["weigh", "pink"], meal: ["food", "coral"], prep: ["food", "amber"], night: ["moon", "violet"] };
+const remIcon = kind => { const [ic, tint] = REM_ICON[kind] || ["clock", "sky"]; return `<span class="remi t-${tint}">${icon(ic, 15, 2.2)}</span>`; };
 function reminderBox() {
   if (UI.viewDate !== TODAY) return "";
   const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes(), nowAdj = nowM < 300 ? nowM + 1440 : nowM, r = L.reminders(reminderItems(TODAY), nowM);
   const inTxt = it => { const d = L.minutesOf(it.time) - nowAdj; return d >= 60 ? `in ${Math.floor(d / 60)} h ${d % 60} min` : `in ${d} min`; };
   return `<h2>⏰ Reminders</h2>${r.overdue.length ? r.overdue.slice(-3).map(it => `<div class="item"><div class="t">${esc(it.time)}</div>
-      <div class="body"><b>${esc(it.title)}</b>${it.detail ? `<div class="${it.kind === "meal" ? "supp" : "tiny mut"}">${it.kind === "meal" ? "💊 " : ""}${esc(it.detail)}</div>` : ""}</div>
-      <button class="btn sm sec" data-act="doneRem" data-kind="${it.kind}" data-i="${it.i == null ? "" : it.i}">${{ weigh: "Log", water: "+250 ml", steps: "📋 Steps", prep: "Open" }[it.kind] || "Done"}</button></div>`).join("")
+      <div class="body"><div class="remh">${remIcon(it.kind)}<b>${esc(it.title.replace(REM_LEAD, ""))}</b></div>${it.detail ? `<div class="${it.kind === "meal" ? "supp" : "tiny mut"}">${it.kind === "meal" ? "💊 " : ""}${esc(it.detail.replace(REM_LEAD, ""))}</div>` : ""}</div>
+      <button class="btn sm sec" data-act="doneRem" data-kind="${it.kind}" data-i="${it.i == null ? "" : it.i}">${{ weigh: "Log", water: "+250 ml", steps: "Steps", prep: "Open" }[it.kind] || "Done"}</button></div>`).join("")
     : `<div class="small" style="color:var(--ok)">✓ All caught up</div>`}
     ${r.next ? `<div class="small mut" style="margin-top:6px">Next: <b>${esc(r.next.time)} ${esc(r.next.title)}</b> ${inTxt(r.next)}${r.next.detail ? ` · ${r.next.kind === "meal" ? "💊 " : ""}${esc(r.next.detail)}` : ""}</div>` : ""}`;
 }

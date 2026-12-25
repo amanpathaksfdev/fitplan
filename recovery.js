@@ -1,5 +1,5 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
-/* Recovery: daily readiness from sleep, soreness and energy; lighter-session and deload-week advice. No DOM. */
+/* Recovery: daily recovery score from sleep, soreness and energy; lighter-session and deload-week advice. No DOM. */
 (function (root) {
   const MODES = {
     go: { label: "Good to go", level: "good", text: "Train as planned and chase your rep targets." },
@@ -50,8 +50,8 @@
     if (!twoPoorWeeks && !crashing) return { ...base, suggest: false, why: "fine" };
     if (o.plannedSoon) return { ...base, suggest: false, why: "planned-soon", plannedSoon: o.plannedSoon };
     const reason = twoPoorWeeks
-      ? `Your readiness averaged ${avgPrev} and then ${avgThis} over the last 2 weeks (below 55 both weeks).${o.liftDrops >= 2 ? ` ${o.liftDrops} lifts also went backwards.` : ""}`
-      : `Readiness is down to ${avgThis} this week and ${o.liftDrops} lifts went backwards. That's fatigue piling up.`;
+      ? `Your recovery score averaged ${avgPrev} and then ${avgThis} over the last 2 weeks (below 55 both weeks).${o.liftDrops >= 2 ? ` ${o.liftDrops} lifts also went backwards.` : ""}`
+      : `Your recovery score is down to ${avgThis} this week and ${o.liftDrops} lifts went backwards. That's fatigue piling up.`;
     return { ...base, suggest: true, reason };
   }
 
