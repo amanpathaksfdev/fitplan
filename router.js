@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Hash routes (#/train/mobility) over the existing UI.tab views. Back closes sheets, a refresh keeps your place, and ?tab= links still work. */
 const Router = (() => {
   const PATH = { today: "today", eat: "meals", week: "meals/week", recipes: "meals/recipes", supps: "meals/supplements", train: "train", mobility: "train/mobility", stats: "performance", body: "performance/progress", profile: "me", posing: "me/posing", health: "me/health", budget: "me/budget", data: "me/data" };

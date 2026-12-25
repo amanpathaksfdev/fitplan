@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Visual refresh + new components (loaded after the base styles in index.html). */
 header { background: linear-gradient(135deg, #0b5c7a 0%, #138a8a 100%); box-shadow: 0 2px 12px rgba(0, 0, 0, .12); }
 [data-theme="dark"] header { background: linear-gradient(135deg, #0a3550 0%, #0c5050 100%); }

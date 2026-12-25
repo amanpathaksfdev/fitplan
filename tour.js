@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* First-run tour: a spotlight on one part of the screen at a time, with a short card. Replay from Settings. */
 const TOUR = [
   { ic: "👋", t: "Welcome to FitPlan", x: "A 30-second tour. Everything you log stays on this phone." },

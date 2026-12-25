@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Animated low-poly figure: a 2D skeleton posed by keyframes (joint angles or hand/foot targets solved with 2-bone IK),
  * drawn as faceted SVG polygons, with the working muscles shaded on the figure. Views: "side" (facing right), "front", "back".
  * © 2026 Aman Pathak. All rights reserved. */

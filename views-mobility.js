@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Warm-up, cool-down and rest-day mobility built from the day's muscles, with a guided timer player. */
 const drillFrames = d => (d.lib ? [0, 1].map(i => `anim/mob-${d.id}-${i}.jpg`) : []);
 const doseText = d => (d.general ? "2–3 min, easy pace" : `${d.sec ? `${d.sec} s hold` : `${d.reps} reps`}${d.side ? " each side" : ""}`);

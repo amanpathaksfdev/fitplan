@@ -1,26 +1,67 @@
-Copyright (c) 2026 Aman Pathak. All rights reserved.
+FitPlan: Copyright (c) 2026 Aman Pathak. All rights reserved.
 
-FitPlan, including its source code, design, text, meal plans, workout programs,
-icons and app artwork (the "Software"), is proprietary and confidential to
-Aman Pathak.
+1. OWNERSHIP
+FitPlan, including its source code, structure, selection and arrangement of
+content, user interface and design, meal plans, recipes text, workout programs,
+generated plan logic, copy, icons, animations and artwork (the "Software"), is
+the original work of, and is proprietary and confidential to, Aman Pathak
+("the Author"). Copyright subsists in it from the moment of creation, whether
+or not it is registered. Dated commit history in this repository records when
+and by whom each part was written.
 
-No license is granted. Without the prior written permission of Aman Pathak,
-you may not copy, modify, merge, publish, distribute, sublicense, sell, host,
-or create derivative works of the Software, in whole or in part, or use it for
-any commercial or non-commercial purpose other than using the official app at
-https://amanpathaksfdev.github.io/fitplan/.
+2. NO LICENSE GRANTED
+No licence, express or implied, is granted. Without the Author's prior written
+permission you may not: copy, reproduce, modify, merge, translate, adapt,
+publish, distribute, sublicense, sell, rent, host, mirror or frame the
+Software or any part of it; create derivative or substantially similar works
+from it; extract its content, data or logic into another product or service;
+or use it for any commercial or non-commercial purpose other than using the
+official app at https://amanpathaksfdev.github.io/fitplan/ as an end user.
 
-The Software is publicly viewable on GitHub only so that it can be served by
-GitHub Pages. Viewing and forking within GitHub, as allowed by the GitHub Terms
-of Service, does not grant any of the rights listed above.
+3. NO SCRAPING, NO AI TRAINING, NO REVERSE ENGINEERING
+You may not scrape, crawl, bulk-download or otherwise harvest the Software, and
+you may not use it, in whole or in part, to train, fine-tune, evaluate or
+prompt any machine-learning or AI system, or build a dataset, without written
+permission. You may not remove, alter or obscure copyright notices, authorship
+or provenance markers.
+
+4. PUBLIC VISIBILITY IS NOT PERMISSION
+The repository is publicly viewable only so that GitHub Pages can serve the
+app. Viewing, and forking within GitHub as the GitHub Terms of Service allow,
+does not grant any right listed above.
+
+5. ENFORCEMENT
+Any use outside this licence is an infringement. The Author reserves all
+remedies available under law, including injunctions, damages or an account of
+profits, takedown notices to hosting providers and app stores, and recovery of
+legal costs. This notice is governed by the laws of India, and the courts of
+India have jurisdiction, without limiting the Author's rights in any other
+country where an infringement occurs.
+
+6. THIRD-PARTY COMPONENTS
+Third-party material remains under its own licence; see THIRD_PARTY_NOTICES.md.
+Those licences apply only to those components and do not extend to the rest of
+the Software.
+
+7. PRIVACY AND YOUR DATA
+FitPlan runs on your device. Your logs, photos, health details and settings are
+stored in your browser on your phone. The Author runs no server for them and
+does not collect, see, sell or share them. Backups and shares you create are
+your own to keep safe. If you clear browser data or lose the device without a
+backup, the data cannot be recovered by the Author.
+
+8. NOT MEDICAL ADVICE; NO WARRANTY; LIMITATION OF LIABILITY
+FitPlan is general fitness and nutrition information. It is not medical advice
+and does not replace a doctor, dietitian or qualified trainer. Check with a
+professional before changing your diet or exercise, especially with a health
+condition, injury, pregnancy or medication. You use the Software at your own
+risk.
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING ACCURACY, FITNESS FOR A PARTICULAR PURPOSE
+AND NON-INFRINGEMENT. TO THE FULLEST EXTENT PERMITTED BY LAW, THE AUTHOR IS NOT
+LIABLE FOR ANY INJURY, HEALTH OUTCOME, LOSS OF DATA, OR DIRECT, INDIRECT,
+INCIDENTAL OR CONSEQUENTIAL LOSS ARISING FROM THE USE OF, OR INABILITY TO USE,
+THE SOFTWARE.
 
 Requests for permission: contact Aman Pathak through
 https://github.com/amanpathaksfdev.
-
-Third-party components included in the Software remain under their own
-licenses; see THIRD_PARTY_NOTICES.md. Those licenses apply only to those
-components.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED. IT IS NOT MEDICAL ADVICE. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.

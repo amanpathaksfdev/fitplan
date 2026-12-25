@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Food, Body, Money and Stats views. */
 /** Meals › Plan: targets, the weekly plan, last 7 days, shopping. */
 function viewWeek() {

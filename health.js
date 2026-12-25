@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Health engine: baseline blood tests (interpretation) and an advisory supplement guide. No DOM. Not medical advice. */
 (function (root) {
   // ---------- baseline tests ----------

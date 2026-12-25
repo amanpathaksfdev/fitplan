@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Today and Train views. */
 function dateBar(k) {
   const wi = weekInfo(k);

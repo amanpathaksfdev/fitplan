@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Meal rhythm: learns your usual eating times and skip habits from the log. Pure logic, no DOM.
  * A sample is one meal on one past day: { key, label, date, planned: "HH:MM", ate: "HH:MM"|null, skipped, missed }. */
 (function (root) {

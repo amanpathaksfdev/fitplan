@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Side menu: a hideable drawer on phones (☰ or swipe from the left edge), docked on wide screens. Add new pages to NAV_GROUPS / NAV_TOOLS. */
 const NAV_GROUPS = [
   { id: "today", ic: "today", lb: "Today", views: [["today", "Today", "today"]] },

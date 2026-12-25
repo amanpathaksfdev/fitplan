@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Me › Health (numbers, reports, tests), the Meals › Supplements card, and the recipe builder. */
 
 function profileCard() {

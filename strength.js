@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Strength levels: estimated 1-rep max vs bodyweight-based standards (Beginner → Elite) for the main lifts. No DOM. */
 (function (root) {
   const LEVELS = ["Beginner", "Novice", "Intermediate", "Advanced", "Elite"];

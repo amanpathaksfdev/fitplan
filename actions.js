@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Sheets, demo data, rendering and event handling. */
 function recRefresh() { const b = document.getElementById("recbox"); if (b) { const t = document.createElement("div"); t.innerHTML = recoveryCard(UI.viewDate); decorate(t); Morph.into(b, t.innerHTML); } else render(); }
 function tickRow(el, on) { el.classList.toggle("done", !!on); el.querySelector(".box").textContent = on ? "✅" : "⬜"; }
@@ -28,6 +29,9 @@ function settingsSheet() {
     <h3>Reminders on your phone</h3><p class="small mut">Download a calendar file with every meal, supplement, water, gym and bedtime reminder (repeating, with alerts). Open it and tap <b>Add all</b> (iPhone) or import it into Google Calendar (Android).</p>
     <button class="btn" data-act="ics">📅 Add reminders to calendar</button>
     <h3>Help</h3><button class="btn sec" data-act="tourStart">🧭 Replay the tour</button>
+    <h3>About & legal</h3><p class="small mut">FitPlan © 2026 Aman Pathak. All rights reserved. No part of the app, its plans, text or design may be copied or reused without written permission.</p>
+    <p class="small mut"><b>Your data</b> stays on this phone. The app has no server that sees it. Back it up from Me › Data.</p>
+    <p class="small mut"><b>Not medical advice.</b> This is general fitness and nutrition information. Check with a doctor before changing your diet or training, especially with a health condition, injury or pregnancy. Use at your own risk; the author is not liable for outcomes or lost data.</p>
     <h3>Step sync</h3><p class="small mut">Apple Health and Google Fit don't let web apps read your steps directly. Use the 2-tap shortcut instead.</p>
     <button class="btn sec" data-act="stepHelp">👟 How to sync steps</button>
     <h3>Backups & moving to a new phone</h3><p class="small mut">Weekly backups, restore and automatic snapshots are under Me › Data.</p>

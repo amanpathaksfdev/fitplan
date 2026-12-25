@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Reschedule a day: gym time today, skip / move / push the week back, or train on a rest day. */
 const plannedWd = wd => !!workoutFor(wd);
 const shortDay = k => `${L.weekdayKey(k)} ${L.parseKey(k).getDate()}`;

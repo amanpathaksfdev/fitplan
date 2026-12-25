@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Weekly grocery list and meal-prep planner, both built from the current meal plan (including swaps). */
 const weekPlan = () => Object.fromEntries(WEEK.map(wd => [wd, dayPlanFor(wd)]));
 const handEdited = () => WEEK.reduce((a, wd) => a + dayPlanFor(wd).meals.filter(m => m.edited && !(m.parts || []).length && m.kcal).length, 0);

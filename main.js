@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* App start-up: runs after every other script has loaded. */
 // Keep reminders fresh while the app stays open on Today.
 setInterval(() => { if (UI.tab === "today" && UI.viewDate === TODAY) { const rb = document.getElementById("remindbox"); if (rb) { const t = document.createElement("div"); t.innerHTML = reminderBox(); decorate(t); Morph.into(rb, t.innerHTML); const sm = document.getElementById("attn-sum"); if (sm) Morph.into(sm, attnSummary(TODAY)); } } }, 60000);

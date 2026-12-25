@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* FitPlan core: state, helpers, charts, timer, photos, reports. Shared globals used by views.js and actions.js. */
 window.PLAN = window.PLAN || {};
 const L = window.Logic, PLAN = window.PLAN, FOODS = window.FOODS || [];

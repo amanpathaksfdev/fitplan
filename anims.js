@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Movement library for the animated figure (shared helpers; movements are added by anims-*.js).
  * 200×200 world, floor at y 190 (ankles at 186), side-view figure faces right.
  * keys = poses, dur = seconds from each pose to the next (looping), hold = pause at a pose before moving.

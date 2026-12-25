@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Flexible schedule: exact gym time per person, per-date changes (skip, move, push back, train on a rest day, different time),
  * and meal times rebuilt around the real session. No DOM.
  * Meal rows keep their positions (logged meals are stored by row index); only times and labels change, new rows go at the end,

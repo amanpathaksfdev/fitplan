@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Exercise demos & library, workout focus mode, WhatsApp group + partner challenge, check-ins, adaptive calories, badges. */
 const EXLIB = window.EXLIB || [];
 const CDN = "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/";

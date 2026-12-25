@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Plays the animated figures: only those on screen are redrawn (~30 fps). Respects "reduce motion". */
 const Fig = (() => {
   const live = new Set(), state = new WeakMap();

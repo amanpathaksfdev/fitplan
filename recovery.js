@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Recovery: daily readiness from sleep, soreness and energy; lighter-session and deload-week advice. No DOM. */
 (function (root) {
   const MODES = {

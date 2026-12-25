@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Setup wizard: builds (or edits) a person's profile, then their plan. */
 /** For now every new install is a tester: the first screen asks for the tester token. Set to false to open setup to everyone. */
 const TESTER_GATE = true;

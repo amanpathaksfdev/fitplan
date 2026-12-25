@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Recipes: compact searchable cards (lazy-loaded), detailed recipe sheet with servings and household measures,
  * recipe ingredients into the grocery list, and swapping meal-prep tasks for a recipe or your own item. */
 // grams per household unit: [grams, unit, plural]

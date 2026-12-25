@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Me pages: profile (photo, details, records), health reports (CBC and more) with history, and data/backups. */
 const BLOOD = ["", "A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 const PERSONAL = [["dob", "Date of birth", "date"], ["blood", "Blood group", "blood"], ["allergies", "Allergies", "text", "e.g. peanuts, penicillin"], ["meds", "Regular medicines", "text", "name + dose"],

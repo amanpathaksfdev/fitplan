@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Mobility: dynamic warm-ups before lifting, static stretches after, rest-day routines, all matched to the muscles being trained. No DOM.
  * Dynamic drills warm muscles through their range without the small strength loss long static holds can cause, so static holds come after training.
  * Post-workout holds of 30–45 s per muscle build flexibility over time; they relax you but barely reduce next-day soreness. */

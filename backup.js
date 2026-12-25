@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Backups: automatic weekly snapshots kept inside the app, a weekly one-tap "save to phone" (share sheet → Files / Drive),
  * and a request for persistent storage so the browser doesn't clear data on its own.
  * Web apps can't write files to the phone silently; saving a file always needs one tap. */

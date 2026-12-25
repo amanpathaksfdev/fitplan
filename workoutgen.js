@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Workout generator: split by training days, equipment, experience, sex, age and injuries, with starting weights. No DOM. */
 (function (root) {
   // pattern → [full gym, dumbbells at home, bodyweight only]

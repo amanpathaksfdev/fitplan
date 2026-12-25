@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Muscle maps: targets per exercise and workout, muscle recovery heatmap, weekly volume heatmap. */
 const LIB_BY_ID = Object.fromEntries((window.EXLIB || []).map(e => [e.id, e]));
 const LIB_BY_NAME = Object.fromEntries((window.EXLIB || []).map(e => [e.n, e]));

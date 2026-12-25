@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Posing: progress-photo poses and the classic bodybuilding poses, each with cues, the muscles it shows,
  * a YouTube tutorial (tap to play) and one-tap capture into progress photos. */
 const POSE_TIPS_VIDEO = { id: "FQwrkrG0z2U", title: "Posing tips with Classic Physique Mr. Olympia", ch: "Chris Bumstead" };

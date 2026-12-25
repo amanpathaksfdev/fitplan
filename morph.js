@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Smooth updates: patch the live DOM to match new HTML instead of replacing it, so unchanged parts don't flash,
  * animations don't restart, images don't reload and inputs keep focus. */
 const Morph = (() => {

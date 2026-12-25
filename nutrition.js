@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Nutrition engine: ingredients, Indian dishes (recipes), meal templates and the 7-day meal-plan generator. No DOM: unit-tested with Node. */
 (function (root) {
   // ---------- ingredients: per 100 g (or 100 ml) → [name, kcal, protein, carbs, fat, fiber, diet] ----------

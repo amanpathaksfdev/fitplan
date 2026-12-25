@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Recovery check-in (readiness → lighter session / deload week) and strength levels vs bodyweight standards. */
 const REC_ROWS = [["sleep", "😴 Sleep", ["Awful", "Poor", "OK", "Good", "Great"]], ["sore", "💢 Soreness", ["None", "Mild", "Some", "Sore", "Very"]], ["energy", "⚡ Energy", ["Drained", "Low", "OK", "Good", "Great"]]];
 

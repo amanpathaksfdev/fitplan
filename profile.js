@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Profile engine: BMI, BMR/TDEE and daily targets from the setup answers. No DOM: unit-tested with Node. */
 (function (root) {
   const PAL_JOB = { desk: 1.2, standing: 1.375, active: 1.55 };

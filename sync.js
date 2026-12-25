@@ -1,3 +1,4 @@
+/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Tester snapshot sharing: weekly upload of app data + low-res progress photos to a private GitHub repo,
  * using a token the tester pastes once (fine-grained, limited to that repo). Off until the tester consents.
  * The token never leaves this phone except in the Authorization header to api.github.com. */
