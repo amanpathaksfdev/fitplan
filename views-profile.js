@@ -72,7 +72,7 @@ function testSheet(id) {
   const lines = [lo, hi].filter(v => v != null && isFinite(v)).map((v, i) => ({ value: v, color: "#12b886", label: i === 0 && lo != null ? `low ${v}` : `high ${v}` }));
   openSheet(`<div class="row between"><h2 style="margin:0">${esc(def.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
     <div class="small mut" style="margin:4px 0 8px">${esc(def.why)}</div>
-    ${h.length > 1 ? lineChart({ from: h[0].date, to: h[h.length - 1].date, series: [{ points: h, color: "#5b4bf5", dots: true }], hlines: lines }) : ""}
+    ${h.length > 1 ? lineChart({ from: h[0].date, to: h[h.length - 1].date, series: [{ points: h, color: accent(), dots: true }], hlines: lines }) : ""}
     <table><tr><th>Date</th><th class="r">${esc(def.unit)}</th><th class="r">Result</th></tr>${h.slice().reverse().map(p => { const it = Health.interpret(id, p.value, pr); return `<tr><td>${esc(fmtDate(p.date))}${p.lab ? ` <span class="tiny mut">${esc(p.lab)}</span>` : ""}</td><td class="r">${r1(p.value)}</td><td class="r">${it ? `<span class="badge ${it.level}">${esc(it.label)}</span>` : ""}</td></tr>`; }).join("")}</table>
     <p class="tiny mut">Normal range shown is for ${pr.sex === "female" ? "women" : "men"}${lo != null || hi != null ? `: ${lo != null ? lo : "–"} to ${hi != null && isFinite(hi) ? hi : "–"} ${esc(def.unit)}` : ""}. Retest about every ${def.months} months.</p>`);
 }

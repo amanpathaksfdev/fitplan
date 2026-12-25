@@ -24,7 +24,7 @@ function blankProfile() {
 function fresh() { return { version: 1, active: null, start: nextMonday(TODAY), settings: {}, profiles: {} }; }
 /** Fills in fields added in later versions so old backups keep working. */
 function normalize(s) {
-  s.settings = Object.assign({ theme: "auto", sound: true, bar: 20, ezBar: 10, nav: "bottom" }, s.settings || {});
+  s.settings = Object.assign({ theme: "auto", style: "aurora", sound: true, bar: 20, ezBar: 10, nav: "bottom" }, s.settings || {});
   s.profiles = s.profiles || {};
   Object.keys(s.profiles).forEach(n => {
     const p = s.profiles[n] = Object.assign(blankProfile(), s.profiles[n] || {});
@@ -181,9 +181,15 @@ const chk = (on, pr) => `<span class="chk ${on ? "on" : ""} ${pr ? "pr" : ""}">$
 // ---------- theme, sound, feedback ----------
 function applyTheme() {
   const t = S.settings.theme, dark = t === "dark" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#1e1b4b" : "#4338ca";
+  const st = LOOKS.some(x => x.id === S.settings.style) ? S.settings.style : "aurora";
+  document.documentElement.dataset.theme = dark ? "dark" : "light"; document.documentElement.dataset.style = st;
+  document.querySelector('meta[name="theme-color"]').content = (LOOKS.find(x => x.id === st).bar)[dark ? 1 : 0];
 }
+const LOOKS = [{ id: "aurora", name: "Aurora", sub: "Vivid indigo", sw: ["#4f46e5", "#7c3aed", "#c026d3"], bar: ["#4338ca", "#1e1b4b"] },
+  { id: "pearl", name: "Pearl", sub: "Ivory & teal", sw: ["#f6f3ee", "#0f766e", "#c9a25c"], bar: ["#12403b", "#0d2623"] },
+  { id: "obsidian", name: "Obsidian", sub: "Black & silver", sw: ["#0b0c10", "#9aa4ff", "#f2f3f5"], bar: ["#0f1115", "#000000"] }];
+/** The current accent colour, for charts (SVG strokes can't read CSS variables reliably). */
+const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--pri").trim() || "#5b4bf5";
 let audio = null;
 function ensureAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch (e) { audio = null; } }
 function beep() {

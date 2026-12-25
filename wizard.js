@@ -77,7 +77,7 @@ function wizardBody() {
   }
   return "";
 }
-/** First-run "I'm a tester" block: consent + token for weekly snapshot sharing (optional). */
+/** First-run "I'm a tester" block: consent + token for daily snapshot sharing (optional). */
 function testerBlock() {
   const c = syncCfg(), open = UI.wiz.tester || c.token;
   return `<div class="tester ${open ? "open" : ""}"><button class="chip" data-act="wTester">🧪 ${open ? "Debug data" : "I'm a tester (I have a token)"}</button>

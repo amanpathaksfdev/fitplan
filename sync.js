@@ -1,5 +1,5 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
-/* Tester snapshot sharing: weekly upload of app data + low-res progress photos to a private GitHub repo,
+/* Tester snapshot sharing: daily (11 pm) upload of all app data + progress photos to a private GitHub repo,
  * using a token the tester pastes once (fine-grained, limited to that repo). Off until the tester consents.
  * The token never leaves this phone except in the Authorization header to api.github.com. */
 const SYNC_DEFAULT_REPO = "amanpathaksfdev/fitplan-snapshots";
@@ -10,6 +10,14 @@ function scrubbed(st) {
   const c = JSON.parse(JSON.stringify(st || S));
   if (c.settings && c.settings.sync) c.settings.sync = { ...c.settings.sync, token: "" };
   return c;
+}
+/** Daily at 11 pm local; if that moment was missed (app closed), the next open catches up. */
+const SYNC_HOUR = 23;
+function syncDue(last, now = new Date()) {
+  const today = L.dateKey(now);
+  if (last === today) return false;
+  if (!last || last < L.addDays(today, -1)) return true;
+  return now.getHours() >= SYNC_HOUR;
 }
 const b64utf8 = s => { const bytes = new TextEncoder().encode(s); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); };
 const blobB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
@@ -48,10 +56,10 @@ const Sync = {
     const c = syncCfg();
     if (demoMode) throw new Error("Not available in demo mode");
     if (!c.on || !c.token) throw new Error("Turn on sharing and add a token first");
-    const who = safeName(c.name || S.active), base = `snapshots/${who}`;
-    await GH.put(`${base}/${TODAY}/data.json`, b64utf8(JSON.stringify(scrubbed(), null, 1)), `${who}: ${reason} snapshot ${TODAY}`);
+    const who = safeName(c.name || S.active), base = `snapshots/${who}`, day = L.dateKey(new Date());
+    await GH.put(`${base}/${day}/data.json`, b64utf8(JSON.stringify(scrubbed(), null, 1)), `${who}: ${reason} snapshot ${day}`);
     const sent = await Sync.pushPhotos();
-    c.last = TODAY; c.error = ""; save();
+    c.last = day; c.error = ""; save();
     return { photos: sent };
   },
   /** Uploads every photo not sent yet (one at a time, never twice at once). Returns how many went up. */
@@ -77,23 +85,27 @@ const Sync = {
     if (demoMode || !c.on || !c.token) return;
     Sync.pushPhotos().then(n => { if (n) { c.error = ""; save(); } }).catch(e => { c.error = e.message; save(); });
   },
-  /** Weekly, without a tap (runs on app start). */
+  /** Daily, without a tap: on app start, every minute while open, and when the app comes back to the front. */
   auto() {
     const c = syncCfg();
-    if (demoMode || !c.on || !c.token || !navigator.onLine) return;
-    if (c.last && L.addDays(c.last, 7) > TODAY) { Sync.photoSaved(); return; } // not due for the weekly copy: just send any queued photos
-    Sync.upload("weekly").then(r => toast(`☁️ Weekly snapshot shared${r.photos ? ` (+${r.photos} photos)` : ""}`)).catch(e => { c.error = e.message; save(); });
+    if (demoMode || !c.on || !c.token || !navigator.onLine || Sync._up) return;
+    if (!syncDue(c.last)) return;
+    if (Sync._failAt && Date.now() - Sync._failAt < 15 * 60000) return; // after an error, retry every 15 min, not every minute
+    Sync._up = true;
+    Sync.upload("daily").then(() => { Sync._failAt = 0; }).catch(e => { Sync._failAt = Date.now(); c.error = e.message; save(); }).finally(() => { Sync._up = false; });
   },
 };
 function syncCard() {
   const c = syncCfg();
   return `<div class="card"><h2>🧪 Debug data</h2>
     <label class="small" style="display:block"><input type="checkbox" data-sync="on" ${c.on ? "checked" : ""}> Share debug data with the developer</label>
-    <div class="tiny mut" style="margin-top:2px">Weekly, used only to test and improve FitPlan.</div>
+    <div class="tiny mut" style="margin-top:2px">Daily at 11 pm, used only to test and improve FitPlan.</div>
     <div class="grid2" style="margin-top:8px"><div><label class="f">Name (folder)</label><input data-sync="name" value="${esc(c.name || S.active || "")}" placeholder="name"></div>
       <div><label class="f">Repo</label><input data-sync="repo" value="${esc(c.repo)}"></div></div>
     <label class="f" style="margin-top:8px">Token</label><input type="password" data-sync="token" value="${esc(c.token)}" placeholder="github_pat_…" autocomplete="off">
     <div class="row wrap" style="margin-top:8px"><button class="btn sec sm" data-act="syncTest">Test connection</button><button class="btn sm okb" data-act="syncNow" ${c.on && c.token ? "" : "disabled"}>Upload now</button></div>
     <div class="tiny ${c.error ? "" : "mut"}" style="margin-top:6px${c.error ? ";color:var(--bad)" : ""}">${c.error ? "⚠️ " + esc(c.error) : c.last ? `Last shared ${esc(fmtDate(c.last))}` : "Not shared yet"}</div></div>`;
 }
-window.addEventListener("online", () => { if (S && S.settings) Sync.photoSaved(); }); // retry queued photos when back online
+window.addEventListener("online", () => { if (S && S.settings) { Sync.photoSaved(); Sync.auto(); } }); // retry queued photos when back online
+setInterval(() => { if (S && S.settings) Sync.auto(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S && S.settings) { Sync.photoSaved(); Sync.auto(); } });

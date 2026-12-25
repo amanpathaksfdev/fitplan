@@ -17,6 +17,7 @@ function settingsSheet() {
     <div class="row wrap" style="margin-bottom:10px"><button class="btn sec sm" data-act="editProfile">✎ Edit my profile & plan</button><button class="btn ghost sm" data-act="addPerson">＋ Add another person</button>${others.map(n => `<button class="btn ghost sm" data-act="switchProfile" data-v="${esc(n)}">Switch to ${esc(n)}</button>`).join("")}</div>
     <label class="f">12-week plan start date (a Monday works best)</label><input type="date" data-setting="start" value="${S.start}">
     <p class="tiny mut">Weeks 1–2 = ramp-in, weeks 7 and 12 = deload. The app adjusts sets and weights automatically.</p>
+    <label class="f">Look</label><div class="looks">${LOOKS.map(x => `<button class="look ${S.settings.style === x.id ? "sel" : ""}" data-act="look" data-v="${x.id}"><span class="sw">${x.sw.map(c => `<i style="background:${c}"></i>`).join("")}</span>${x.name}<small>${x.sub}</small></button>`).join("")}</div>
     <div class="grid2"><div><label class="f">Theme</label><select data-setting="theme">${[["auto", "Auto (phone setting)"], ["light", "Light"], ["dark", "Dark"]].map(([v, n]) => `<option value="${v}" ${S.settings.theme === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
       <div><label class="f">Rest-timer sound</label><select data-setting="sound"><option value="1" ${S.settings.sound ? "selected" : ""}>On</option><option value="0" ${S.settings.sound ? "" : "selected"}>Off</option></select></div>
       <div><label class="f">Barbell weight (kg)</label><input type="number" inputmode="decimal" data-setting="bar" value="${S.settings.bar}"></div>
@@ -382,6 +383,7 @@ const actions = {
   day: el => { UI.viewDate = L.addDays(UI.viewDate, Number(el.dataset.d)); UI.trainDay = null; render(); },
   today: () => { UI.viewDate = TODAY; UI.trainDay = null; render(); },
   settings: settingsSheet,
+  look(el) { S.settings.style = el.dataset.v; applyTheme(); save(); document.querySelectorAll(".look").forEach(b => b.classList.toggle("sel", b === el)); },
   closeSheet: () => { if (UI.flow) return actions.flowClose(); closeSheet(); render(); },
   waterSnooze: () => { const n = new Date(); mutLog(TODAY).waterSnooze = n.getHours() * 60 + n.getMinutes() + 30; save(); render(); toast("Water reminder in 30 min"); },
   water: el => { const d = Number(el.dataset.d); undoable(UI.viewDate, `${d > 0 ? "+" : "−"}${Math.abs(d * 1000)} ml`, () => { const l = mutLog(UI.viewDate); l.water = Math.max(0, Math.round(((l.water || 0) + d) * 100) / 100); }); },

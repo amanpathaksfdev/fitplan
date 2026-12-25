@@ -42,7 +42,7 @@ function viewBody() {
     <label class="f">Morning weight on ${fmtDate(k)} (kg)</label><input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="e.g. 72.4" style="margin-bottom:10px">
     <div class="grid3" style="margin-bottom:10px">${kpi("Start", startW.toFixed(1), "kg")}${kpi("Now (7-day avg)", nowW.toFixed(1), `${nowW - startW >= 0 ? "+" : ""}${(nowW - startW).toFixed(1)} kg`)}${kpi("Goal", goalW, goalMode() === "cut" ? `${Math.max(0, nowW - goalW).toFixed(1)} kg to go` : { maintain: "maintaining", bulk: "lean bulk" }[goalMode()])}</div>
     ${lineChart({ from, to, series: [{ points: [{ date: S.start, value: p.bwStart }, { date: end, value: p.goal }], color: "#a5a9c8", dash: "6 5", width: 2 },
-      { points: pts, color: "#b5adff", line: false, dots: true }, { points: ma, color: "#5b4bf5" }], hlines: [{ value: goalW, color: "#12b886", label: `goal ${goalW} kg` }] })}
+      { points: pts, color: "#b5adff", line: false, dots: true }, { points: ma, color: accent() }], hlines: [{ value: goalW, color: "#12b886", label: `goal ${goalW} kg` }] })}
     <div class="tiny mut">Dots = daily weigh-ins · solid line = 7-day average · dashed = the plan (${p.bwStart} → ${p.goal} kg over 12 weeks)</div>
     <div class="note ${adv.level === "good" ? "good" : adv.level === "warn" ? "warn" : "info"}" style="margin-top:10px"><b>Check-in:</b> ${esc(adv.text)}${eta ? `<br>At this rate you reach ${goalW} kg around <b>${eta}</b>.` : ""}${adjHtml}</div>
     ${adj.history.length ? `<div class="tiny mut">Calorie changes: ${adj.history.map(a => `${shortDate(a.date)} ${a.delta > 0 ? "+" : ""}${a.delta}`).join(" · ")} · now ${t.kcal} kcal <a href="#" data-act="undoAdjust">undo last</a></div>` : ""}</div>`;
@@ -165,7 +165,7 @@ function viewStats() {
   const hist = exHistory(ex.name, "9999-99-99"), top = hist.map(s => ({ date: s.date, value: Math.max(...s.sets.map(x => x.w || 0)) }));
   const best = hist.flatMap(s => s.sets).reduce((a, x) => Math.max(a, L.e1rm(x.w || 0, x.r)), 0);
   cStr += `<div class="card"><h2>💪 Strength progress</h2><select id="statEx">${names.map(n => `<option ${n === ex.name ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
-    ${top.length ? lineChart({ from: [S.start, top[0].date].sort()[0], to: [L.addDays(S.start, 84), k].sort()[1], series: [{ points: top, color: "#5b4bf5", dots: true }],
+    ${top.length ? lineChart({ from: [S.start, top[0].date].sort()[0], to: [L.addDays(S.start, 84), k].sort()[1], series: [{ points: top, color: accent(), dots: true }],
       hlines: ex.start != null ? [{ value: ex.start, color: "#a5a9c8", label: `start ${ex.start} kg` }, { value: ex.target, color: "#12b886", label: `wk-12 target ${ex.target} kg` }] : [] })
       + `<div class="small">Top set: <b>${top[top.length - 1].value} kg</b> · best estimated 1-rep max: <b>${best.toFixed(1)} kg</b> · sessions: ${top.length}</div>`
       : `<div class="mut small" style="margin-top:8px">Log this exercise in Train to see your progress line${ex.target ? ` against the week-12 target (${ex.target} kg)` : ""}.</div>`}</div>`;
