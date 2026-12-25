@@ -33,11 +33,12 @@ function suppsNeedPrice(pr) {
     ...(pr.customSupps || []).map((c, i) => (has(c) ? null : { id: c.id, name: c.name, i }))].filter(Boolean);
 }
 const needTag = '<span class="needp">● price needed</span>';
-const suppNudgeOn = () => { const pr = P() && P().profile; return !!pr && suppsNeedPrice(pr).length > 0 && !D().suppNudgeOff; };
+const suppSnoozed = () => !!D().suppSnooze && D().suppSnooze > TODAY;
+const suppNudgeOn = () => { const pr = P() && P().profile; return !!pr && suppsNeedPrice(pr).length > 0 && !suppSnoozed(); };
 /** Red card listing supplements without a price. skippable adds a "Not now" button that hides the Me-tab dot and this card. */
 function suppNeedCard(skippable) {
   const pr = P().profile, list = suppsNeedPrice(pr);
-  if (!list.length || (skippable && D().suppNudgeOff)) return "";
+  if (!list.length || (skippable && suppSnoozed())) return "";
   return `<div class="card needcard"><h2>💊 Add prices for your supplements ${skippable ? '<button class="chip" data-act="suppNudgeOff">Not now</button>' : ""}</h2><div class="tiny mut" style="margin:-4px 0 8px">You picked these in setup. Add the brand and price so your budget is accurate.</div>
     <div class="chips">${list.map(u => `<button class="chip needchip" data-act="suppEdit" ${u.i >= 0 ? `data-i="${u.i}"` : `data-id="${esc(u.id)}"`}>● ${esc(u.name)}</button>`).join("")}</div></div>`;
 }

@@ -261,7 +261,7 @@ const actions = {
     PLAN[S.active] = buildPlan(pr); if (powder) { D().mealEdits = {}; toast("Meal plan updated for the protein powder change"); }
     save(); render();
   },
-  suppNudgeOff: () => { D().suppNudgeOff = true; save(); render(); },
+  suppNudgeOff: () => { D().suppSnooze = L.addDays(TODAY, 1); save(); render(); toast("OK, we'll ask again tomorrow"); },
   suppEdit: el => suppSheet(el.dataset.id ? -1 : Number(el.dataset.i), el.dataset.id),
   suppSave: () => {
     const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, pr = D().profile, sid = UI.suppId;
