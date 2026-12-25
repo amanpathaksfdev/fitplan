@@ -185,6 +185,19 @@
     return n;
   }
 
+  /** Streak that forgives one missed day per week (never two in a row), so a single off day doesn't wipe weeks of effort. */
+  function streakSoft(scoreForKey, todayKey, threshold = 70, maxDays = 365) {
+    let days = 0, saves = 0, sinceSave = 99, prevMiss = false;
+    for (let i = 0; i < maxDays; i++) {
+      const s = scoreForKey(addDays(todayKey, -i));
+      if (s != null && s >= threshold) { days++; sinceSave++; prevMiss = false; continue; }
+      if (prevMiss || sinceSave < 6) break;
+      saves++; sinceSave = 0; prevMiss = true;
+    }
+    if (prevMiss) saves--;
+    return { days, saves };
+  }
+
   /** Vitamin D3 60K course: weekly for 8 doses, then monthly. */
   function vitaminD(doseKeys, todayKey) {
     const doses = [...doseKeys].sort();
@@ -474,7 +487,7 @@
 
   const api = { dateKey, parseKey, addDays, daysBetween, weekdayKey, programWeek, phase, setsFor, increment, roundTo, e1rm,
                 suggestWeight, movingAverage, weeklyRate, checkinAdvice, dayTotals, supplementItems, dailyScore, budget, daysLeft,
-                streak, vitaminD, restSeconds, platesPerSide, navyBodyFat, effectiveTargets, canAdjust, mergeDay,
+                streak, streakSoft, vitaminD, restSeconds, platesPerSide, navyBodyFat, effectiveTargets, canAdjust, mergeDay,
                 bestSet, isPR, findPRs, weeklyReport, searchFoods, minutesOf, reminders, buildICS,
                 blockInfo, blockPhase, blockTarget, goalCalories, adaptiveTDEE, musclesFor, muscleVolume, warmupSets, badges, bestStreak, challenge, checkinText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Logic = api;

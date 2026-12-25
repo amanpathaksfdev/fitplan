@@ -15,13 +15,13 @@
 <title>FitPlan · Diet, training & health planner</title>
 <style>
   :root { --r-md: 12px; --r-lg: 16px; --r-xl: 22px; --r-pill: 999px; --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --hdr: #4338ca; --pri: #5b4bf5; --pri-d: #2a1f8f; --btnink: #fff; --bg: #f4f4fb; --card: #fff; --line: #e3e4f0; --line2: #efeff7;
-          --ink: #16172f; --mut: #6b6f8a; --ok: #0ca678; --okbg: #e6fcf5; --warn: #e67700; --warnbg: #fff4e0; --bad: #e03131; --badbg: #fff0f0;
+          --ink: #16172f; --mut: #5d6180; --ok-ink: #087f5b; --warn-ink: #b45309; --ok: #0ca678; --okbg: #e6fcf5; --warn: #e67700; --warnbg: #fff4e0; --bad: #e03131; --badbg: #fff0f0;
           --vio: #7c3aed; --chip: #f0f0f8; --input: #fff; --inputline: #d9dbea; --sug: #eeecff; --kpi: #f8f8fd; --track: #ebebf5;
           --coral: #ff6b4a; --mint: #12b886; --sky: #22b8f0; --amber: #f59f00; --pink: #f06595;
-          --grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #c026d3 100%); --grad-cta: linear-gradient(135deg, #ff7a45 0%, #ff4d6d 100%);
-          --grad-ok: linear-gradient(135deg, #20c997 0%, #0ca678 100%); --shadow: 0 1px 2px rgba(22, 23, 47, .05), 0 10px 30px rgba(67, 56, 202, .07); }
+          --grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #c026d3 100%); --grad-cta: linear-gradient(135deg, #d9480f 0%, #d6336c 100%);
+          --grad-ok: linear-gradient(135deg, #0a8a65 0%, #087f5b 100%); --shadow: 0 1px 2px rgba(22, 23, 47, .05), 0 10px 30px rgba(67, 56, 202, .07); }
   [data-theme="dark"] { --hdr: #1e1b4b; --pri: #8b7cff; --pri-d: #c9c2ff; --btnink: #fff; --bg: #0c0d1d; --card: #16182c; --line: #272a46; --line2: #1f2139;
-          --ink: #ecedfb; --mut: #a0a4c3; --ok: #38d9a9; --okbg: #0f2e26; --warn: #ffc078; --warnbg: #33260c; --bad: #ff8787; --badbg: #3a1620;
+          --ink: #ecedfb; --mut: #a0a4c3; --ok: #38d9a9; --ok-ink: #38d9a9; --warn-ink: #ffc078; --okbg: #0f2e26; --warn: #ffc078; --warnbg: #33260c; --bad: #ff8787; --badbg: #3a1620;
           --vio: #b197fc; --chip: #22253f; --input: #10122a; --inputline: #30345a; --sug: #252150; --kpi: #1b1d35; --track: #272a46;
           --grad: linear-gradient(135deg, #3b33b8 0%, #6328c4 55%, #9a1fa8 100%); --shadow: none; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -48,12 +48,12 @@
   .datebar button { border: 1px solid var(--line); background: var(--card); border-radius: var(--r-md); width: 40px; height: 36px; font-size: 18px; color: var(--pri); }
   .datebar .d { text-align: center; } .datebar .d b { display: block; font-size: 16px; }
   .badge { display: inline-block; padding: 2px 8px; border-radius: var(--r-md); font-size: 11.5px; font-weight: 700; background: var(--sug); color: var(--pri); }
-  .badge.ramp, .badge.warn { background: var(--warnbg); color: var(--warn); } .badge.deload { background: var(--chip); color: var(--vio); }
-  .badge.good { background: var(--okbg); color: var(--ok); } .badge.bad { background: var(--badbg); color: var(--bad); }
+  .badge.ramp, .badge.warn { background: var(--warnbg); color: var(--warn-ink); } .badge.deload { background: var(--chip); color: var(--vio); }
+  .badge.good { background: var(--okbg); color: var(--ok-ink); } .badge.bad { background: var(--badbg); color: var(--bad); }
   .score { display: flex; align-items: center; gap: var(--s3); } .ring { width: 78px; height: 78px; flex: none; }
   .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
   .chip { font-size: 12px; padding: 4px 10px; border-radius: var(--r-md); background: var(--chip); color: var(--mut); border: 0; }
-  .chip.ok { background: var(--okbg); color: var(--ok); } .chip.no { background: var(--badbg); color: var(--bad); }
+  .chip.ok { background: var(--okbg); color: var(--ok-ink); } .chip.no { background: var(--badbg); color: var(--bad); }
   button.chip { cursor: pointer; } button.chip.sel { background: var(--pri); color: var(--btnink); }
   .bar { height: 10px; border-radius: 6px; background: var(--track); overflow: hidden; margin: 4px 0 2px; }
   .bar > i { display: block; height: 100%; background: var(--pri); border-radius: 6px; } .bar > i.ok { background: var(--ok); } .bar > i.over { background: var(--bad); }
@@ -64,7 +64,7 @@
   .item .kc { font-size: 12px; color: var(--mut); text-align: right; white-space: nowrap; }
   .item.done .body { opacity: .55; text-decoration: line-through; }
   .chk { width: 26px; height: 26px; flex: none; border-radius: 8px; border: 2px solid var(--inputline); background: var(--input); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; }
-  .chk.on { background: var(--ok); border-color: var(--ok); } .chk.pr { background: #d69e2e; border-color: #d69e2e; }
+  .chk.on { background: var(--ok); border-color: var(--ok-ink); } .chk.pr { background: #d69e2e; border-color: #d69e2e; }
   .supp { color: var(--vio); font-size: 12px; font-weight: 600; }
   input, select, textarea { font: inherit; color: var(--ink); border: 1px solid var(--inputline); border-radius: var(--r-md); padding: 8px 10px; background: var(--input); width: 100%; min-width: 0; }
   input:focus, select:focus, textarea:focus { outline: 2px solid var(--sug); border-color: var(--pri); }
@@ -81,7 +81,7 @@
   .setrow { display: grid; grid-template-columns: 44px 1fr 1fr 34px; gap: var(--s2); align-items: center; margin-top: 6px; }
   .setrow .n { font-size: 12px; color: var(--mut); font-weight: 700; } .setrow input { padding: 7px 8px; text-align: center; }
   .note { background: var(--warnbg); border-left: 4px solid #f0b429; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 10px; }
-  .note.good { background: var(--okbg); border-color: var(--ok); } .note.warn { background: var(--badbg); border-color: var(--bad); } .note.info { background: var(--sug); border-color: var(--pri); }
+  .note.good { background: var(--okbg); border-color: var(--ok-ink); } .note.warn { background: var(--badbg); border-color: var(--bad); } .note.info { background: var(--sug); border-color: var(--pri); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; } th { text-align: left; color: var(--mut); font-size: 11.5px; font-weight: 700; padding: 6px 4px; border-bottom: 1px solid var(--line); }
   td { padding: 7px 4px; border-bottom: 1px solid var(--line2); vertical-align: middle; } td.r, th.r { text-align: right; }
   td input.price { width: 80px; padding: 5px 6px; text-align: right; }
@@ -145,6 +145,7 @@
 <script src="mobility.js"></script>
 <script src="schedule.js"></script>
 <script src="rhythm.js"></script>
+<script src="protein.js"></script>
 <script src="backup.js"></script>
 <script src="sync.js"></script>
 <script src="icons.js"></script>

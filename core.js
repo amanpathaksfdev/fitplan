@@ -122,7 +122,8 @@ function weights() { const logs = D().logs; return Object.keys(logs).sort().filt
 function series(field) { const logs = D().logs; return Object.keys(logs).sort().filter(k => logs[k][field] > 0).map(k => ({ date: k, value: logs[k][field] })); }
 function latest(field) { const s = series(field); return s.length ? s[s.length - 1] : null; }
 /** Today counts toward the streak only once it reaches 70%. */
-function streakNow(k) { return L.streak(scoreFor, (scoreFor(k) || 0) >= 70 ? k : L.addDays(k, -1)); }
+function streakInfo(k) { return L.streakSoft(scoreFor, (scoreFor(k) || 0) >= 70 ? k : L.addDays(k, -1)); }
+function streakNow(k) { return streakInfo(k).days; }
 function allPRs() {
   const byEx = {};
   Object.entries(D().logs).forEach(([k, l]) => Object.entries((l.workout || {}).sets || {}).forEach(([ex, sets]) => {
@@ -331,7 +332,7 @@ function download(name, text, type) {
 }
 
 // ---------- weekly report ----------
-function reportText() {
+function reportData() {
   const end = UI.viewDate, start = L.addDays(end, -6), t = targets(), days = [];
   for (let i = 0; i < 7; i++) {
     const k = L.addDays(start, i), l = D().logs[k], sc = l ? L.dailyScore(dayPlan(k), l, t) : null;
@@ -339,7 +340,9 @@ function reportText() {
       sleep: (l && l.sleep) || 0, workoutPlanned: !!workoutOn(k), workoutDone: !!(l && l.workout && l.workout.done) });
   }
   const ma = L.movingAverage(weights()), at = k => { const c = ma.filter(x => x.date <= k); return c.length ? c[c.length - 1].value : null; };
-  return L.weeklyReport({ name: S.active, weekLabel: weekInfo(end).label, rangeLabel: `${shortDate(start)} – ${shortDate(end)}`, days,
+  return ({ name: S.active, weekLabel: weekInfo(end).label, rangeLabel: `${shortDate(start)} – ${shortDate(end)}`, days,
     weightNow: at(end), weightPrev: at(L.addDays(end, -7)), targets: t, streak: streakNow(end),
-    prs: allPRs().filter(p => p.date >= start && p.date <= end), advice: currentAdvice(end).text });
+    prs: allPRs().filter(p => p.date >= start && p.date <= end), advice: currentAdvice(end).text, saves: streakInfo(end).saves });
+}
+function reportText() { return L.weeklyReport(reportData());
 }

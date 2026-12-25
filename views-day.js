@@ -13,11 +13,11 @@ function ringsSvg(rows, score, plan) {
   const size = 150, c = size / 2;
   let g = "";
   rows.forEach((r, i) => {
-    const rad = 69 - i * 12, circ = 2 * Math.PI * rad, p = Math.min(1, r.v / r.t), over = r.over && r.v > r.t * 1.03, col = over ? "#e03131" : r.color;
+    const rad = 69 - i * 12, circ = 2 * Math.PI * rad, p = Math.min(1, r.v / r.t), over = r.over && r.v > r.t * 1.03, col = over ? "#f08c00" : r.color;
     g += `<circle class="trk" cx="${c}" cy="${c}" r="${rad}" fill="none" stroke-width="9.5"/>`
       + `<circle cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="${col}" stroke-width="9.5" stroke-linecap="round" stroke-dasharray="${(circ * p).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${c} ${c})" class="ringarc${over ? " over" : ""}"/>`;
   });
-  return `<svg viewBox="0 0 ${size} ${size}" class="rings">${g}<text class="lbl" x="${c}" y="${c + 3}" text-anchor="middle" style="font-size:${plan ? 13 : 15}px;font-weight:800">${plan ? "Planned" : score + "%"}</text><text x="${c}" y="${c + 14}" text-anchor="middle" style="font-size:8px">${plan ? "day ahead" : "score"}</text></svg>`;
+  return `<svg viewBox="0 0 ${size} ${size}" class="rings">${g}<text class="lbl" x="${c}" y="${c + 3}"${plan ? "" : " data-cu"} text-anchor="middle" style="font-size:${plan ? 13 : 15}px;font-weight:800">${plan ? "Planned" : score + "%"}</text><text x="${c}" y="${c + 14}" text-anchor="middle" style="font-size:8px">${plan ? "day ahead" : "score"}</text></svg>`;
 }
 function scoreBox(k) {
   const dp = dayPlan(k), l = getLog(k), t = targets(), sc = L.dailyScore(dp, l, t), tot = sc.totals, fut = isFuture(k);
@@ -32,7 +32,7 @@ function scoreBox(k) {
     { name: "Water", v: l.water || 0, t: t.water, color: "#22b8f0", txt: `${(l.water || 0).toFixed(2)} / ${t.water} L` },
     { name: "Steps", v: l.steps || 0, t: t.steps, color: "#8b5cf6", txt: `${(l.steps || 0).toLocaleString("en-IN")} / ${Number(t.steps).toLocaleString("en-IN")}` },
   ];
-  return `<div class="hero">${ringsSvg(rows, sc.score)}<div class="legend">${rows.map(r => `<div><i style="background:${r.over && r.v > r.t * 1.03 ? "#e03131" : r.color}"></i><span>${r.name}${r.over && r.v > r.t * 1.03 ? " · over" : ""}</span><b${r.over && r.v > r.t * 1.03 ? ' class="overtxt"' : ""}>${r.txt}</b></div>`).join("")}</div></div>
+  return `<div class="hero">${ringsSvg(rows, sc.score)}<div class="legend">${rows.map(r => `<div><i style="background:${r.over && r.v > r.t * 1.03 ? "#f08c00" : r.color}"></i><span>${r.name}${r.over && r.v > r.t * 1.03 ? " · over" : ""}</span><b data-cu${r.over && r.v > r.t * 1.03 ? ' class="overtxt"' : ""}>${r.txt}</b></div>`).join("")}</div></div>
     <div class="qa"><button class="q-sky" data-act="water" data-d="0.25"><i>${icon("drop")}</i><span>+250 ml</span></button><button class="q-vio" data-act="pasteSteps"><i>${icon("steps")}</i><span>Steps</span></button>
       <button class="q-coral" data-act="qWeigh"><i>${icon("weigh")}</i><span>Weigh</span></button><button class="q-mint" data-act="checkin"><i>${icon("check")}</i><span>Check-in</span></button></div>`;
 }
@@ -77,11 +77,11 @@ function recipeChips(m) {
 
 /** Today's header: greeting, streak and a one-line nudge. */
 function greeting(k, wo) {
-  const h = new Date().getHours(), hi = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening", st = streakNow(k), l = getLog(k), t = targets();
+  const h = new Date().getHours(), hi = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening", si = streakInfo(k), st = si.days, l = getLog(k), t = targets();
   const left = Math.max(0, Math.round(t.proteinMin - L.dayTotals(dayPlan(k), l).protein));
   const nudge = wo && !l.workout.done ? `${esc(wo.title)} today. Let's go 💪` : wo ? "Workout done. Recover well 🙌" : left ? `${left} g protein to go today` : "Protein target hit 🎯";
   return `<div class="greet"><div><div class="gd">${esc(weekInfo(k).label)}${weekInfo(k).phLabel ? ` · ${esc(weekInfo(k).phLabel)}` : ""}</div><div class="gh">${hi}, ${esc(S.active)}</div><div class="gn">${nudge}</div></div>
-    <div class="streak ${st ? "" : "zero"}">${icon("flame", 22, 2.2)}<b>${st}</b><span>day${st === 1 ? "" : "s"}</span></div></div>`;
+    <div class="streak ${st ? "" : "zero"}">${icon("flame", 22, 2.2)}<b>${st}</b><span>day${st === 1 ? "" : "s"}</span>${si.saves ? `<em title="A missed day was forgiven">${icon("shield", 11, 2.4)} ${si.saves} saved</em>` : ""}</div></div>`;
 }
 /** What needs doing on this day, shown as one collapsible row instead of a stack of nudge cards. */
 function attnItems(k) {

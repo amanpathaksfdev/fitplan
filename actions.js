@@ -90,10 +90,33 @@ function mealSheet(day, i) {
 
 function reportSheet() {
   UI.report = reportText();
-  openSheet(`<h2 style="margin-top:0">📤 Weekly report</h2><pre>${esc(UI.report)}</pre>
-    <div class="row wrap"><a class="btn okb" href="https://wa.me/?text=${encodeURIComponent(UI.report)}" target="_blank" rel="noopener">WhatsApp</a>
+  openSheet(`<h2 style="margin-top:0">📤 Weekly report</h2><canvas id="recap" class="recap" width="1080" height="1350" aria-label="Weekly recap card"></canvas><pre>${esc(UI.report)}</pre>
+    <div class="row wrap"><button class="btn cta" data-act="shareRecap">Share image</button><a class="btn okb" href="https://wa.me/?text=${encodeURIComponent(UI.report)}" target="_blank" rel="noopener">WhatsApp</a>
     ${navigator.share ? '<button class="btn" data-act="shareReport">Share…</button>' : ""}<button class="btn sec" data-act="copyReport">Copy</button><button class="btn ghost" data-act="closeSheet">Close</button></div>`);
 }
+
+/** A shareable weekly recap card, drawn on a canvas (no network, nothing leaves the phone until you share it). */
+function drawRecap(cv) {
+  const r = reportData(), x = cv.getContext("2d"), W = 1080, H = 1350, days = r.days, logged = days.filter(d => d.logged), n = logged.length || 1;
+  const planned = days.filter(d => d.workoutPlanned).length, done = days.filter(d => d.workoutPlanned && d.workoutDone).length;
+  const avgScore = Math.round(logged.reduce((a, d) => a + d.score, 0) / n), pDays = logged.filter(d => d.protein >= r.targets.proteinMin).length;
+  const dw = r.weightNow != null && r.weightPrev != null ? r.weightNow - r.weightPrev : null;
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#4338ca"); g.addColorStop(.55, "#7c3aed"); g.addColorStop(1, "#c026d3"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.07)"; x.beginPath(); x.arc(W - 120, 160, 360, 0, 7); x.fill(); x.beginPath(); x.arc(80, H - 80, 300, 0, 7); x.fill();
+  const F = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif", rr = (a, b, w, h, rad) => { x.beginPath(); x.roundRect ? x.roundRect(a, b, w, h, rad) : x.rect(a, b, w, h); };
+  x.fillStyle = "#fff"; x.font = `800 44px ${F}`; x.fillText("FitPlan", 80, 120); x.font = `500 34px ${F}`; x.fillStyle = "rgba(255,255,255,.8)"; x.fillText(`${r.weekLabel} · ${r.rangeLabel}`, 80, 172);
+  x.fillStyle = "#fff"; x.font = `800 96px ${F}`; x.fillText(r.name, 80, 320);
+  x.font = `600 40px ${F}`; x.fillStyle = "rgba(255,255,255,.85)"; x.fillText("My week", 80, 380);
+  const tiles = [[`${done}/${planned}`, "workouts"], [`${avgScore}%`, "avg daily score"], [`${pDays}/7`, "protein days"], [dw == null ? `${r.streak}` : `${dw <= 0 ? "" : "+"}${dw.toFixed(1)} kg`, dw == null ? "day streak" : "vs last week"]];
+  tiles.forEach(([v, l], i) => { const a = 80 + (i % 2) * 460, b = 450 + Math.floor(i / 2) * 290;
+    x.fillStyle = "rgba(255,255,255,.16)"; rr(a, b, 440, 260, 36); x.fill();
+    x.fillStyle = "#fff"; x.font = `800 100px ${F}`; x.fillText(v, a + 36, b + 138); x.font = `500 36px ${F}`; x.fillStyle = "rgba(255,255,255,.82)"; x.fillText(l, a + 36, b + 200); });
+  x.fillStyle = "#fff"; x.font = `700 44px ${F}`;
+  const foot = [`🔥 ${r.streak}-day streak${r.saves ? ` (${r.saves} saved)` : ""}`, r.prs.length ? `🏆 ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}` : ""].filter(Boolean);
+  foot.forEach((t, i) => x.fillText(t, 80, 1080 + i * 64));
+  x.font = `500 30px ${F}`; x.fillStyle = "rgba(255,255,255,.7)"; x.fillText("Private. Offline. Made with FitPlan.", 80, H - 70);
+}
+const recapBlob = () => new Promise(res => { const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350; drawRecap(cv); cv.toBlob(res, "image/png"); });
 
 // ---------- demo data (deterministic) ----------
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -160,6 +183,7 @@ function render() {
   if (UI.tab === "data") loadSnaps();
   if (UI.tab === "posing") loadPosePhotos();
   Fig.mount(main); hookLazy(main);
+  if (main.classList.contains("enter")) countUp(main);
   if (UI.tab === "body") loadPhotos();
   checkBadges();
   setTimeout(tourMaybe, 500);
@@ -526,7 +550,12 @@ const actions = {
   },
   delSpend: el => { D().spends = D().spends.filter(s => s.id !== el.dataset.id); save(); render(); },
   delPhoto: el => { if (confirm("Delete this photo?")) PDB.del(el.dataset.id).then(loadPhotos); },
-  report: reportSheet,
+  report: () => { reportSheet(); const cv = document.getElementById("recap"); if (cv) drawRecap(cv); },
+  shareRecap: async () => {
+    const blob = await recapBlob(), f = new File([blob], "fitplan-week.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: "My FitPlan week" }); } catch (e) { /* cancelled */ } return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fitplan-week.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); toast("Saved the image");
+  },
   shareReport: () => navigator.share({ text: UI.report }).catch(() => {}),
   copyReport: () => (navigator.clipboard ? navigator.clipboard.writeText(UI.report).then(() => toast("Copied: paste it in WhatsApp")) : toast("Copy not supported here")),
   ics: () => { download(`FitPlan-${S.active}-reminders.ics`, L.buildICS(S.active, reminderEvents()), "text/calendar"); toast("Calendar file downloaded: open it to add the reminders"); },
@@ -661,12 +690,39 @@ document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && 
     if (!inn) return;
     dy = e.touches[0].clientY - y0;
     if (dy <= 0) { inn.style.transform = ""; return; }
-    inn.style.animation = "none"; inn.style.transition = "none"; inn.style.transform = `translateY(${dy}px)`;
+    inn.style.animation = "none"; inn.style.transition = "none"; inn.style.transform = `translateY(${dy}px)`; inn.parentElement.style.backgroundColor = `rgba(12,13,29,${(.5 * (1 - Math.min(1, dy / 420))).toFixed(3)})`;
   }, { passive: true });
   document.addEventListener("touchend", () => {
     if (!inn) return;
     const el = inn; inn = null;
     if (dy > 110) { el.style.transition = "transform .18s ease-in"; el.style.transform = "translateY(100%)"; setTimeout(() => { if (document.body.contains(el)) actions.closeSheet(); }, 170); }
-    else if (dy > 0) { el.style.transition = "transform .2s"; el.style.transform = ""; setTimeout(() => { el.style.transition = ""; el.style.animation = ""; }, 220); }
+    else if (dy > 0) { el.style.transition = "transform .3s cubic-bezier(.34,1.56,.64,1)"; el.style.transform = ""; el.parentElement.style.backgroundColor = ""; setTimeout(() => { el.style.transition = ""; el.style.animation = ""; }, 320); }
   });
+})();
+
+// Count-up on ring numbers when a tab is entered; swipe the Today page to change day.
+function countUp(root) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  root.querySelectorAll("[data-cu]").forEach(el => {
+    const txt = el.textContent, m = txt.match(/\d[\d,]*(\.\d+)?/);
+    if (!m) return;
+    const dec = (m[1] || "").length - (m[1] ? 1 : 0), comma = m[0].includes(","), end = parseFloat(m[0].replace(/,/g, "")), t0 = performance.now(), dur = 700;
+    const fmt = v => comma ? v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec);
+    const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = txt.replace(m[0], fmt(end * e)); if (p < 1 && el.isConnected) requestAnimationFrame(step); else el.textContent = txt; };
+    requestAnimationFrame(step);
+  });
+}
+(function () {
+  let x0 = null, y0 = 0, ok = false;
+  document.addEventListener("touchstart", e => {
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY;
+    ok = UI.tab === "today" && !document.querySelector("#sheet .sheet") && !e.target.closest("input, select, textarea, .chips, .scroll, svg.chart, .qa") && x0 > 24;
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (x0 == null || !ok) { x0 = null; return; }
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); x0 = null;
+    if (Math.abs(dx) < 80 || dy > 40 || (typeof drawerIsOpen === "function" && drawerIsOpen())) return;
+    const d = dx < 0 ? 1 : -1; actions.day({ dataset: { d } });
+    const m = document.getElementById("main"); m.classList.remove("enter", "fwd", "back"); void m.offsetWidth; m.classList.add("enter", d > 0 ? "fwd" : "back");
+  }, { passive: true });
 })();

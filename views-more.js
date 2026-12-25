@@ -88,6 +88,18 @@ function loadPhotos() {
   }).catch(e => { box.textContent = "Photos unavailable in this browser: " + e.message; });
 }
 
+/** Cheapest protein: ₹ per 25 g from the groceries and powders you entered prices for. */
+function proteinValueCard() {
+  const inf = (typeof groceryInfo === "function" ? groceryInfo() : {}), ING = Nutrition.INGREDIENTS, pr = P().profile || {};
+  const foods = Protein.foods(Object.entries(inf).filter(([k]) => ING[k]).map(([k, m]) => ({ key: k, name: ING[k][0], brand: m.brand, price: m.price, qty: m.qty, unit: m.unit, per100: ING[k][2] })));
+  const powders = Protein.powders(["whey", "plant"].filter(id => (pr.suppInfo || {})[id]).map(id => { const m = pr.suppInfo[id]; return { key: id, name: id === "whey" ? "Whey protein" : "Plant protein", brand: m.brand, price: m.price, qty: m.qty, unit: m.unit, perServing: 24 }; }));
+  const rows = Protein.rank(foods, powders);
+  if (!rows.length) return `<div class="card"><h2>💪 Protein value</h2><div class="small mut">See what 25 g of protein costs from each thing you buy. Add a price and quantity to your groceries (Meals › Grocery list) or whey (Meals › Supps), then compare here.</div></div>`;
+  const max = rows[rows.length - 1].per25;
+  return `<div class="card"><h2>💪 Protein value <span class="tiny mut">₹ per 25 g protein</span></h2>${rows.map((r, i) => `<div class="pv ${i === 0 && rows.length > 1 ? "best" : ""}"><span class="pvn">${esc(r.name)}</span><span class="pvp">₹${r.per25}<small>per 25 g</small></span>
+    <span class="pvb">${esc([r.brand, "₹" + r.price.toLocaleString("en-IN") + " for " + r.protein + " g"].filter(Boolean).join(" · "))}</span><div class="pvbar"><i style="width:${Math.max(8, Math.round(r.per25 / max * 100))}%"></i></div></div>`).join("")}
+    <div class="tiny mut" style="margin-top:6px">Raw weight from your latest price and quantity. A shorter bar is cheaper protein. Whey assumes 24 g a scoop.</div></div>`;
+}
 function viewMoney() {
   const b = L.budget(P(), D().overrides), others = Object.keys(PLAN).filter(n => n !== S.active && S.profiles[n]);
   const otherTotal = others.reduce((sum, n) => sum + L.budget(PLAN[n], S.profiles[n].overrides).total, 0);
@@ -102,6 +114,7 @@ function viewMoney() {
       <td class="r">${s.on ? inr(s.monthly) : `<span class="mut">${inr(s.monthly)}</span>`}</td></tr>`).join("")}
     <tr><td></td><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.suppTotal)}</b></td></tr></table>` : `<div class="small mut">No supplement costs yet. Add what you take and what you paid; nothing is assumed.</div>`}
     ${unpriced.length ? `<div class="tiny mut" style="margin-top:6px">No price yet: ${unpriced.map(esc).join(", ")}. Tap one in Meals › Supps to add it.</div>` : ""}</div>`;
+  h += proteinValueCard();
   h += `<div class="card"><h2>🛒 Food (estimates, edit weekly ₹)</h2><table><tr><th>Item</th><th class="r">Weekly ₹</th><th class="r">/ month</th></tr>${b.food.map(f => `<tr><td>${esc(f.name)}</td>
     <td class="r"><input class="price" type="number" inputmode="numeric" data-food="${esc(f.id)}" value="${f.weekly}"></td><td class="r">${inr(f.monthly)}</td></tr>`).join("")}
     <tr><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.foodTotal)}</b></td></tr></table></div>`;
