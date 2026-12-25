@@ -340,7 +340,7 @@ function rhythmReport(days = 28) {
     const wd = L.weekdayKey(d), eatenN = Object.values(l.meals || {}).filter(Boolean).length;
     Sched.ordered(dayPlan(d).meals).forEach(({ m, i }) => {
       if (!(m.kcal || m.protein) || /gym/i.test(m.meal)) return;
-      const eaten = !!(l.meals || {})[i], skipped = mealSkipped(l, i), key = mealKey(m);
+      const eaten = !!(l.meals || {})[i], skipped = mealSkipped(l, i) && !mealAutoSkipped(l, i), key = mealKey(m);
       samples.push({ key, label: key, date: d, planned: m.time, ate: eaten ? (l.mealAt || {})[i] || null : null, skipped, missed: !eaten && !skipped && d < TODAY && eatenN >= 2 });
       (pairs[key] = pairs[key] || new Set()).add(`${wd}:${i}`);
     });
@@ -368,6 +368,19 @@ function rhythmCard() {
   return acc("rhythm", "⏱ Your meal rhythm", `<div class="tiny mut" style="margin-bottom:6px">Learned from the last 4 weeks of what you log. Tick meals when you eat them and this gets sharper.</div>
     ${rows.map(r => `<div class="item"><div class="body"><b class="small">${esc(r.label)}</b><div class="tiny mut">Plan ${esc(r.planned)}${r.n >= 3 ? ` · usually ${esc(r.typical)}` : ""} · skipped ${r.skips} of ${r.opp}</div></div></div>`).join("") || '<div class="tiny mut">Not enough logged days yet.</div>'}
     ${quiet.length ? `<h3>Muted</h3>${quiet.map(q => `<div class="item"><div class="body small">${esc(q)}</div><button class="chip" data-act="rhythmUnmute" data-key="${esc(q)}">Unmute</button></div>`).join("")}` : ""}`, "usual times & skips");
+}
+
+/** Confirm a meal you did eat (auto-skipped or skipped by mistake) with the time, so the rings catch up. */
+function mealAteSheet(k, i) {
+  const m = dayPlan(k).meals[i], l = getLog(k), auto = mealAutoSkipped(l, i);
+  UI.mealAte = { k, i };
+  openSheet(`<div class="row between"><h2 style="margin:0">🍽️ Did you eat ${esc(m.meal)}?</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <div class="small mut" style="margin:4px 0 10px">${auto ? `It was marked skipped because ${esc(m.time)} passed without a tick.` : "You marked it skipped."} Confirm it and it counts toward today's rings (${m.kcal} kcal · ${m.protein} g protein).</div>
+    <label class="f">I ate it at</label><div class="row" style="gap:8px"><input type="time" id="ma-time" value="${esc(m.time)}" style="flex:1"></div>
+    <div class="chips" style="margin:8px 0"><button class="chip" data-act="maPlanned" data-v="${esc(m.time)}">Planned ${esc(m.time)}</button>${k === TODAY ? '<button class="chip" data-act="maNow">Now</button>' : ""}</div>
+    <button class="btn full okb" style="margin-top:6px" data-act="maSave">Yes, I ate it</button>
+    <button class="btn full ghost" style="margin-top:6px" data-act="closeSheet">Keep as skipped</button>
+    <div class="tiny mut" style="margin-top:8px">Ate something different? Use <b>Add food</b> on the Meals page.</div>`);
 }
 
 /** Move a meal to another time (this day or every such weekday) and record when you actually ate it. */

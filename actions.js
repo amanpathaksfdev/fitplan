@@ -188,6 +188,7 @@ function render() {
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
   if (UI.tab === "money") UI.tab = "budget";
   if (!VIEWS[UI.tab]) UI.tab = "today";
+  if (autoSkipMeals()) save();
   Router.sync(); UI.last[groupOf(UI.tab).id] = UI.tab;
   const main = document.getElementById("main");
   const html = segBar() + tipBar() + VIEWS[UI.tab]();
@@ -403,7 +404,7 @@ const actions = {
   closeSheet: () => { if (UI.flow) return actions.flowClose(); closeSheet(); render(); },
   waterSnooze: () => { const n = new Date(); mutLog(TODAY).waterSnooze = n.getHours() * 60 + n.getMinutes() + 30; save(); render(); toast("Water reminder in 30 min"); },
   water: el => { const d = Number(el.dataset.d); undoable(UI.viewDate, `${d > 0 ? "+" : "−"}${Math.abs(d * 1000)} ml`, () => { const l = mutLog(UI.viewDate); l.water = Math.max(0, Math.round(((l.water || 0) + d) * 100) / 100); }); },
-  meal: el => { const m = dayPlan(UI.viewDate).meals[el.dataset.i], was = !!getLog(UI.viewDate).meals[el.dataset.i]; undoable(UI.viewDate, `${was ? "Unticked" : "✓"} ${m ? m.meal : "meal"}`, () => {
+  meal: el => { if (mealSkipped(getLog(UI.viewDate), el.dataset.i)) return mealAteSheet(UI.viewDate, Number(el.dataset.i)); const m = dayPlan(UI.viewDate).meals[el.dataset.i], was = !!getLog(UI.viewDate).meals[el.dataset.i]; undoable(UI.viewDate, `${was ? "Unticked" : "✓"} ${m ? m.meal : "meal"}`, () => {
     const l = mutLog(UI.viewDate), i = el.dataset.i; l.meals[i] = !l.meals[i];
     if (l.meals[i]) { delete l.mealSkip[i]; if (UI.viewDate === TODAY) l.mealAt[i] = nowHHMM(); } else delete l.mealAt[i];
   }); },
@@ -411,10 +412,20 @@ const actions = {
     const k = UI.viewDate, i = el.dataset.i, m = dayPlan(k).meals[i], was = mealSkipped(getLog(k), i);
     undoable(k, was ? `Back on the plan: ${m.meal}` : `Skipped ${m.meal}${m.protein ? ` (−${m.protein} g protein)` : ""}`, () => {
       const l = mutLog(k);
-      if (was) delete l.mealSkip[i]; else { l.mealSkip[i] = true; delete l.meals[i]; delete l.mealAt[i]; }
+      if (was) l.mealSkip[i] = 0; else { l.mealSkip[i] = true; delete l.meals[i]; delete l.mealAt[i]; }
     });
   },
   mealTime: el => mealTimeSheet(UI.viewDate, Number(el.dataset.i)),
+  mealAte: el => mealAteSheet(UI.viewDate, Number(el.dataset.i)),
+  maNow: () => { const inp = document.getElementById("ma-time"); if (inp) inp.value = nowHHMM(); },
+  maPlanned: el => { const inp = document.getElementById("ma-time"); if (inp) inp.value = el.dataset.v; },
+  maSave: () => {
+    const { k, i } = UI.mealAte, t = (document.getElementById("ma-time") || {}).value;
+    if (!/^\d\d:\d\d$/.test(t || "")) return toast("Pick the time you ate");
+    const m = dayPlan(k).meals[i];
+    closeSheet();
+    undoable(k, `Logged ${m.meal}, ate at ${t}`, () => { const l = mutLog(k); l.meals[i] = true; delete l.mealSkip[i]; l.mealAt[i] = t; });
+  },
   mtStep: el => { const inp = document.getElementById("mt-time"); if (inp && inp.value) inp.value = Sched.fmt(Sched.toMin(inp.value) + Number(el.dataset.d)); },
   mtSave: () => {
     const { k, i } = UI.mealTime, t = (document.getElementById("mt-time") || {}).value, scope = (document.querySelector('input[name="mt-scope"]:checked') || {}).value;
@@ -422,6 +433,7 @@ const actions = {
     const d = D(), wd = L.weekdayKey(k);
     if (scope === "wd") { (d.mealTimes = d.mealTimes || {})[wd] = d.mealTimes[wd] || {}; d.mealTimes[wd][i] = t; if (d.mealMove && d.mealMove[k]) delete d.mealMove[k][i]; }
     else { (d.mealMove = d.mealMove || {})[k] = d.mealMove[k] || {}; d.mealMove[k][i] = t; }
+    if (mealAutoSkipped(getLog(k), i)) delete mutLog(k).mealSkip[i];
     save(); closeSheet(); render(); toast(`🕒 ${dayPlan(k).meals[i].meal} at ${t}${scope === "wd" ? ` every ${wd}` : ""}`);
   },
   mtReset: () => {
@@ -615,7 +627,7 @@ const actions = {
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
 };
 
-const FUTURE_LOCKED = new Set(["water", "meal", "mealSkip", "mtAte", "supp", "doneRem", "pasteSteps", "qWeigh", "checkin", "addFoodOpen", "addFood", "addExtra", "delExtra", "vitd", "addSet", "woDone",
+const FUTURE_LOCKED = new Set(["water", "meal", "mealSkip", "mealAte", "maSave", "mtAte", "supp", "doneRem", "pasteSteps", "qWeigh", "checkin", "addFoodOpen", "addFood", "addExtra", "delExtra", "vitd", "addSet", "woDone",
   "sessionStart", "sessionWarm", "sessionSkipWarm", "focusOpen", "fLog", "fFinish", "flowStart", "recSet", "recPain", "recApply", "recipeLog"]);
 const HAPTIC = new Set(["meal", "mealSkip", "supp", "water", "tab", "woDone", "doneRem", "addFood", "checkin"]);
 document.addEventListener("click", e => {

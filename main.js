@@ -1,6 +1,7 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* App start-up: runs after every other script has loaded. */
 // Keep reminders fresh while the app stays open on Today.
+setInterval(() => { if (autoSkipMeals()) { save(); if (!document.querySelector("#sheet .sheet") && (UI.tab === "today" || UI.tab === "eat")) render(); } }, 60000);
 setInterval(() => { if (UI.tab === "today" && UI.viewDate === TODAY) { const rb = document.getElementById("remindbox"); if (rb) { const t = document.createElement("div"); t.innerHTML = reminderBox(); decorate(t); Morph.into(rb, t.innerHTML); const sm = document.getElementById("attn-sum"); if (sm) Morph.into(sm, attnSummary(TODAY)); } } }, 60000);
 if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => S.settings.theme === "auto" && applyTheme());
 

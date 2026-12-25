@@ -88,6 +88,24 @@ const mealSkipped = (l, i) => !!(l.mealSkip && l.mealSkip[i]);
 const mealQuiet = m => !!((D().rhythm || {}).quiet || {})[mealKey(m)];
 /** A meal that still deserves a nudge: not eaten, not skipped today, not muted by you. */
 const mealPending = (l, i, m) => !l.meals[i] && !mealSkipped(l, i) && !mealQuiet(m);
+const MEAL_GRACE = 90;
+const mealAutoSkipped = (l, i) => !!l.mealSkip && l.mealSkip[i] === "auto";
+/** A meal still unlogged 90 min after its time (or from yesterday) is marked skipped "auto". It stays one tap from "I ate it", which asks for the time and counts it. */
+function autoSkipMeals() {
+  if (!S.active || !PLAN[S.active]) return false;
+  const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
+  let changed = false;
+  [L.addDays(TODAY, -1), TODAY].forEach(k => {
+    if (k !== TODAY && !D().logs[k]) return;
+    dayPlan(k).meals.forEach((m, i) => {
+      if (!(m.kcal || m.protein) || mealQuiet(m)) return;
+      const l0 = getLog(k), at = L.minutesOf(m.time);
+      if (l0.meals[i] || (l0.mealSkip || {})[i] !== undefined) return;
+      if (k < TODAY || (at != null && at + MEAL_GRACE <= nowM)) { mutLog(k).mealSkip[i] = "auto"; changed = true; }
+    });
+  });
+  return changed;
+}
 const allExercises = () => WEEK.map(d => workoutFor(d)).filter(Boolean).flatMap(w => w.exercises);
 const findEx = name => allExercises().find(e => e.name === name);
 
