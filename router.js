@@ -1,8 +1,8 @@
 /* Hash routes (#/train/mobility) over the existing UI.tab views. Back closes sheets, a refresh keeps your place, and ?tab= links still work. */
 const Router = (() => {
-  const PATH = { today: "today", train: "train", mobility: "train/mobility", posing: "train/posing", eat: "food", body: "progress", stats: "progress/stats", profile: "me", health: "me/health", budget: "me/budget", data: "me/data" };
+  const PATH = { today: "today", eat: "meals", week: "meals/week", recipes: "meals/recipes", supps: "meals/supplements", train: "train", mobility: "train/mobility", stats: "performance", body: "performance/progress", profile: "me", posing: "me/posing", health: "me/health", budget: "me/budget", data: "me/data" };
   const BY_PATH = Object.fromEntries(Object.entries(PATH).map(([k, v]) => [v, k]));
-  const LEGACY = { money: "budget", progress: "body", me: "profile", workout: "train" };
+  const LEGACY = { money: "budget", progress: "body", "progress/stats": "stats", "train/posing": "posing", me: "profile", workout: "train", food: "eat" };
   let cur = null; // path currently in the address bar
   const tabOf = s => {
     s = String(s || "").replace(/^#?\/?/, "").replace(/\/+$/, "").toLowerCase();
@@ -42,7 +42,7 @@ const Router = (() => {
       if (e.state && e.state.sheet) { history.back(); return; }
       const t = tabOf(location.hash) || "today";
       cur = PATH[t];
-      if (!tabOf(location.hash)) hist("replaceState", { fp: 1 }, urlFor(t));
+      if (location.hash !== "#/" + PATH[t]) hist("replaceState", { fp: 1 }, urlFor(t));
       document.body.classList.remove("draweropen");
       if (t !== UI.tab) { UI.tab = t; UI.trainDay = null; render(); window.scrollTo(0, 0); }
     },

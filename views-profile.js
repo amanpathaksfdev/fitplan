@@ -29,13 +29,6 @@ function personalCard() {
       : `<input type="${type}" data-personal="${f}" value="${esc(p[f] || "")}" placeholder="${esc(ph || "")}"${type === "tel" ? ' inputmode="tel"' : ""}>`}</div>`).join("")}</div>
     ${(P().profile.conditions || []).length ? `<div class="tiny mut" style="margin-top:8px">Conditions from your setup: ${(P().profile.conditions || []).map(c => esc(Profile.CONDITIONS[c] || c)).join(", ")}</div>` : ""}</div>`;
 }
-function achievementsCard() {
-  const prs = allPRs(), lifts = strengthRows().filter(r => r.cls);
-  return `<div class="card"><h2>🏆 Personal records</h2>${prs.length ? prs.slice(0, 8).map(p => `<div class="item"><div class="t">${shortDate(p.date)}</div><div class="body small"><b>${esc(p.ex)}</b></div><div class="kc"><b>${p.w} kg × ${p.r}</b><br>e1RM ${p.e1.toFixed(1)}</div></div>`).join("")
-    : '<div class="small mut">Beat your best set on any lift and it shows up here.</div>'}
-    ${lifts.length ? `<h3>Strength levels</h3><div class="chips">${lifts.map(r => `<button class="chip" data-act="strengthOpen" data-id="${r.id}">${esc(r.name)}: <b>${esc(r.cls.level)}</b></button>`).join("")}</div>` : ""}</div>` + badgesCard();
-}
-
 // ---------- health reports ----------
 const reports = () => (D().reports = D().reports || []);
 /** Every reading of a test, oldest first: saved reports plus older single values from the Health tab. */
@@ -99,5 +92,5 @@ function loadSnaps() {
   if (!el) return;
   Backup.list().then(list => { el.innerHTML = list.length ? list.map(x => `<div class="row between" style="padding:4px 0"><span>${esc(fmtDate(x.date))} <span class="tiny">(${esc(x.reason)})</span></span><button class="chip" data-act="snapRestore" data-v="${x.date}">Restore</button></div>`).join("") : "None yet. The first one is taken automatically this week."; });
 }
-function viewProfile() { return profileHero() + achievementsCard() + personalCard() + `<button class="btn sec full" data-act="settings">⚙️ Settings</button>`; }
+function viewProfile() { return profileHero() + personalCard() + groupCard() + `<button class="btn sec full" data-act="settings">⚙️ Settings</button>`; }
 function viewData() { return dataCard() + syncCard(); }

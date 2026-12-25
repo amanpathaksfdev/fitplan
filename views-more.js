@@ -1,5 +1,6 @@
 /* Food, Body, Money and Stats views. */
-function viewEat() {
+/** Meals › Plan: targets, the weekly plan, last 7 days, shopping. */
+function viewWeek() {
   const dk = UI.eatDay || L.weekdayKey(UI.viewDate), dp = dayPlanFor(dk), t = targets();
   const total = dp.meals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein }), { kcal: 0, p: 0 });
   const ct = targets();
@@ -20,7 +21,6 @@ function viewEat() {
       return `<tr><td>${fmtDate(r.k)}</td><td class="r">${r.tot ? r.tot.kcal : "—"}</td><td class="r">${r.tot ? r1(r.tot.protein) + " g" : "—"}</td><td class="r">${r.tot && r.tot.kcal ? (ok ? "✅" : "⚠️") : ""}</td></tr>`;
     }).join("")}</table></div>`;
   h += shopCard();
-  h += recipesCard();
   if (D().customFoods.length) h += `<div class="card"><h2>🥗 My foods</h2>${D().customFoods.map((f, i) => `<div class="item"><div class="body small"><b>${esc(f.name)}</b></div><div class="kc">${f.kcal} kcal · ${f.protein} g</div><button class="chip" data-act="delMyFood" data-i="${i}">✕</button></div>`).join("")}</div>`;
   return h;
 }
@@ -116,6 +116,8 @@ function viewMoney() {
   return h;
 }
 
+function viewRecipes() { return recipesCard(); }
+
 function viewStats() {
   const t = targets(), k = UI.viewDate, wi = weekInfo(k), last14 = Array.from({ length: 14 }, (_, i) => L.addDays(k, i - 13));
   const tot = last14.map(d => (D().logs[d] ? L.dayTotals(dayPlan(d), D().logs[d]) : { kcal: 0, protein: 0 }));
@@ -128,6 +130,8 @@ function viewStats() {
   h += `<div class="grid2" style="margin-bottom:12px">${kpi("Streak", `${st} day${st === 1 ? "" : "s"}`, (scoreFor(k) || 0) >= 70 ? "daily score ≥ 70%" : "≥ 70% days · today in progress")}
     ${kpi("Avg score (7 days)", sc7.length ? Math.round(sc7.reduce((a, b) => a + b, 0) / sc7.length) + "%" : "—", `${sc7.length} days logged`)}
     ${kpi("Workouts this week", `${doneW} / ${planned}`, wi.w >= 1 ? wi.label : "program week")}${kpi("PRs", prs.length, `${allDone} workouts logged`)}</div>`;
+  h += `<div class="card"><h2>🏆 Personal records</h2>${prs.length ? prs.slice(0, 10).map(p => `<div class="item"><div class="t">${shortDate(p.date)}</div><div class="body small"><b>${esc(p.ex)}</b></div><div class="kc"><b>${p.w} kg × ${p.r}</b><br>e1RM ${p.e1.toFixed(1)}</div></div>`).join("")
+    : `<div class="small mut">Beat your best set on any lift and it shows up here.</div>`}</div>`;
   h += challengeCard() + muscleRecoveryCard(k) + badgesCard() + strengthLevelsCard() + recoveryTrendCard(k) + volumeCard(k);
   h += `<div class="card"><h2>🔥 Calories (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].kcal })), band: [t.kcalLo, t.kcalHi] })}<div class="tiny mut">Green band = your target range (${t.kcalLo}–${t.kcalHi} kcal).</div></div>`;
   h += `<div class="card"><h2>🥚 Protein (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].protein })), band: [t.proteinMin, t.protein, 1.4] })}<div class="tiny mut">Green = at or above your ${t.proteinMin} g minimum.</div></div>`;
@@ -143,9 +147,5 @@ function viewStats() {
       hlines: ex.start != null ? [{ value: ex.start, color: "#a5a9c8", label: `start ${ex.start} kg` }, { value: ex.target, color: "#12b886", label: `wk-12 target ${ex.target} kg` }] : [] })
       + `<div class="small">Top set: <b>${top[top.length - 1].value} kg</b> · best estimated 1-rep max: <b>${best.toFixed(1)} kg</b> · sessions: ${top.length}</div>`
       : `<div class="mut small" style="margin-top:8px">Log this exercise in Train to see your progress line${ex.target ? ` against the week-12 target (${ex.target} kg)` : ""}.</div>`}</div>`;
-  h += `<div class="card"><h2>🏆 Personal records</h2>${prs.length ? prs.slice(0, 10).map(p => `<div class="item"><div class="t">${shortDate(p.date)}</div><div class="body small"><b>${esc(p.ex)}</b></div><div class="kc"><b>${p.w} kg × ${p.r}</b><br>e1RM ${p.e1.toFixed(1)}</div></div>`).join("")
-    : `<div class="small mut">Beat your best set on any lift and it shows up here.</div>`}</div>`;
-  const vd = L.vitaminD(D().vitD, k);
-  h += `<div class="card"><h2>☀️ Vitamin D3 60K course</h2><div class="small">${vd.phase} · doses taken: <b>${vd.taken}</b> · next: <b>${fmtDate(vd.next)}</b>${vd.retest ? `<br>${vd.retest}` : ""}</div></div>`;
   return h;
 }

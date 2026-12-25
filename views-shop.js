@@ -28,7 +28,7 @@ function grocerySheet() {
     ${edits ? `<div class="note" style="margin-top:6px">✎ ${edits} meal${edits > 1 ? "s were" : " was"} edited by hand, so ${edits > 1 ? "their" : "its"} ingredients aren't counted. Add them yourself, or use a swap instead.</div>` : ""}
     ${list.length ? list.map(c => `<h3>${esc(c.category)}</h3>${c.items.map(x => `<div class="item tick ${g.checked[x.key] ? "done" : ""}" data-act="gTick" data-k="${esc(x.key)}"><span class="box">${g.checked[x.key] ? "✅" : "⬜"}</span><div class="body"><b>${esc(x.name)}</b></div><div class="kc">${esc(x.text)}</div></div>`).join("")}`).join("")
       : '<div class="note info">Nothing to buy: every meal this week is eaten out.</div>'}
-    <div class="tiny mut" style="margin-top:8px">Not included: spices, salt, ginger-garlic, lemon and coriander (stock up monthly), plus supplements (see the Health tab).</div>
+    <div class="tiny mut" style="margin-top:8px">Not included: spices, salt, ginger-garlic, lemon and coriander (stock up monthly), plus supplements (see Meals › Supplements).</div>
     <div class="row wrap" style="margin-top:10px"><a class="btn okb" href="${waLink(groceryText(list, left && left < all.length))}" target="_blank" rel="noopener">Share on WhatsApp</a>
       <button class="btn ghost" data-act="gCopy">Copy</button>${Object.keys(g.checked).length ? '<button class="btn sec" data-act="gClear">Untick all</button>' : ""}</div>`);
 }

@@ -61,7 +61,7 @@ function wizardBody() {
     case "Supplements": return `<h2>💊 Supplements you already take</h2><p class="small mut">Tick what you use now. You'll get advisory suggestions after the summary, so nothing gets added automatically.</p>
       <div class="chips">${Health.SUPPS.filter(s => !s.rx).map(s => wChip("supps", s.id, s.name, true)).join("")}</div>
       <div class="note" style="margin-top:10px">🧪 <b>Before adding vitamins, minerals or herbals, get baseline blood tests</b> (next step), so the doses fit your results.</div>`;
-    case "Tests": return `<h2>🧪 Baseline tests (optional)</h2><p class="small mut">Enter any recent results. You can add them later in the Health tab.</p>
+    case "Tests": return `<h2>🧪 Baseline tests (optional)</h2><p class="small mut">Enter any recent results. You can add them later under Me › Health.</p>
       ${Health.baselineTests(d).map(x => { const v = (d.tests[x.id] || {}).value, it = v != null && v !== "" ? Health.interpret(x.id, Number(v), d) : null;
         return `<div class="item"><div class="body"><b>${esc(x.name)}</b><div class="tiny mut">${esc(x.why)}</div>${it ? `<span class="badge ${it.level}">${esc(it.label)}</span>` : ""}</div>
           <input type="number" inputmode="decimal" step="0.1" data-wtest="${x.id}" value="${v == null ? "" : v}" placeholder="${x.unit}" style="width:96px"></div>`; }).join("")}`;

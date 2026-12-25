@@ -364,3 +364,6 @@ details.acc > .accb { padding: 0 16px 16px; }
 details.acc > .accb > .card { box-shadow: none; border: 1px solid var(--line, var(--inputline)); padding: 12px; margin: 0 0 10px; border-radius: 16px; }
 details.acc > .accb > .note { margin-top: 0; }
 details.acc.attn > summary .badge { margin-left: 2px; }
+
+.seg.many button { font-size: 12.5px; padding: 9px 2px; }
+.lastc { border-left: 4px solid var(--ok); }

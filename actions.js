@@ -138,7 +138,7 @@ function renderChrome() {
   const mb = document.querySelector("header .menu"); if (mb) mb.style.visibility = S.active && PLAN[S.active] ? "" : "hidden";
   renderDrawer();
 }
-const VIEWS = { today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing, budget: viewBudget, data: viewData };
+const VIEWS = { today: viewToday, train: viewTrain, eat: viewMeals, week: viewWeek, recipes: viewRecipes, supps: viewSupps, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing, budget: viewBudget, data: viewData };
 function render() {
   applyTheme(); renderChrome();
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
@@ -343,6 +343,9 @@ const actions = {
   },
   stepHelp: () => openSheet(stepHelpHtml()),
   addFoodOpen: addFoodSheet,
+  customOpen: customizeSheet,
+  exListOpen: () => { UI.open.exlist = true; closeSheet(); render(); },
+  trainDayPick: el => { UI.trainDay = el.dataset.v; closeSheet(); render(); },
   addFood: el => {
     const f = recipeFoods().concat(D().customFoods, FOODS).find(x => x.name === el.dataset.name);
     if (!f) return toast("Food not found");

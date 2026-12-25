@@ -1,19 +1,19 @@
 /* Side menu: a hideable drawer on phones (☰ or swipe from the left edge), docked on wide screens. Add new pages to NAV_GROUPS / NAV_TOOLS. */
 const NAV_GROUPS = [
   { id: "today", ic: "today", lb: "Today", views: [["today", "Today", "today"]] },
-  { id: "train", ic: "train", lb: "Train", views: [["train", "Workout", "train"], ["mobility", "Mobility", "stretch"], ["posing", "Posing", "pose"]] },
-  { id: "eat", ic: "food", lb: "Food", views: [["eat", "Food", "food"]] },
-  { id: "progress", ic: "stats", lb: "Progress", views: [["body", "Body", "body"], ["stats", "Stats", "stats"]] },
-  { id: "me", ic: "user", lb: "Me", views: [["profile", "Profile", "user"], ["health", "Health", "health"], ["budget", "Budget", "₹"], ["data", "Data", "💾"]] },
+  { id: "eat", ic: "food", lb: "Meals", views: [["eat", "Meals", "food"], ["week", "Plan", "food"], ["recipes", "Recipes", "food"], ["supps", "Supplements", "health"]] },
+  { id: "train", ic: "train", lb: "Train", views: [["train", "Workout", "train"], ["mobility", "Mobility", "stretch"]] },
+  { id: "perf", ic: "stats", lb: "Performance", views: [["stats", "Stats", "stats"], ["body", "Progress", "body"]] },
+  { id: "me", ic: "user", lb: "Me", views: [["profile", "Profile", "user"], ["posing", "Posing", "pose"], ["health", "Health", "health"], ["budget", "Budget", "₹"], ["data", "Data", "💾"]] },
 ];
 const groupOf = tab => NAV_GROUPS.find(g => g.views.some(v => v[0] === tab)) || NAV_GROUPS[0];
 /** The view a group's tab opens: the one you were last on in that group. */
 const groupTarget = g => (g.views.some(v => v[0] === UI.tab) ? UI.tab : g.views.some(v => v[0] === UI.last[g.id]) ? UI.last[g.id] : g.views[0][0]);
-/** Segmented switch at the top of pages that share a tab (Train, Progress, Me). */
+/** Segmented switch at the top of pages that share a tab. */
 function segBar() {
   const g = groupOf(UI.tab);
   if (g.views.length < 2) return "";
-  return `<div class="seg" role="tablist" aria-label="${g.lb}">${g.views.map(([id, lb]) => `<button class="${id === UI.tab ? "on" : ""}" role="tab" aria-selected="${id === UI.tab}" data-act="tab" data-v="${id}">${lb}</button>`).join("")}</div>`;
+  return `<div class="seg${g.views.length > 3 ? " many" : ""}" role="tablist" aria-label="${g.lb}">${g.views.map(([id, lb]) => `<button class="${id === UI.tab ? "on" : ""}" role="tab" aria-selected="${id === UI.tab}" data-act="tab" data-v="${id}">${lb}</button>`).join("")}</div>`;
 }
 const NAV_TOOLS = [["schedOpen", "📅", "Reschedule today"], ["openGrocery", "🛒", "Grocery list"], ["openPrep", "🔪", "Meal prep"], ["libraryOpen", "📚", "Exercise library"], ["plates", "🧮", "Plate calculator"], ["settings", "⚙️", "Settings"]];
 const isWide = () => window.matchMedia("(min-width: 900px)").matches;
