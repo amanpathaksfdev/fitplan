@@ -157,18 +157,20 @@ function focusSheet() {
   const k = UI.viewDate, wo = woFor(k);
   if (!wo) return;
   const i = Math.min(UI.focus || 0, wo.exercises.length - 1), ex = wo.exercises[i], wi = { ...weekInfo(k), ph: dayPhase(k) }, hist = exHistory(ex.name, k);
-  const sug = L.suggestWeight(ex, hist, wi.ph), n = L.setsFor(ex.n, wi.ph), logged = (getLog(k).workout.sets || {})[ex.name] || [];
+  const sug = suggestFor(ex, k, wi.ph), n = L.setsFor(ex.n, wi.ph), logged = (getLog(k).workout.sets || {})[ex.name] || [];
   const rows = Math.max(n, logged.length), inc = L.increment(ex, sug.weight || 10), next = Array.from({ length: rows }, (_, s) => s).find(s => !(logged[s] && logged[s].r > 0));
   const warm = warmupText(ex, sug.weight), plates = platesText(ex, sug.weight), target = blockTargetFor(ex, k);
   UI.focusDraft = UI.focusDraft && UI.focusDraft.ex === ex.name ? UI.focusDraft : { ex: ex.name, w: sug.weight != null ? sug.weight : 0, r: ex.hi };
+  if (sug.sets && next != null && UI.focusDraft.s !== next) { UI.focusDraft.w = setW(sug, next); UI.focusDraft.s = next; }
   const dw = wheelValues("w", ex, UI.focusDraft.w), dr = wheelValues("r", ex), lastSet = hist.length ? hist[hist.length - 1] : null;
   openSheet(`<div class="focus"><div class="row between"><span class="small mut">Exercise ${i + 1} of ${wo.exercises.length}</span><button class="chip" data-act="closeSheet">✕ Close</button></div>
     <div class="sessstrip"><span class="${mobDone(k, "warm") ? "ok" : ""}">🔥 Warm-up${mobDone(k, "warm") ? " ✓" : ""}</span><span class="${mobDone(k, "pre") ? "ok" : ""}">⚡ Activate${mobDone(k, "pre") ? " ✓" : ""}</span><b>🏋️ Lifting</b><span class="${mobDone(k, "post") ? "ok" : ""}">🧘 Cool-down${mobDone(k, "post") ? " ✓" : ""}</span></div>
     <div class="bar" style="margin:6px 0 10px"><i style="width:${((i + (next == null ? 1 : next / rows)) / wo.exercises.length) * 100}%"></i></div>
     ${demo(ex, "big")}${targetBlock(ex, true)}<h2 style="margin:10px 0 2px">${esc(ex.name)}</h2>
     <div class="small mut">${n} × ${ex.lo}${ex.hi !== ex.lo ? "–" + ex.hi : ""}${ex.unit === "sec" ? " s" : ""} · rest ${esc(ex.rest)} · ${esc(ex.cue)}</div>
-    <div class="sug">${sug.weight != null ? `Target today: <b>${sug.weight} kg${ex.perHand ? " each" : ""}</b> · ${esc(sug.reason)}` : `<b>${esc(sug.reason || ex.startLabel)}</b>`}
+    <div class="sug">${sug.weight != null ? `Target today: <b>${sugKg(sug, ex)}</b> · ${esc(sug.reason)}` : `<b>${esc(sug.reason || ex.startLabel)}</b>`}
       ${plates ? `<div class="tiny plates">🏋️ ${esc(plates)}</div>` : ""}${warm ? `<div class="tiny mut">🔥 Warm-up: ${esc(warm)}</div>` : ""}${target ? `<div class="tiny mut">🎯 ${esc(target)}</div>` : ""}</div>
+    ${buildUpChip(ex, true) ? `<div class="chips" style="margin:2px 0 8px">${buildUpChip(ex, true)}</div>` : ""}
     <div class="fsets">${Array.from({ length: rows }, (_, s) => { const v = logged[s] || {}, done = v.r > 0, pr = done && L.isPR(v, hist);
       return `<div class="fset ${done ? "done" : ""} ${s === next ? "cur" : ""}"><span>Set ${s + 1}${lastSet && lastSet.sets[s] ? `<i class="lastv">last ${lastSet.sets[s].w || "BW"}×${lastSet.sets[s].r}</i>` : ""}</span><b>${done ? `${v.w || "BW"} × ${v.r}` : s === next ? "up next" : "—"}</b>${pr ? "🏆" : done ? "✓" : ""}</div>`; }).join("")}</div>
     ${next != null ? `<div class="steppers"><div><label class="f">${ex.kind === "assist" ? "Assist kg" : ex.start == null && ex.kind === "bw" ? "Added kg" : "Weight kg"}</label>${wheelHtml("w", dw, UI.focusDraft.w)}</div>

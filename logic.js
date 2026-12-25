@@ -45,8 +45,36 @@
    * all logged sets at or above the top of the rep range → add one increment, otherwise repeat.
    * history: past sessions (oldest first), each { date, sets: [{ w, r }] }.
    */
-  function suggestWeight(ex, history, ph) {
-    const sessions = (history || []).filter(s => s.sets && s.sets.some(x => x.w > 0 && x.r > 0));
+  const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const topOf = s => Math.max(0, ...s.sets.filter(x => x.w > 0 && x.r > 0).map(x => x.w));
+  /** Drops last-session sets far above your usual weight (a mistyped 500 for 50) so one bad entry can't drive the target. */
+  function dropOutliers(sessions) {
+    if (sessions.length < 2) return { sessions, dropped: 0 };
+    const last = sessions[sessions.length - 1], prior = sessions.slice(-6, -1).map(topOf).filter(t => t > 0);
+    if (!prior.length) return { sessions, dropped: 0 };
+    const ref = median(prior), bad = x => x.w > 2 * ref && x.w - ref >= 10, kept = last.sets.filter(x => !bad(x));
+    if (kept.length === last.sets.length) return { sessions, dropped: 0 };
+    const dropped = Math.max(...last.sets.filter(bad).map(x => x.w)), rest = sessions.slice(0, -1);
+    return { sessions: kept.some(x => x.w > 0 && x.r > 0) ? [...rest, { ...last, sets: kept }] : rest, dropped };
+  }
+  /** Per-set weights for ramp-up sets that finish on the top weight: 60% → 80% → 100% for three sets. */
+  function rampWeights(top, n, ex) {
+    if (top == null) return null;
+    if (n < 2) return [top];
+    const inc = increment(ex, top), start = Math.max(0.5, 1 - 0.2 * (n - 1));
+    return Array.from({ length: n }, (_, s) => (s === n - 1 ? top : Math.max(inc, roundTo(top * (start + ((1 - start) * s) / (n - 1)), inc))));
+  }
+  /** Flags a set that looks like a typo: weight over 1.5× your recent usual (2× the plan target with no history), or absurd reps. */
+  function setCheck(ex, history, w, r) {
+    if (r > 0 && ex.unit !== "sec" && r > Math.max(30, ex.hi * 3)) return { kind: "r" };
+    if (!(w > 0)) return null;
+    const tops = (history || []).slice(-5).map(topOf).filter(t => t > 0), ref = tops.length ? median(tops) : ex.target || ex.start || 0, k = tops.length ? 1.5 : 2;
+    return ref > 0 && w > k * ref && w - ref >= 10 ? { kind: "w", ref } : null;
+  }
+  /** opts.ramp: progress on the top set alone (ramp-up sets reach the working weight only on the last set). */
+  function suggestWeight(ex, history, ph, opts) {
+    let sessions = (history || []).filter(s => s.sets && s.sets.some(x => x.w > 0 && x.r > 0));
+    const cleaned = dropOutliers(sessions); sessions = cleaned.sessions;
     // No plan weight (bodyweight or library exercise): progress only once you've logged a weight.
     if (ex.start == null && !sessions.length) return { weight: null, reason: ex.startLabel };
     let weight, reason;
@@ -57,8 +85,14 @@
       const last = sessions[sessions.length - 1];
       const done = last.sets.filter(x => x.w > 0 && x.r > 0);
       const top = Math.max(...done.map(x => x.w));
-      const atTop = done.filter(x => x.w === top);
-      if (atTop.length >= Math.min(ex.n, 2) && atTop.every(x => x.r >= ex.hi)) {
+      const atTop = done.filter(x => x.w === top), prevS = sessions[sessions.length - 2];
+      if (opts && opts.ramp) {
+        const reps = Math.max(...atTop.map(x => x.r)), inc = increment(ex, top);
+        if (reps >= ex.hi) { weight = top + inc; reason = `Top set hit ${ex.hi}+ reps last time → add ${inc} kg to the top set`; }
+        else if (reps < ex.lo && prevS && topOf(prevS) === top && Math.max(...prevS.sets.filter(x => x.w === top).map(x => x.r)) < ex.lo) {
+          weight = roundTo(top * 0.9, inc); reason = `Top set under ${ex.lo} reps two sessions in a row → drop 10% and build back`;
+        } else { weight = top; reason = `Same top set: aim for ${ex.hi} reps at ${top} kg`; }
+      } else if (atTop.length >= Math.min(ex.n, 2) && atTop.every(x => x.r >= ex.hi)) {
         weight = top + increment(ex, top);
         reason = `Hit ${ex.hi}+ reps on every set last time → add ${increment(ex, top)} kg`;
       } else if (atTop.some(x => x.r < ex.lo) && sessions.length >= 2 &&
@@ -77,6 +111,7 @@
       weight = roundTo(weight * (ph === "light" ? 0.9 : 0.8), increment(ex, weight));
       reason = ph === "light" ? "Lighter session (check-in): about 10% lighter, 1 set fewer" : "Recovery session (check-in): about 20% lighter, half the sets";
     }
+    if (cleaned.dropped) reason += ` (ignored ${cleaned.dropped} kg from last time, likely a typo)`;
     return { weight, reason };
   }
 
@@ -486,7 +521,7 @@
   }
 
   const api = { dateKey, parseKey, addDays, daysBetween, weekdayKey, programWeek, phase, setsFor, increment, roundTo, e1rm,
-                suggestWeight, movingAverage, weeklyRate, checkinAdvice, dayTotals, supplementItems, dailyScore, budget, daysLeft,
+                suggestWeight, rampWeights, setCheck, movingAverage, weeklyRate, checkinAdvice, dayTotals, supplementItems, dailyScore, budget, daysLeft,
                 streak, streakSoft, vitaminD, restSeconds, platesPerSide, navyBodyFat, effectiveTargets, canAdjust, mergeDay,
                 bestSet, isPR, findPRs, weeklyReport, searchFoods, minutesOf, reminders, buildICS,
                 blockInfo, blockPhase, blockTarget, goalCalories, adaptiveTDEE, musclesFor, muscleVolume, warmupSets, badges, bestStreak, challenge, checkinText };

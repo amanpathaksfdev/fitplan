@@ -335,11 +335,18 @@ const actions = {
   },
   sessionWarm: () => flowStart("warm"),
   sessionSkipWarm: () => { UI.warmSkipped = UI.viewDate; actions.focusOpen(); },
+  buildUp: el => {
+    const b = D().buildup = D().buildup || {}, n = el.dataset.ex, on = !b[n];
+    if (on) b[n] = 1; else delete b[n];
+    save(); toast(on ? "Ramp-up sets on: each set climbs to your top weight" : "Ramp-up sets off");
+    if (el.dataset.focus) { UI.focusDraft = null; focusSheet(); } else render();
+  },
   fNav: el => { UI.focus = Math.max(0, (UI.focus || 0) + Number(el.dataset.d)); UI.focusDraft = null; focusSheet(); },
   wheelTap: el => { const w = el.parentElement; w.scrollTo({ top: Number(el.dataset.i) * WHEEL_H, behavior: "smooth" }); },
   fLog: el => {
     const wo = woFor(UI.viewDate), ex = wo.exercises[UI.focus || 0], s = Number(el.dataset.s), sets = mutLog(UI.viewDate).workout.sets;
-    const hist = exHistory(ex.name, UI.viewDate), set = { w: UI.focusDraft.w, r: UI.focusDraft.r };
+    const hist = exHistory(ex.name, UI.viewDate), set = { w: UI.focusDraft.w, r: UI.focusDraft.r }, chk = L.setCheck(ex, hist, set.w, set.r);
+    if (chk && !confirm(setWarn(ex, chk, set.w, set.r))) return;
     (sets[ex.name] = sets[ex.name] || [])[s] = set; save();
     if (L.isPR(set, hist)) { confetti(); toast(`🏆 New PR! ${ex.name}: ${set.w} kg × ${set.r}`); }
     if (navigator.vibrate) navigator.vibrate(15);
@@ -671,7 +678,10 @@ document.addEventListener("change", e => {
   if (UI.viewDate > TODAY && ((el.dataset.field && el.dataset.field !== "notes") || el.dataset.set || el.dataset.rec)) { toast("A day ahead: you can log it on the day"); render(); return; }
   if (el.dataset.field) { const l = mutLog(UI.viewDate); l[el.dataset.field] = el.dataset.field === "notes" ? el.value : num(el.value); save(); refreshToday(); return; }
   if (el.dataset.set) {
-    const [name, s, f] = el.dataset.set.split("|"), sets = mutLog(UI.viewDate).workout.sets, ex = findEx(name);
+    const [name, s, f] = el.dataset.set.split("|"), ex = findEx(name), val = num(el.value);
+    const chk = f === "w" ? L.setCheck(ex, exHistory(name, UI.viewDate), val, 0) : L.setCheck(ex, [], 0, val);
+    if (chk && !confirm(setWarn(ex, chk, val, val))) { render(); return; }
+    const sets = mutLog(UI.viewDate).workout.sets;
     sets[name] = sets[name] || []; const cur = sets[name][s] = sets[name][s] || {};
     cur[f] = num(el.value);
     if (f === "r" && cur.w == null) cur.w = num(el.closest(".setrow").querySelector('[data-set$="|w"]').value);

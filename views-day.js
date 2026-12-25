@@ -264,20 +264,20 @@ function viewToday() {
 }
 
 function exCard(ex, k, wi, l) {
-  const fut = isFuture(k), hist = exHistory(ex.name, k), sug = L.suggestWeight(ex, hist, wi.ph), n = L.setsFor(ex.n, wi.ph);
+  const fut = isFuture(k), hist = exHistory(ex.name, k), sug = suggestFor(ex, k, wi.ph), n = L.setsFor(ex.n, wi.ph);
   const logged = (l.workout.sets || {})[ex.name] || [], rows = Math.max(n, logged.length), last = hist[hist.length - 1], unit = ex.unit === "sec" ? " s" : "";
   const plates = platesText(ex, sug.weight), warm = warmupText(ex, sug.weight), target = blockTargetFor(ex, k), wd = UI.trainDay || L.weekdayKey(k);
   const tools = ex.extra != null ? `<button class="chip" data-act="exRemove" data-day="${wd}" data-i="${ex.extra}">✕ Remove</button>`
     : `<button class="chip" data-act="exSwap" data-day="${wd}" data-i="${ex.slot}">⇄ Swap</button>${ex.swappedFrom ? `<button class="chip" data-act="exRestore" data-day="${wd}" data-i="${ex.slot}">↺ ${esc(ex.swappedFrom)}</button>` : ""}`;
   return `<div class="ex"><div class="exhead">${demo(ex, "thumb")}<div class="exmeta"><div class="nm">${esc(ex.name)}</div>
       <div class="small mut">${n} × ${ex.lo}${ex.hi !== ex.lo ? "–" + ex.hi : ""}${unit} · rest ${esc(ex.rest)}</div><div class="tiny mut">${esc(ex.cue)}</div>
-      <div class="chips" style="margin-top:4px">${fut ? "" : `<button class="chip" data-act="tStart" data-ex="${esc(ex.name)}">⏱ Rest</button>`}<button class="chip" data-act="demo" data-ex="${esc(ex.name)}">▶ How-to</button>${tools}</div></div>${miniMap(ex)}</div>
-    <div class="sug">${sug.weight != null ? `Today: <b>${sug.weight} kg${ex.perHand ? " each" : ""}</b> · ${esc(sug.reason)}` : `Today: <b>${esc(sug.reason || ex.startLabel)}</b>`}
+      <div class="chips" style="margin-top:4px">${fut ? "" : `<button class="chip" data-act="tStart" data-ex="${esc(ex.name)}">⏱ Rest</button>`}<button class="chip" data-act="demo" data-ex="${esc(ex.name)}">▶ How-to</button>${fut ? "" : buildUpChip(ex)}${tools}</div></div>${miniMap(ex)}</div>
+    <div class="sug">${sug.weight != null ? `Today: <b>${sugKg(sug, ex)}</b> · ${esc(sug.reason)}` : `Today: <b>${esc(sug.reason || ex.startLabel)}</b>`}
       ${plates ? `<div class="tiny plates">🏋️ ${esc(plates)}</div>` : ""}${warm ? `<div class="tiny mut">🔥 Warm-up: ${esc(warm)}</div>` : ""}
       <div class="tiny mut">${esc(target)}${last ? ` · Last (${shortDate(last.date)}): ${last.sets.map(s => `${s.w || "BW"}×${s.r}`).join(", ")}` : ""}</div></div>
     ${fut ? "" : `<div class="setrow tiny mut"><span></span><span>${ex.kind === "assist" ? "assist kg" : ex.start == null && ex.kind === "bw" ? "added kg" : "kg"}</span><span>${ex.unit === "sec" ? "seconds" : "reps"}</span><span></span></div>`}
     ${fut ? "" : Array.from({ length: rows }, (_, s) => {
-      const v = logged[s] || {}, done = v.r > 0, pr = done && L.isPR(v, hist), wv = v.w != null ? v.w : (sug.weight != null ? sug.weight : "");
+      const v = logged[s] || {}, done = v.r > 0, pr = done && L.isPR(v, hist), wv = v.w != null ? v.w : (sug.weight != null ? setW(sug, s) : "");
       return `<div class="setrow"><span class="n">Set ${s + 1}</span>
         <input type="number" inputmode="decimal" step="0.5" data-set="${esc(ex.name)}|${s}|w" value="${wv}" placeholder="kg">
         <input type="number" inputmode="numeric" data-set="${esc(ex.name)}|${s}|r" value="${v.r || ""}" placeholder="${ex.hi}">${chk(done, pr)}</div>`;

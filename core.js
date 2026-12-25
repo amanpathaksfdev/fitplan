@@ -19,7 +19,7 @@ const UI = { tab: "today", open: {}, last: {}, viewDate: params.get("date") || T
 function nextMonday(k) { let d = k; while (L.weekdayKey(d) !== "Mon") d = L.addDays(d, 1); return d; }
 function blankProfile() {
   return { logs: {}, overrides: { prices: {}, enabled: {}, food: {} }, spends: [], purchases: {}, vitD: [],
-           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, goal: { mode: "cut" }, tests: {}, recipes: [] };
+           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, buildup: {}, goal: { mode: "cut" }, tests: {}, recipes: [] };
 }
 function fresh() { return { version: 1, active: null, start: nextMonday(TODAY), settings: {}, profiles: {} }; }
 /** Fills in fields added in later versions so old backups keep working. */
@@ -136,6 +136,17 @@ function exHistory(exName, beforeKey, prof) {
     return { date: k, sets };
   }).filter(s => s.sets.length);
 }
+const buildUp = name => !!(D().buildup || {})[name];
+const canBuildUp = ex => ex.unit !== "sec" && ex.kind !== "assist" && !(ex.start == null && ex.kind === "bw");
+/** Today's target for an exercise: one weight, or per-set weights when ramp-up sets are on for it. */
+function suggestFor(ex, k, ph) {
+  const ramp = buildUp(ex.name) && canBuildUp(ex), sug = L.suggestWeight(ex, exHistory(ex.name, k), ph, { ramp });
+  return { ...sug, sets: ramp && sug.weight != null ? L.rampWeights(sug.weight, L.setsFor(ex.n, ph), ex) : null };
+}
+const setW = (sug, s) => (sug.sets ? sug.sets[Math.min(s, sug.sets.length - 1)] : sug.weight);
+const sugKg = (sug, ex) => `${sug.sets ? sug.sets.join(" → ") : sug.weight} kg${ex.perHand ? " each" : ""}`;
+const buildUpChip = (ex, focus) => (canBuildUp(ex) && ex.n > 1 ? `<button class="chip ${buildUp(ex.name) ? "sel" : ""}" data-act="buildUp" data-ex="${esc(ex.name)}"${focus ? ' data-focus="1"' : ""}>📈 Ramp-up sets${buildUp(ex.name) ? " ✓" : ""}</button>` : "");
+const setWarn = (ex, chk, w, r) => (chk.kind === "r" ? `${r} reps for ${ex.name} looks like a typo. Log it anyway?` : `${w} kg is far above your usual ${chk.ref} kg for ${ex.name}. Log it anyway?`);
 function scoreFor(k) { const l = D().logs[k]; return l ? L.dailyScore(dayPlan(k), l, targets()).score : null; }
 function weights() { const logs = D().logs; return Object.keys(logs).sort().filter(k => logs[k].weight > 0).map(k => ({ date: k, value: logs[k].weight })); }
 function series(field) { const logs = D().logs; return Object.keys(logs).sort().filter(k => logs[k][field] > 0).map(k => ({ date: k, value: logs[k][field] })); }
