@@ -399,3 +399,20 @@ main.enter.fwd > * { animation-name: slidefwd; } main.enter.back > * { animation
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (max-width: 899px) { .dgroups { display: none; } }
 @media (prefers-reduced-motion: reduce) { .skel i { animation: none; } main.enter.fwd > *, main.enter.back > * { animation: none !important; } }
+
+/* v29: guided session, skip / move meals, meal rhythm */
+.sessline { margin-top: 4px; opacity: .92; }
+.sessstrip { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 2px; font-size: 12px; color: var(--mut); }
+.sessstrip b { color: var(--ink); background: var(--chip); border-radius: 99px; padding: 3px 10px; }
+.sessstrip .ok { color: var(--ok); }
+.sessplan { display: grid; gap: 8px; }
+.sessplan .sp { display: flex; gap: 12px; align-items: center; background: var(--kpi); border-radius: 16px; padding: 12px; }
+.sessplan .sp > span { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+.item.meal.skipped .body { opacity: 1; text-decoration: none; }
+.item.meal.skipped .body b, .item.meal.skipped .body .small, .item.meal.skipped .t, .item.meal.skipped .kc { opacity: .5; }
+.item.meal .ateat { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.card.rhy { border-left: 4px solid var(--pri); }
+input[type="radio"] { accent-color: var(--pri); margin-right: 6px; }
+.rad { display: flex; align-items: center; gap: 10px; margin: 8px 0; } .rad input { width: auto; flex: none; margin: 0; }
+.item.meal .chips { gap: 6px; flex-wrap: wrap; }
+.item.meal .chips .chip { padding: 5px 10px; font-size: 12px; }

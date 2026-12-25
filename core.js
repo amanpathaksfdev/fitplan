@@ -49,13 +49,13 @@ function targets() {
   const base = L.effectiveTargets(P().targets, D().adjust), g = goalMode();
   return g === "cut" ? base : { ...base, ...L.goalCalories(maintEstimate(), g) };
 }
-const emptyLog = () => ({ meals: {}, extra: [], supps: {}, workout: { sets: {}, done: false } });
+const emptyLog = () => ({ meals: {}, mealSkip: {}, mealAt: {}, extra: [], supps: {}, workout: { sets: {}, done: false } });
 function getLog(k) { return D().logs[k] || emptyLog(); }
 function mutLog(k) {
   const d = D();
   if (!d.logs[k]) d.logs[k] = emptyLog();
   const l = d.logs[k];
-  l.meals = l.meals || {}; l.extra = l.extra || []; l.supps = l.supps || {};
+  l.meals = l.meals || {}; l.mealSkip = l.mealSkip || {}; l.mealAt = l.mealAt || {}; l.extra = l.extra || []; l.supps = l.supps || {};
   l.workout = l.workout || { sets: {}, done: false }; l.workout.sets = l.workout.sets || {};
   return l;
 }
@@ -70,9 +70,21 @@ const gymAtOn = k => ((D().sched || {})[k] || {}).at || Sched.gymAt(P().profile)
 /** A date's meals: the weekday's plan, re-timed around that day's real session (or none). */
 const dayPlan = k => {
   const wd = L.weekdayKey(k), base = dayPlanFor(wd), wo = workoutOn(k);
-  if (!wo && !base.gym) return base;
-  return { ...base, gym: !!wo, tag: wo ? wo.title : "Rest", meals: Sched.retime(base.meals, { gym: !!wo, at: gymAtOn(k), planGym: base.gym }) };
+  if (!wo && !base.gym) return withMoves(k, wd, base, base.meals.length);
+  return withMoves(k, wd, { ...base, gym: !!wo, tag: wo ? wo.title : "Rest", meals: Sched.retime(base.meals, { gym: !!wo, at: gymAtOn(k), planGym: base.gym }) }, base.meals.length);
 };
+/** Your own meal times win over the schedule: D().mealTimes[weekday][row] (every such weekday) and D().mealMove[date][row] (one day). */
+function withMoves(k, wd, dp, baseLen) {
+  const d = D(), wk = (d.mealTimes || {})[wd] || {}, day = (d.mealMove || {})[k] || {};
+  if (!Object.keys(wk).length && !Object.keys(day).length) return dp;
+  return { ...dp, meals: dp.meals.map((m, i) => { const t = day[i] || (i < baseLen ? wk[i] : null); return t && t !== m.time ? { ...m, keyTime: m.keyTime || m.time, time: t, moved: true } : m; }) };
+}
+const nowHHMM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const mealKey = m => String(m.meal).replace(/\s*\(.*?\)\s*$/, "").trim();
+const mealSkipped = (l, i) => !!(l.mealSkip && l.mealSkip[i]);
+const mealQuiet = m => !!((D().rhythm || {}).quiet || {})[mealKey(m)];
+/** A meal that still deserves a nudge: not eaten, not skipped today, not muted by you. */
+const mealPending = (l, i, m) => !l.meals[i] && !mealSkipped(l, i) && !mealQuiet(m);
 const allExercises = () => WEEK.map(d => workoutFor(d)).filter(Boolean).flatMap(w => w.exercises);
 const findEx = name => allExercises().find(e => e.name === name);
 
@@ -266,7 +278,8 @@ function reminderItems(k) {
   dp.meals.forEach((m, i) => {
     if (!(m.kcal || m.protein || m.supp)) return;
     const supps = L.supplementItems({ meals: [m] }).filter(s => !/opt\./i.test(s.label));
-    const done = (!(m.kcal || m.protein) || !!l.meals[i]) && supps.every(s => l.supps[s.key]);
+    if (mealQuiet(m) && !supps.length) return;
+    const done = (!(m.kcal || m.protein) || !!l.meals[i] || mealSkipped(l, i) || mealQuiet(m)) && supps.every(s => l.supps[s.key]);
     items.push({ time: m.time, title: m.meal, detail: m.supp, done, kind: "meal", i });
   });
   return items;
@@ -275,7 +288,8 @@ function reminderEvents() {
   const BY = { Mon: "MO", Tue: "TU", Wed: "WE", Thu: "TH", Fri: "FR", Sat: "SA", Sun: "SU" }, base = [S.start, TODAY].sort()[1], groups = {};
   const firstOn = days => { let d = base; for (let i = 0; i < 7; i++) { if (days.includes(L.weekdayKey(d))) return d; d = L.addDays(d, 1); } return base; };
   let d3Time = "19:30";
-  WEEK.forEach((wd, wi) => dayPlanFor(wd).meals.forEach(m => {
+  WEEK.forEach((wd, wi) => dayPlanFor(wd).meals.forEach((m0, i) => {
+    const m = ((D().mealTimes || {})[wd] || {})[i] ? { ...m0, time: D().mealTimes[wd][i] } : m0;
     if (!(m.kcal || m.protein || m.supp)) return;
     if (/Vitamin D3/i.test(m.supp || "")) d3Time = m.time;
     const supp = (m.supp || "").split(" · ").filter(s => s && !/Vitamin D3/i.test(s)).join(" · ");

@@ -127,7 +127,7 @@
     const items = [];
     (dayPlan.meals || []).forEach(m => {
       if (!m.supp) return;
-      m.supp.split(" · ").forEach(s => items.push({ time: m.time, label: s.trim(), key: `${m.time}|${s.trim()}` }));
+      m.supp.split(" · ").forEach(s => items.push({ time: m.time, label: s.trim(), key: `${m.keyTime || m.time}|${s.trim()}` }));
     });
     return items;
   }

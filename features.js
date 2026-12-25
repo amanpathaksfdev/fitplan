@@ -86,6 +86,39 @@ function libDetail(id) {
     <a class="btn ghost full" style="margin:6px 0 10px" href="${esc(ex.video)}" target="_blank" rel="noopener">▶ Find a video</a>${action}`);
 }
 
+// ---------- guided session: warm-up → exercises one by one → cool-down ----------
+function sessionState(k, wo) {
+  const l = getLog(k), sets = l.workout.sets || {}, wi = { ...weekInfo(k), ph: dayPhase(k) };
+  const left = ex => (sets[ex.name] || []).filter(s => s.r > 0).length < L.setsFor(ex.n, wi.ph);
+  return { started: Object.values(sets).some(a => (a || []).some(s => s.r > 0)), warm: mobDone(k, "warm"), post: mobDone(k, "post"), total: wo.exercises.length,
+    doneEx: wo.exercises.filter(ex => !left(ex)).length, resume: wo.exercises.findIndex(left), done: !!l.workout.done };
+}
+function sessionLine(k, wo) {
+  const s = sessionState(k, wo);
+  if (s.done) return s.post ? "Session complete ✓" : "🧘 Stretch next";
+  if (s.started) return `🏋️ ${s.doneEx} of ${s.total} exercises done`;
+  return s.warm ? "🔥 Warm-up done ✓ · ready to lift" : `🔥 Warm-up first (${routineFor("warm", k).minutes} min), then lifting, then stretches`;
+}
+function startBtn(k) {
+  const wo = woFor(k);
+  if (!wo) return "";
+  const s = sessionState(k, wo);
+  return `<button class="btn cta" data-act="sessionStart">${icon("play", 14)} ${s.started ? (s.resume < 0 ? "Review" : `Continue · ${s.resume + 1}/${s.total}`) : "Start"}</button>`;
+}
+/** The three-step plan shown before a fresh session: warm-up, lifting, cool-down. */
+function sessionSheet() {
+  const k = UI.viewDate, wo = woFor(k), wi = { ...weekInfo(k), ph: dayPhase(k) };
+  const lift = Math.round(wo.exercises.reduce((a, ex) => a + L.setsFor(ex.n, wi.ph) * (L.restSeconds(ex.rest) + 40), 0) / 60 / 5) * 5;
+  const w = routineFor("warm", k), c = routineFor("post", k);
+  openSheet(`<div class="row between"><h2 style="margin:0">${esc(wo.title)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
+    <div class="small mut" style="margin:2px 0 10px">${esc(wo.tag)} · ${esc(gymAtOn(k))}</div>
+    <div class="sessplan"><div class="sp"><span>1</span><div class="body"><b>🔥 Warm-up</b><div class="tiny mut">${w.minutes} min · ${w.items.length} dynamic moves</div></div></div>
+      <div class="sp"><span>2</span><div class="body"><b>🏋️ ${wo.exercises.length} exercises, one at a time</b><div class="tiny mut">about ${lift} min · log each set, rest timer runs by itself</div></div></div>
+      <div class="sp"><span>3</span><div class="body"><b>🧘 Cool-down</b><div class="tiny mut">${c.minutes} min · stretches for what you trained</div></div></div></div>
+    <button class="btn full cta" style="margin-top:12px" data-act="sessionWarm">${icon("play", 14)} Start with the warm-up</button>
+    <button class="btn full ghost" style="margin-top:6px" data-act="sessionSkipWarm">Skip warm-up, start lifting</button>`);
+}
+
 // ---------- workout focus mode ----------
 function focusSheet() {
   const k = UI.viewDate, wo = woFor(k);
@@ -96,6 +129,7 @@ function focusSheet() {
   const warm = warmupText(ex, sug.weight), plates = platesText(ex, sug.weight), target = blockTargetFor(ex, k);
   UI.focusDraft = UI.focusDraft && UI.focusDraft.ex === ex.name ? UI.focusDraft : { ex: ex.name, w: sug.weight != null ? sug.weight : 0, r: ex.hi };
   openSheet(`<div class="focus"><div class="row between"><span class="small mut">Exercise ${i + 1} of ${wo.exercises.length}</span><button class="chip" data-act="closeSheet">✕ Close</button></div>
+    <div class="sessstrip"><span class="${mobDone(k, "warm") ? "ok" : ""}">🔥 Warm-up${mobDone(k, "warm") ? " ✓" : ""}</span><b>🏋️ Lifting</b><span class="${mobDone(k, "post") ? "ok" : ""}">🧘 Cool-down${mobDone(k, "post") ? " ✓" : ""}</span></div>
     <div class="bar" style="margin:6px 0 10px"><i style="width:${((i + (next == null ? 1 : next / rows)) / wo.exercises.length) * 100}%"></i></div>
     ${demo(ex, "big")}${targetBlock(ex, true)}<h2 style="margin:10px 0 2px">${esc(ex.name)}</h2>
     <div class="small mut">${n} × ${ex.lo}${ex.hi !== ex.lo ? "–" + ex.hi : ""}${ex.unit === "sec" ? " s" : ""} · rest ${esc(ex.rest)} · ${esc(ex.cue)}</div>
@@ -258,4 +292,59 @@ function volumeCard(k) {
   return `<div class="card"><h2>💪 Weekly volume (last 7 days)</h2><div class="tiny mut" style="margin-bottom:6px">Hard sets per muscle. The green zone is the research-backed sweet spot for growth.</div>${volumeMap(k)}
     ${v.map(x => { const st = x.sets < x.lo ? "low" : x.sets > x.hi ? "high" : "ok";
       return `<div class="vol"><span>${x.muscle}</span><div class="vtrack"><i class="zone" style="left:${(x.lo / mx) * 100}%;width:${((x.hi - x.lo) / mx) * 100}%"></i><i class="fill ${st}" style="width:${Math.min(100, (x.sets / mx) * 100)}%"></i></div><b>${x.sets}</b></div>`; }).join("")}</div>`;
+}
+
+// ---------- meal rhythm: usual eating times and skip habits, learned from the log ----------
+function rhythmReport(days = 28) {
+  const samples = [], pairs = {};
+  for (let n = days; n >= 0; n--) {
+    const d = L.addDays(TODAY, -n), l = D().logs[d];
+    if (!l) continue;
+    const wd = L.weekdayKey(d), eatenN = Object.values(l.meals || {}).filter(Boolean).length;
+    Sched.ordered(dayPlan(d).meals).forEach(({ m, i }) => {
+      if (!(m.kcal || m.protein) || /gym/i.test(m.meal)) return;
+      const eaten = !!(l.meals || {})[i], skipped = mealSkipped(l, i), key = mealKey(m);
+      samples.push({ key, label: key, date: d, planned: m.time, ate: eaten ? (l.mealAt || {})[i] || null : null, skipped, missed: !eaten && !skipped && d < TODAY && eatenN >= 2 });
+      (pairs[key] = pairs[key] || new Set()).add(`${wd}:${i}`);
+    });
+  }
+  return Rhythm.analyse(samples).map(r => ({ ...r, pairs: [...pairs[r.key]] }));
+}
+/** Changes worth offering: move a meal to your real time, or stop nudging about one you keep skipping. */
+function rhythmSuggestions() {
+  const r0 = D().rhythm || {}, dis = r0.dismissed || {}, fresh = (key, kind) => !dis[`${key}|${kind}`] || L.daysBetween(dis[`${key}|${kind}`], TODAY) >= 21;
+  return rhythmReport().flatMap(r => [r.suggestMove && fresh(r.key, "move") ? { kind: "move", r } : null, r.suggestSkip && !(r0.quiet || {})[r.key] && fresh(r.key, "skip") ? { kind: "skip", r } : null]).filter(Boolean);
+}
+const minsText = n => { const a = Math.abs(n); return a >= 60 ? `${Math.floor(a / 60)} h${a % 60 ? ` ${a % 60} min` : ""}` : `${a} min`; };
+function rhythmCards() {
+  return rhythmSuggestions().slice(0, 1).map(({ kind, r }) => kind === "move"
+    ? `<div class="card rhy"><div class="tiny mut">YOUR RHYTHM</div><b>You usually have ${esc(r.label)} around ${esc(r.typical)}</b>
+        <div class="small mut">${minsText(r.shift)} ${r.shift > 0 ? "later" : "earlier"} than planned (${esc(r.planned)}), over your last ${r.n} logged days.</div>
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm okb" data-act="rhythmMove" data-key="${esc(r.key)}">Move it to ${esc(r.typical)}</button><button class="btn sm ghost" data-act="rhythmNo" data-key="${esc(r.key)}" data-kind="move">Not now</button></div></div>`
+    : `<div class="card rhy"><div class="tiny mut">YOUR RHYTHM</div><b>You often skip ${esc(r.label)}</b>
+        <div class="small mut">Skipped or missed on ${r.skips} of the last ${r.opp} days. Its protein and calories don't get made up elsewhere, so keep an eye on your totals.</div>
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm okb" data-act="rhythmQuiet" data-key="${esc(r.key)}">Stop nudging me</button><button class="btn sm ghost" data-act="rhythmNo" data-key="${esc(r.key)}" data-kind="skip">Keep it</button></div></div>`).join("");
+}
+function rhythmCard() {
+  const rows = rhythmReport().filter(r => r.opp >= 3), quiet = Object.keys((D().rhythm || {}).quiet || {});
+  if (!rows.length && !quiet.length) return "";
+  return acc("rhythm", "⏱ Your meal rhythm", `<div class="tiny mut" style="margin-bottom:6px">Learned from the last 4 weeks of what you log. Tick meals when you eat them and this gets sharper.</div>
+    ${rows.map(r => `<div class="item"><div class="body"><b class="small">${esc(r.label)}</b><div class="tiny mut">Plan ${esc(r.planned)}${r.n >= 3 ? ` · usually ${esc(r.typical)}` : ""} · skipped ${r.skips} of ${r.opp}</div></div></div>`).join("") || '<div class="tiny mut">Not enough logged days yet.</div>'}
+    ${quiet.length ? `<h3>Muted</h3>${quiet.map(q => `<div class="item"><div class="body small">${esc(q)}</div><button class="chip" data-act="rhythmUnmute" data-key="${esc(q)}">Unmute</button></div>`).join("")}` : ""}`, "usual times & skips");
+}
+
+/** Move a meal to another time (this day or every such weekday) and record when you actually ate it. */
+function mealTimeSheet(k, i) {
+  const m = dayPlan(k).meals[i], l = getLog(k), wd = L.weekdayKey(k), eaten = !!l.meals[i], canWd = i < dayPlanFor(wd).meals.length;
+  UI.mealTime = { k, i };
+  openSheet(`<div class="row between"><h2 style="margin:0">🕒 ${esc(m.meal)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
+    <div class="small mut" style="margin:2px 0 10px">${eaten ? "Eaten" : "Planned"} ${esc(m.time)}${m.moved ? " · moved by you" : ""} · ${m.kcal} kcal</div>
+    ${eaten ? `<label class="f">I ate it at</label><div class="row" style="gap:8px"><input type="time" id="mt-ate" value="${esc((l.mealAt || {})[i] || m.time)}" style="flex:1"><button class="btn okb" data-act="mtAte">Save</button></div><hr style="margin:14px 0;border:0;border-top:1px solid var(--line)">` : ""}
+    <label class="f">${eaten ? "Planned time" : "Eat it at"}</label>
+    <div class="row" style="gap:8px"><input type="time" id="mt-time" value="${esc(m.time)}" style="flex:1"></div>
+    <div class="chips" style="margin:8px 0">${[[-60, "−1 h"], [-30, "−30 min"], [30, "+30 min"], [60, "+1 h"]].map(([d, n]) => `<button class="chip" data-act="mtStep" data-d="${d}">${n}</button>`).join("")}</div>
+    <label class="small rad"><input type="radio" name="mt-scope" value="day" checked> Just ${k === TODAY ? "today" : esc(fmtDate(k))}</label>
+    ${canWd ? `<label class="small rad"><input type="radio" name="mt-scope" value="wd"> Every ${wd}</label>` : ""}
+    <button class="btn full okb" style="margin-top:10px" data-act="mtSave">Save time</button>
+    ${m.moved ? '<button class="btn full ghost" style="margin-top:6px" data-act="mtReset">Back to the plan\'s time</button>' : ""}`);
 }
