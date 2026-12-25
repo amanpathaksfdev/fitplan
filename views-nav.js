@@ -27,10 +27,15 @@ const TIPS = {
   perf: "Trends in Stats. Photos and measurements are under Progress.",
   me: "Profile and records. Backups live under Data.",
 };
+function retireTip() { if (UI.tipPending) { (S.settings.tips = S.settings.tips || {})[UI.tipPending] = 1; UI.tipPending = null; save(); } }
 function tipBar() {
   const g = groupOf(UI.tab), tips = S.settings.tips || {};
-  return TIPS[g.id] && !tips[g.id] && S.active && PLAN[S.active] ? `<div class="tip"><span>${icon("bulb", 20, 2)}</span><div>${esc(TIPS[g.id])}</div><button class="chip" data-act="tipOff" data-v="${g.id}">Got it</button></div>` : "";
+  if (UI.tipPending && UI.tipPending !== g.id) retireTip();
+  if (!(TIPS[g.id] && !tips[g.id] && S.active && PLAN[S.active])) return "";
+  UI.tipPending = g.id;
+  return `<div class="tip"><span>${icon("bulb", 20, 2)}</span><div>${esc(TIPS[g.id])}</div><button class="chip" data-act="tipOff" data-v="${g.id}" aria-label="Dismiss tip">✕</button></div>`;
 }
+addEventListener("pagehide", retireTip);
 const NAV_TOOLS = [["schedOpen", "cal", "Reschedule today"], ["openGrocery", "cart", "Grocery list"], ["openPrep", "food", "Meal prep"], ["libraryOpen", "book", "Exercise library"], ["plates", "calc", "Plate calculator"], ["settings", "settings", "Settings"]];
 const isWide = () => window.matchMedia("(min-width: 900px)").matches;
 const drawerIsOpen = () => (isWide() ? !document.body.classList.contains("dockoff") : document.body.classList.contains("draweropen"));
