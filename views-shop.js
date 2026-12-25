@@ -47,7 +47,7 @@ function prepState() {
 function prepPlan() { return Nutrition.prepPlan(weekPlan(), prepState().days, groceryState().people); }
 function prepSheet() {
   const st = prepState(), plan = prepPlan(), nights = WEEK.filter(wd => (plan.nightly[wd] || []).length);
-  openSheet(`<div class="row between"><h2 style="margin:0">🔪 Meal prep</h2><button class="chip" data-act="closeSheet">✕</button></div>
+  openSheet(`<div class="row between"><h2 style="margin:0">🧑‍🍳 Meal prep</h2><button class="chip" data-act="closeSheet">✕</button></div>
     <div class="small mut" style="margin:4px 0 8px">Batch-cook from this week's meals. Cooked food keeps 3–4 days in the fridge, so there's a main session and a mid-week top-up.</div>
     <div class="row wrap" style="gap:6px"><span class="small">Prep days</span>${WEEK.map(wd => `<button class="chip ${st.days.includes(wd) ? "sel" : ""}" data-act="prepDay" data-v="${wd}">${wd}${P().days[wd].gym ? "" : " 😌"}</button>`).join("")}</div>
     ${plan.sessions.map(s => { const tasks = s.tasks.concat(prepExtras(s.day)).map(t => swappedTask(s.day, t)).filter(t => t.text), mins = tasks.reduce((a, t) => a + t.min, 0);
@@ -60,14 +60,14 @@ function prepSheet() {
     <div class="row wrap" style="margin-top:10px"><button class="btn" data-act="openGrocery">🛒 Grocery list</button><a class="btn ghost" href="${waLink(prepText(plan))}" target="_blank" rel="noopener">Share</a></div>`);
 }
 function prepText(plan) {
-  return `🔪 FitPlan meal prep\n\n${plan.sessions.map(s => `*${s.day} (~${s.minutes} min, for ${s.covers.join(", ")})*\n${s.tasks.map(t => `• ${t.text}`).join("\n")}`).join("\n\n")}`;
+  return `🧑‍🍳 FitPlan meal prep\n\n${plan.sessions.map(s => `*${s.day} (~${s.minutes} min, for ${s.covers.join(", ")})*\n${s.tasks.map(t => `• ${t.text}`).join("\n")}`).join("\n\n")}`;
 }
 /** Food-tab card. */
 function shopCard() {
   const list = groceryList(), n = list.reduce((a, c) => a + c.items.length, 0), g = groceryState(), done = list.flatMap(c => c.items).filter(x => g.checked[x.key]).length, plan = prepPlan();
   return `<div class="card"><h2>🛒 Shopping & prep</h2><div class="grid2">
     <button class="btn sec" data-act="openGrocery">🛒 Grocery list<br><span class="tiny">${n} items${done ? ` · ${done} ticked` : ""}</span></button>
-    <button class="btn sec" data-act="openPrep">🔪 Meal prep<br><span class="tiny">${plan.sessions.map(s => `${s.day} ~${s.minutes} min`).join(" · ")}</span></button></div></div>`;
+    <button class="btn sec" data-act="openPrep">🧑‍🍳 Meal prep<br><span class="tiny">${plan.sessions.map(s => `${s.day} ~${s.minutes} min`).join(" · ")}</span></button></div></div>`;
 }
 /** Reminder time for tonight's jobs: 30 min after dinner. */
 function nightTime(k) { const d = dayPlan(k).meals.find(m => /Dinner/.test(m.meal)); return d ? Sched.fmt(Sched.toMin(d.time) + 30) : "20:30"; }
@@ -77,6 +77,6 @@ const prepToday = k => prepPlan().sessions.find(x => x.day === L.weekdayKey(k) &
 function prepNudge(k) {
   const wd = L.weekdayKey(k), plan = prepPlan(), s = plan.sessions.find(x => x.day === wd && x.tasks.length), night = plan.nightly[wd] || [];
   if (!s && !night.length) return "";
-  return `<div class="card" data-act="openPrep">${s ? `<b>🔪 Prep day:</b> <span class="small">${s.tasks.length} batch jobs, about ${s.minutes} min, covering ${s.covers.join(", ")}.</span>` : ""}
+  return `<div class="card" data-act="openPrep">${s ? `<b>🧑‍🍳 Prep day:</b> <span class="small">${s.tasks.length} batch jobs, about ${s.minutes} min, covering ${s.covers.join(", ")}.</span>` : ""}
     ${night.length ? `<div class="small"${s ? ' style="margin-top:4px"' : ""}><b>🌙 Tonight:</b> ${night.map(esc).join(" · ")}</div>` : ""}<div class="tiny mut">Tap for the full plan ›</div></div>`;
 }

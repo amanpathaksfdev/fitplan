@@ -76,6 +76,32 @@
     for (let d = addDays(k, 1); d <= rest; d = addDays(d, 1)) { const cur = sourceOf(sched, d, wdOf(d), planned); ch[d] = { wo: prev }; prev = cur; }
     return ch;
   }
+  /**
+   * Do the session planned for `target` on `k` instead, and let the sessions in between follow in order, so the
+   * rotation carries on from there (Push, Pull, Legs -> Legs, Push, Pull). Rest days stay where they are.
+   * Returns only the dates whose session changes.
+   */
+  function rotate(sched, k, target, planned) {
+    const days = [];
+    for (let d = k; d <= target; d = addDays(d, 1)) { const s = sourceOf(sched, d, wdOf(d), planned); if (s) days.push([d, s]); }
+    const ch = {};
+    if (days.length < 2) return ch;
+    days.forEach(([d, s], j) => { const next = days[(j + days.length - 1) % days.length][1]; if (next !== s) ch[d] = { wo: next }; });
+    return ch;
+  }
+  const IGNORED = new Set(["core", "abs"]);
+  const muscles = tag => String(tag || "").split(/[·,/&+]/).map(x => x.trim().toLowerCase()).filter(x => x && !IGNORED.has(x));
+  /** Back-to-back sessions that hit the same muscles. days: [{ date, tag }] (tag null = rest). Returns [{ a, b, shared }]. */
+  function clashes(days) {
+    const out = [];
+    days.forEach((x, i) => {
+      const y = days[i + 1];
+      if (!y || !x.tag || !y.tag || addDays(x.date, 1) !== y.date) return;
+      const mb = new Set(muscles(y.tag)), shared = muscles(x.tag).filter(m => mb.has(m));
+      if (shared.length) out.push({ a: x.date, b: y.date, shared });
+    });
+    return out;
+  }
   /** Merges changes into a schedule (keeps any custom time on those dates). */
   function apply(sched, changes) {
     const out = { ...(sched || {}) };
@@ -83,6 +109,6 @@
     return out;
   }
 
-  const api = { DEFAULT_AT, SESSION_MIN, gymAt, bucketOf, toMin, fmt, sourceOf, retime, ordered, nextRest, skip, moveTo, pushBack, apply, wdOf };
+  const api = { DEFAULT_AT, SESSION_MIN, gymAt, bucketOf, toMin, fmt, sourceOf, retime, ordered, nextRest, skip, moveTo, pushBack, rotate, clashes, apply, wdOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Sched = api;
 })(typeof window !== "undefined" ? window : globalThis);

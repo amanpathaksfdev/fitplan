@@ -26,7 +26,7 @@ function tipBar() {
   const g = groupOf(UI.tab), tips = S.settings.tips || {};
   return TIPS[g.id] && !tips[g.id] && S.active && PLAN[S.active] ? `<div class="tip"><span>💡</span><div>${esc(TIPS[g.id])}</div><button class="chip" data-act="tipOff" data-v="${g.id}">Got it</button></div>` : "";
 }
-const NAV_TOOLS = [["schedOpen", "📅", "Reschedule today"], ["openGrocery", "🛒", "Grocery list"], ["openPrep", "🔪", "Meal prep"], ["libraryOpen", "📚", "Exercise library"], ["plates", "🧮", "Plate calculator"], ["settings", "⚙️", "Settings"]];
+const NAV_TOOLS = [["schedOpen", "📅", "Reschedule today"], ["openGrocery", "🛒", "Grocery list"], ["openPrep", "🧑‍🍳", "Meal prep"], ["libraryOpen", "📚", "Exercise library"], ["plates", "🧮", "Plate calculator"], ["settings", "⚙️", "Settings"]];
 const isWide = () => window.matchMedia("(min-width: 900px)").matches;
 const drawerIsOpen = () => (isWide() ? !document.body.classList.contains("dockoff") : document.body.classList.contains("draweropen"));
 function drawer(open) {

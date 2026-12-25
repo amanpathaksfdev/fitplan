@@ -204,8 +204,15 @@ const actions = {
     PLAN[S.active] = buildPlan(pr); if (powder) { D().mealEdits = {}; toast("Meal plan updated for the protein powder change"); }
     save(); render();
   },
-  customSuppAdd: () => { const n = document.getElementById("cs-name").value.trim(); if (!n) return toast("Enter a name"); const pr = D().profile; (pr.customSupps = pr.customSupps || []).push({ id: "c" + Date.now(), name: n, slot: document.getElementById("cs-slot").value }); PLAN[S.active] = buildPlan(pr); save(); render(); },
-  customSuppDel: el => { D().profile.customSupps.splice(Number(el.dataset.i), 1); PLAN[S.active] = buildPlan(D().profile); save(); render(); },
+  suppEdit: el => suppSheet(Number(el.dataset.i)),
+  suppSave: () => {
+    const g = id => document.getElementById(id).value.trim(), name = g("sp-name"); if (!name) return toast("Enter a name");
+    const pr = D().profile, list = pr.customSupps = pr.customSupps || [], i = UI.suppIdx, old = i >= 0 ? list[i] : null;
+    const rec = { id: old ? old.id : "c" + Date.now(), name, brand: g("sp-brand"), slot: g("sp-slot"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price") };
+    if (old) list[i] = rec; else list.push(rec);
+    PLAN[S.active] = buildPlan(pr); save(); closeSheet(); render(); toast(old ? "Saved" : "Supplement added");
+  },
+  suppRemove: () => { const pr = D().profile; pr.customSupps.splice(UI.suppIdx, 1); PLAN[S.active] = buildPlan(pr); save(); closeSheet(); render(); toast("Removed"); },
   recipeOpen: el => { UI.recipeServ = 1; recipeSheet(el.dataset.id); },
   recipeFilter: el => { UI.recipeF = el.dataset.v; document.querySelectorAll('[data-act="recipeFilter"]').forEach(b => b.classList.toggle("sel", b.dataset.v === el.dataset.v)); refreshRecipeList(); },
   recipeFilterPick: el => { UI.recipeF = el.dataset.v; document.querySelectorAll('[data-act="recipeFilterPick"]').forEach(b => b.classList.toggle("sel", b.dataset.v === el.dataset.v)); refreshRecipeList("prepPick", "recipe-list-pick"); },
@@ -263,7 +270,7 @@ const actions = {
   sessionWarm: () => flowStart("warm"),
   sessionSkipWarm: () => { UI.warmSkipped = UI.viewDate; actions.focusOpen(); },
   fNav: el => { UI.focus = Math.max(0, (UI.focus || 0) + Number(el.dataset.d)); UI.focusDraft = null; focusSheet(); },
-  fStep: el => { const f = el.dataset.f, d = Number(el.dataset.d); UI.focusDraft[f] = Math.max(0, Math.round((UI.focusDraft[f] + d) * 100) / 100); document.getElementById(`f-${f}`).textContent = UI.focusDraft[f]; if (navigator.vibrate) navigator.vibrate(8); },
+  wheelTap: el => { const w = el.parentElement; w.scrollTo({ top: Number(el.dataset.i) * WHEEL_H, behavior: "smooth" }); },
   fLog: el => {
     const wo = woFor(UI.viewDate), ex = wo.exercises[UI.focus || 0], s = Number(el.dataset.s), sets = mutLog(UI.viewDate).workout.sets;
     const hist = exHistory(ex.name, UI.viewDate), set = { w: UI.focusDraft.w, r: UI.focusDraft.r };
@@ -412,6 +419,8 @@ const actions = {
   },
   delExtra: el => { const f = (getLog(UI.viewDate).extra || [])[Number(el.dataset.i)]; undoable(UI.viewDate, `Removed ${f ? f.name : "food"}`, () => { mutLog(UI.viewDate).extra.splice(Number(el.dataset.i), 1); }); },
   delMyFood: el => { D().customFoods.splice(Number(el.dataset.i), 1); save(); render(); },
+  vitdDel: el => { const v = D().vitD, i = v.indexOf(el.dataset.d); if (i >= 0) v.splice(i, 1); save(); render(); toast("Dose removed"); },
+  vitdReset: () => { if (!confirm("Clear all Vitamin D doses and start the course again?")) return; D().vitD.length = 0; save(); render(); toast("Vitamin D tracker reset"); },
   vitd: () => { const v = D().vitD, i = v.indexOf(UI.viewDate); if (i >= 0) v.splice(i, 1); else v.push(UI.viewDate); save(); render(); },
   trainDay: el => { UI.trainDay = el.dataset.v; render(); },
   addSet: el => {
@@ -435,6 +444,8 @@ const actions = {
   schedOpen: () => scheduleSheet(),
   schedSkip: () => schedApply(Sched.skip(UI.viewDate), "Skipped. Today is a rest day"),
   schedMove: el => schedApply(Sched.moveTo(schedOf(), UI.viewDate, el.dataset.to, plannedWd), `Moved to ${fmtDate(el.dataset.to)}`),
+  schedSwapAsk: el => swapSheet(UI.viewDate, el.dataset.to),
+  schedSwapGo: () => { const c = UI.swapCtx; if (!c) return; const ch = Sched.rotate(schedOf(), c.k, c.to, plannedWd), t = Object.keys(ch).length; schedApply(ch, `Sessions swapped (${t} days updated)`); },
   schedPush: () => schedApply(Sched.pushBack(schedOf(), UI.viewDate, plannedWd), "Week pushed back a day"),
   schedDo: el => schedApply({ [UI.viewDate]: { wo: el.dataset.wd } }, `${workoutFor(el.dataset.wd).title} today 💪`),
   schedReset: () => { const s = schedOf()[UI.viewDate]; if (s) { delete s.wo; if (!Object.keys(s).length) delete schedOf()[UI.viewDate]; } save(); closeSheet(); render(); toast("Back to the plan"); },
@@ -506,6 +517,8 @@ const actions = {
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
 };
 
+const FUTURE_LOCKED = new Set(["water", "meal", "mealSkip", "mtAte", "supp", "doneRem", "pasteSteps", "qWeigh", "checkin", "addFoodOpen", "addFood", "addExtra", "delExtra", "vitd", "addSet", "woDone",
+  "sessionStart", "sessionWarm", "sessionSkipWarm", "focusOpen", "fLog", "fFinish", "flowStart", "recSet", "recPain", "recApply", "recipeLog"]);
 const HAPTIC = new Set(["meal", "mealSkip", "supp", "water", "tab", "woDone", "doneRem", "addFood", "checkin"]);
 document.addEventListener("click", e => {
   ensureAudio();
@@ -515,6 +528,7 @@ document.addEventListener("click", e => {
   if (el.tagName === "A" && el.getAttribute("href") && el.getAttribute("href") !== "#") return; // real links (WhatsApp, videos)
   e.preventDefault();
   if (navigator.vibrate && HAPTIC.has(el.dataset.act)) navigator.vibrate(8);
+  if (FUTURE_LOCKED.has(el.dataset.act) && UI.viewDate > TODAY) return toast("A day ahead: you can log it on the day");
   if (actions[el.dataset.act]) actions[el.dataset.act](el);
 });
 
@@ -541,6 +555,7 @@ document.addEventListener("change", e => {
   if (el.dataset.rec) { const l = mutLog(UI.viewDate); l.recovery = Object.assign(l.recovery || {}, { [el.dataset.rec]: num(el.value) }); save(); recRefresh(); return; }
   if (el.dataset.ing) { UI.recipe.ing[Number(el.dataset.ing)][1] = num(el.value) || 0; UI.recipe.name = document.getElementById("rb-name").value; renderBuilder(); return; }
   if (el.id === "rb-serv" || el.id === "rb-name") { UI.recipe.name = document.getElementById("rb-name").value; UI.recipe.servings = Math.max(1, num(document.getElementById("rb-serv").value) || 1); UI.recipe.method = document.getElementById("rb-method").value; renderBuilder(); return; }
+  if (UI.viewDate > TODAY && ((el.dataset.field && el.dataset.field !== "notes") || el.dataset.set || el.dataset.rec)) { toast("A day ahead: you can log it on the day"); render(); return; }
   if (el.dataset.field) { const l = mutLog(UI.viewDate); l[el.dataset.field] = el.dataset.field === "notes" ? el.value : num(el.value); save(); refreshToday(); return; }
   if (el.dataset.set) {
     const [name, s, f] = el.dataset.set.split("|"), sets = mutLog(UI.viewDate).workout.sets, ex = findEx(name);

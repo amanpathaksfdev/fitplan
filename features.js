@@ -101,7 +101,7 @@ function sessionLine(k, wo) {
 }
 function startBtn(k) {
   const wo = woFor(k);
-  if (!wo) return "";
+  if (!wo || isFuture(k)) return "";
   const s = sessionState(k, wo);
   return `<button class="btn cta" data-act="sessionStart">${icon("play", 14)} ${s.started ? (s.resume < 0 ? "Review" : `Continue · ${s.resume + 1}/${s.total}`) : "Start"}</button>`;
 }
@@ -119,6 +119,36 @@ function sessionSheet() {
     <button class="btn full ghost" style="margin-top:6px" data-act="sessionSkipWarm">Skip warm-up, start lifting</button>`);
 }
 
+// ---------- wheel picker (weight and reps) ----------
+const WHEEL_H = 44;
+const wheelRange = (lo, hi, step) => { const out = []; for (let v = lo; v <= hi + 1e-9; v += step) out.push(Math.round(v * 100) / 100); return out; };
+function wheelValues(f, ex, cur) {
+  if (f === "r") return ex.unit === "sec" ? wheelRange(5, 300, 5) : wheelRange(1, 60, 1);
+  return wheelRange(0, Math.max(60, Math.ceil(((cur || 0) * 1.6) / 5) * 5), 0.5);
+}
+function wheelHtml(f, vals, cur) {
+  let idx = vals.findIndex(v => v >= cur - 1e-9); if (idx < 0) idx = vals.length - 1;
+  if (idx > 0 && Math.abs(vals[idx - 1] - cur) < Math.abs(vals[idx] - cur)) idx--;
+  return `<div class="wheel"><div class="wl" data-wf="${f}" data-idx="${idx}" tabindex="0" aria-label="${f === "w" ? "Weight" : "Reps"}">${vals.map((v, i) => `<div class="wi${i === idx ? " sel" : ""}" data-act="wheelTap" data-i="${i}">${v}</div>`).join("")}</div><div class="wband"></div></div>`;
+}
+function wheelInit() {
+  requestAnimationFrame(() => document.querySelectorAll("#sheet .wl").forEach(el => {
+    const idx = Number(el.dataset.idx);
+    el._init = true; el._idx = idx; el.scrollTop = idx * WHEEL_H;
+    setTimeout(() => { el._init = false; }, 200);
+  }));
+}
+document.addEventListener("scroll", e => {
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains("wl")) return;
+  const items = el.children, idx = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / WHEEL_H)));
+  if (idx === el._idx) return;
+  if (items[el._idx]) items[el._idx].classList.remove("sel");
+  items[idx].classList.add("sel"); el._idx = idx;
+  if (UI.focusDraft) UI.focusDraft[el.dataset.wf] = Number(items[idx].textContent);
+  if (!el._init && navigator.vibrate) navigator.vibrate(4);
+}, true);
+
 // ---------- workout focus mode ----------
 function focusSheet() {
   const k = UI.viewDate, wo = woFor(k);
@@ -128,6 +158,7 @@ function focusSheet() {
   const rows = Math.max(n, logged.length), inc = L.increment(ex, sug.weight || 10), next = Array.from({ length: rows }, (_, s) => s).find(s => !(logged[s] && logged[s].r > 0));
   const warm = warmupText(ex, sug.weight), plates = platesText(ex, sug.weight), target = blockTargetFor(ex, k);
   UI.focusDraft = UI.focusDraft && UI.focusDraft.ex === ex.name ? UI.focusDraft : { ex: ex.name, w: sug.weight != null ? sug.weight : 0, r: ex.hi };
+  const dw = wheelValues("w", ex, UI.focusDraft.w), dr = wheelValues("r", ex), lastSet = hist.length ? hist[hist.length - 1] : null;
   openSheet(`<div class="focus"><div class="row between"><span class="small mut">Exercise ${i + 1} of ${wo.exercises.length}</span><button class="chip" data-act="closeSheet">✕ Close</button></div>
     <div class="sessstrip"><span class="${mobDone(k, "warm") ? "ok" : ""}">🔥 Warm-up${mobDone(k, "warm") ? " ✓" : ""}</span><b>🏋️ Lifting</b><span class="${mobDone(k, "post") ? "ok" : ""}">🧘 Cool-down${mobDone(k, "post") ? " ✓" : ""}</span></div>
     <div class="bar" style="margin:6px 0 10px"><i style="width:${((i + (next == null ? 1 : next / rows)) / wo.exercises.length) * 100}%"></i></div>
@@ -137,12 +168,14 @@ function focusSheet() {
       ${plates ? `<div class="tiny plates">🏋️ ${esc(plates)}</div>` : ""}${warm ? `<div class="tiny mut">🔥 Warm-up: ${esc(warm)}</div>` : ""}${target ? `<div class="tiny mut">🎯 ${esc(target)}</div>` : ""}</div>
     <div class="fsets">${Array.from({ length: rows }, (_, s) => { const v = logged[s] || {}, done = v.r > 0, pr = done && L.isPR(v, hist);
       return `<div class="fset ${done ? "done" : ""} ${s === next ? "cur" : ""}"><span>Set ${s + 1}</span><b>${done ? `${v.w || "BW"} × ${v.r}` : s === next ? "up next" : "—"}</b>${pr ? "🏆" : done ? "✓" : ""}</div>`; }).join("")}</div>
-    ${next != null ? `<div class="steppers"><div><label class="f">${ex.kind === "assist" ? "Assist kg" : ex.start == null && ex.kind === "bw" ? "Added kg" : "Weight kg"}</label><div class="stepper big"><button data-act="fStep" data-f="w" data-d="${-inc}">−</button><span class="v" id="f-w">${UI.focusDraft.w}</span><button data-act="fStep" data-f="w" data-d="${inc}">+</button></div></div>
-      <div><label class="f">${ex.unit === "sec" ? "Seconds" : "Reps"}</label><div class="stepper big"><button data-act="fStep" data-f="r" data-d="-1">−</button><span class="v" id="f-r">${UI.focusDraft.r}</span><button data-act="fStep" data-f="r" data-d="1">+</button></div></div></div>
+    ${next != null ? `<div class="steppers"><div><label class="f">${ex.kind === "assist" ? "Assist kg" : ex.start == null && ex.kind === "bw" ? "Added kg" : "Weight kg"}</label>${wheelHtml("w", dw, UI.focusDraft.w)}</div>
+      <div><label class="f">${ex.unit === "sec" ? "Seconds" : "Reps"}</label>${wheelHtml("r", dr, UI.focusDraft.r)}</div></div>
+      <div class="tiny mut center" style="margin:-4px 0 8px">Scroll each wheel to pick${lastSet ? ` · last time ${lastSet.sets.map(s => `${s.w || "BW"}×${s.r}`).slice(0, 3).join(", ")}` : ""}</div>
       <button class="btn full okb big" data-act="fLog" data-s="${next}">✓ Log set ${next + 1}</button>`
       : `<div class="note good">All sets done for this exercise. Nice work 💪</div>`}
     <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="fNav" data-d="-1" ${i === 0 ? "disabled" : ""}>‹ Prev</button>
       ${i < wo.exercises.length - 1 ? `<button class="btn sec" style="flex:1" data-act="fNav" data-d="1">Next: ${esc(wo.exercises[i + 1].name)} ›</button>` : `<button class="btn okb" style="flex:1" data-act="fFinish">Finish workout ✓</button>`}</div></div>`);
+  wheelInit();
 }
 function warmupText(ex, w) {
   if (!(ex.kind === "bb" || /leg press/i.test(ex.name)) || !w) return "";

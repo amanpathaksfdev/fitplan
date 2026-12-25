@@ -66,6 +66,7 @@ const sourceWd = k => Sched.sourceOf(D().sched, k, L.weekdayKey(k), wd => !!work
 const workoutOn = k => { const s = sourceWd(k); return s ? workoutFor(s) : null; };
 /** Workout shown in Train / focus: a weekday picked in the Train tab, else the date's real session. */
 const woFor = k => (UI.trainDay ? workoutFor(UI.trainDay) : workoutOn(k));
+const isFuture = k => k > TODAY;
 const gymAtOn = k => ((D().sched || {})[k] || {}).at || Sched.gymAt(P().profile);
 /** A date's meals: the weekday's plan, re-timed around that day's real session (or none). */
 const dayPlan = k => {
@@ -274,7 +275,7 @@ function reminderItems(k) {
   items.push({ time: "23:40", title: "📲 Log today's steps", detail: "📋 Paste from your Health shortcut", done: steps > 0, kind: "steps" });
   nightJobs(k).forEach((job, i) => items.push({ time: nightTime(k), title: `🌙 ${job}`, detail: "night-before prep for tomorrow", done: !!(l.night || {})[i], kind: "night", i }));
   const ps = prepToday(k);
-  if (ps) items.push({ time: "10:30", title: `🔪 Prep day: ${ps.tasks.length} batch jobs (~${ps.minutes} min)`, detail: `covers ${ps.covers.join(", ")}`, done: ps.tasks.every(t => prepState().done[`${ps.day}:${t.key}`]), kind: "prep" });
+  if (ps) items.push({ time: "10:30", title: `🧑‍🍳 Prep day: ${ps.tasks.length} batch jobs (~${ps.minutes} min)`, detail: `covers ${ps.covers.join(", ")}`, done: ps.tasks.every(t => prepState().done[`${ps.day}:${t.key}`]), kind: "prep" });
   dp.meals.forEach((m, i) => {
     if (!(m.kcal || m.protein || m.supp)) return;
     const supps = L.supplementItems({ meals: [m] }).filter(s => !/opt\./i.test(s.label));
@@ -306,7 +307,7 @@ function reminderEvents() {
   const prepDay = WEEK.find(d => !workoutFor(d)) || "Sun"; // first rest day
   const nightly = prepPlan().nightly, dinnerAt = wd => { const d = dayPlanFor(wd).meals.find(m => /Dinner/.test(m.meal)); return d ? Sched.fmt(Sched.toMin(d.time) + 30) : "20:30"; };
   Object.entries(nightly).forEach(([wd, jobs]) => jobs.forEach(job => ev.push({ title: `🌙 ${job}`, time: dinnerAt(wd), startKey: firstOn([wd]), rrule: `FREQ=WEEKLY;BYDAY=${BY[wd]}` })));
-  prepPlan().sessions.filter(s => s.tasks.length).forEach(s => ev.push({ title: `🔪 Meal prep: ${s.tasks.length} batch jobs (~${s.minutes} min). Open FitPlan → Food → Meal prep`, time: "10:30", startKey: firstOn([s.day]), rrule: `FREQ=WEEKLY;BYDAY=${BY[s.day]}` }));
+  prepPlan().sessions.filter(s => s.tasks.length).forEach(s => ev.push({ title: `🧑‍🍳 Meal prep: ${s.tasks.length} batch jobs (~${s.minutes} min). Open FitPlan → Food → Meal prep`, time: "10:30", startKey: firstOn([s.day]), rrule: `FREQ=WEEKLY;BYDAY=${BY[s.day]}` }));
   ev.push({ title: "🛒 Weekly shop + food prep + fill pill organiser", time: "11:00", startKey: firstOn([prepDay]), rrule: `FREQ=WEEKLY;BYDAY=${BY[prepDay]}` });
   ev.push({ title: "📏 Measure waist & neck + progress photos", time: "08:05", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });
   ev.push({ title: "💾 Save your FitPlan backup to your phone (Profile → Data & backups)", time: "10:00", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });

@@ -1,5 +1,4 @@
 /* Me › Health (numbers, reports, tests), the Meals › Supplements card, and the recipe builder. */
-const STATUS = { recommended: ["good", "Recommended"], consider: ["", "Optional"], "test-first": ["warn", "Test first"], avoid: ["bad", "Not for you"], doctor: ["warn", "Doctor only"] };
 
 function profileCard() {
   const pr = P().profile || {}, c = P().calc || Profile.targets(pr), t = targets();
@@ -11,21 +10,27 @@ function profileCard() {
     ${(c.notes || []).map(n => `<div class="note ${n.level === "bad" ? "warn" : n.level === "warn" ? "" : "info"}" style="margin-top:8px">${esc(n.text)}</div>`).join("")}</div>`;
 }
 
+const SUPP_UNITS = ["tablets", "capsules", "scoops", "ml", "g", "sachets"], SUPP_SLOTS = ["breakfast", "lunch", "dinner", "pre", "post", "bed"];
 function suppCard() {
-  const pr = P().profile || {}, using = pr.supps || [], tests = D().tests || {}, sug = Health.suggest(pr, P().calc || targets(), tests);
-  const noTests = !Object.values(tests).some(x => x && x.value !== "" && x.value != null);
-  const row = s => { const def = Health.SUPPS.find(x => x.id === s.id) || {}, [cls, lab] = STATUS[s.status] || ["", s.status], inUse = using.includes(s.id);
-    return `<div class="item"><div class="body"><b>${esc(def.name || s.id)}</b> <span class="badge ${cls}">${lab}</span>${inUse ? ' <span class="badge good">using</span>' : ""}
-      <div class="tiny mut">${esc(s.reason)}</div><div class="tiny">${esc(def.dose || "")}</div></div>
-      ${def.rx || s.status === "avoid" ? "" : `<button class="chip" data-act="suppToggle" data-id="${s.id}">${inUse ? "Remove" : "＋ Use"}</button>`}</div>`; };
-  return `<div class="card"><h2>💊 Supplements</h2>
-    ${noTests ? `<div class="note">🧪 <b>Get baseline tests before adding vitamins, minerals or herbals</b>, so doses match your results. Advice below is general until you add results.</div>` : ""}
-    <h3>You're using (${using.length + (pr.customSupps || []).length})</h3>${using.length || (pr.customSupps || []).length ? using.map(id => { const d = Health.SUPPS.find(x => x.id === id) || {};
-      return `<div class="row between small" style="padding:4px 0"><span>✅ <b>${esc(d.name || id)}</b> · <span class="mut">${esc(d.dose || "")}</span></span><button class="chip" data-act="suppToggle" data-id="${id}">✕</button></div>`; }).join("")
-      + (pr.customSupps || []).map((c, i) => `<div class="row between small" style="padding:4px 0"><span>✅ <b>${esc(c.name)}</b> · <span class="mut">${esc(c.slot)}</span></span><button class="chip" data-act="customSuppDel" data-i="${i}">✕</button></div>`).join("") : `<div class="small mut">Nothing yet.</div>`}
-    <details style="margin-top:6px"><summary>＋ Add your own (e.g. a health drink or medicine)</summary><div class="row" style="margin-top:6px"><input id="cs-name" placeholder="Name"><select id="cs-slot" style="flex:0 0 130px">${["breakfast", "lunch", "dinner", "pre", "post", "bed"].map(s => `<option>${s}</option>`).join("")}</select><button class="btn" style="flex:none" data-act="customSuppAdd">Add</button></div></details>
-    <details data-acc="suggest" style="margin-top:10px"${UI.open.suggest ? " open" : ""}><summary><b>Browse suggestions (${sug.length})</b> <span class="tiny mut">advisory</span></summary>${sug.map(row).join("")}</details>
-    <p class="tiny mut">Advisory only, not medical advice. If you take medication, are pregnant, or have a condition, check every supplement with your doctor.</p></div>`;
+  const pr = P().profile || {}, using = pr.supps || [], mine = pr.customSupps || [], n = using.length + mine.length;
+  const meta = c => [c.brand, c.qty ? `${c.qty} ${c.unit || ""}`.trim() : "", c.price !== "" && c.price != null ? "₹" + Number(c.price).toLocaleString("en-IN") : ""].filter(Boolean).map(esc).join(" · ");
+  return `<div class="card"><h2>💊 My supplements <button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></h2>
+    ${n ? using.map(id => { const d = Health.SUPPS.find(x => x.id === id) || {};
+      return `<div class="row between small" style="padding:6px 0"><span><b>${esc(d.name || id)}</b> · <span class="mut">${esc(d.dose || "")}</span></span><button class="chip" data-act="suppToggle" data-id="${id}">✕</button></div>`; }).join("")
+      + mine.map((c, i) => `<div class="item" data-act="suppEdit" data-i="${i}"><div class="body"><b>${esc(c.name)}</b><div class="tiny mut">${esc(c.slot)}${meta(c) ? " · " + meta(c) : ""}</div></div><span class="mut">›</span></div>`).join("")
+      : `<div class="small mut">Nothing yet. Tap <b>＋ Add</b> to add what you take.</div>`}</div>`;
+}
+function suppSheet(i) {
+  const c = i >= 0 ? (P().profile.customSupps || [])[i] : null, v = (f, d = "") => esc(c && c[f] != null ? c[f] : d);
+  UI.suppIdx = i;
+  openSheet(`<div class="row between"><h2 style="margin:0">💊 ${c ? "Edit supplement" : "Add supplement"}</h2><button class="chip" data-act="closeSheet">✕</button></div>
+    <label class="f" style="margin-top:8px">Name</label><input id="sp-name" value="${v("name")}" placeholder="e.g. Vitamin D3">
+    <label class="f" style="margin-top:8px">Brand (optional)</label><input id="sp-brand" value="${v("brand")}" placeholder="optional">
+    <label class="f" style="margin-top:8px">When do you take it</label><select id="sp-slot">${SUPP_SLOTS.map(s => `<option ${c && c.slot === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+    <div class="grid2" style="margin-top:8px"><div><label class="f">Quantity in pack</label><input id="sp-qty" type="number" inputmode="decimal" min="0" value="${v("qty")}" placeholder="optional"></div>
+      <div><label class="f">Unit</label><select id="sp-unit">${SUPP_UNITS.map(u => `<option ${c && c.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
+    <label class="f" style="margin-top:8px">Price paid (₹)</label><input id="sp-price" type="number" inputmode="decimal" min="0" value="${v("price")}" placeholder="optional">
+    <button class="btn full okb" style="margin-top:12px" data-act="suppSave">${c ? "Save" : "Add supplement"}</button>${c ? '<button class="btn full danger" style="margin-top:6px" data-act="suppRemove">Remove</button>' : ""}`);
 }
 
 function testsCard() {
