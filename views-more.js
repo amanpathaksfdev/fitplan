@@ -105,63 +105,81 @@ function proteinValueCard() {
     <span class="pvb">${esc([r.brand, "₹" + r.price.toLocaleString("en-IN") + " for " + r.protein + " g"].filter(Boolean).join(" · "))}</span><div class="pvbar"><i style="width:${Math.max(8, Math.round(r.per25 / max * 100))}%"></i></div></div>`).join("")}
     <div class="tiny mut" style="margin-top:6px">Raw weight from your latest price and quantity. A shorter bar is cheaper protein. Whey assumes 24 g a scoop.</div></div>`;
 }
-function spendSheet() {
+const wsOf = k => L.addDays(k, -((L.parseKey(k).getDay() + 6) % 7));
+const AMT_CHIPS = [100, 200, 500, 1000];
+function spendSheet(cat) {
+  const c = SPEND_CATS.includes(cat) ? cat : "Groceries";
   openSheet(`<div class="row between"><h2 style="margin:0">💸 Add a spend</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
-    <label class="f" style="margin-top:8px">Amount ₹</label><input type="number" inputmode="numeric" id="sp-amt" class="bigamt" placeholder="0">
-    <div class="grid2" style="margin-top:8px"><div><label class="f">Category</label><select id="sp-cat">${SPEND_CATS.map(c => `<option>${c}</option>`).join("")}</select></div>
-      <div><label class="f">Date</label><input type="date" id="sp-date" value="${UI.viewDate}"></div></div>
-    <label class="f" style="margin-top:8px">Note</label><input id="sp-note" placeholder="e.g. Avvatar 2 kg">
+    <input type="number" inputmode="numeric" id="sp-amt" class="bigamt" placeholder="₹ 0" style="margin-top:10px">
+    <div class="chips" style="margin:8px 0">${AMT_CHIPS.map(n => `<button class="chip" data-act="spAmt" data-v="${n}">₹${n}</button>`).join("")}</div>
+    <input type="hidden" id="sp-cat" value="${c}">
+    <div class="chips" id="sp-cats">${SPEND_CATS.map(x => `<button class="chip ${x === c ? "sel" : ""}" data-act="spCat" data-v="${x}">${x}</button>`).join("")}</div>
+    <details style="margin-top:10px"><summary class="small mut">Date and note (optional)</summary><div class="grid2" style="margin-top:6px"><div><label class="f">Date</label><input type="date" id="sp-date" value="${TODAY}"></div>
+      <div><label class="f">Note</label><input id="sp-note" placeholder="e.g. Avvatar 2 kg"></div></div></details>
     <button class="btn full okb" style="margin-top:12px" data-act="addSpend">Add spend</button>`);
-  setTimeout(() => { const e = document.getElementById("sp-amt"); if (e) e.focus(); }, 80);
+}
+/** One week of the budget: what the plan says it costs, what was spent, and the budget the person set (or the plan's own). */
+function moneyWeek(off = UI.moneyWk || 0) {
+  const plan = P(), wk = Math.round(weekShopCost()), ws = L.addDays(wsOf(TODAY), 7 * off), we = L.addDays(ws, 6);
+  const food = plan.food.map(f => f.id === "groceries" && wk > 0 ? { ...f, name: "Home groceries (from your meal plan)", weekly: wk } : f), b = L.budget({ ...plan, food }, D().overrides);
+  const planG = (b.food.find(f => f.id === "groceries") || {}).weekly || 0, planO = b.food.filter(f => f.id !== "groceries").reduce((a, f) => a + f.weekly, 0);
+  const spendIn = (from, to, cats) => D().spends.filter(s => s.date >= from && s.date <= to && (!cats || cats.includes(s.cat))).reduce((a, s) => a + s.amount, 0);
+  const defCap = Math.max(100, Math.round((planG + planO) / 50) * 50), cap = D().weekCap > 0 ? D().weekCap : defCap;
+  const weeks = [1, 2, 3, 4, 5, 6].map(i => { const f = L.addDays(wsOf(TODAY), -7 * i); return { ws: f, v: spendIn(f, L.addDays(f, 6), ["Groceries", "Eating out"]) }; }).reverse();
+  const seen = weeks.slice(-4).filter(w => w.v > 0), usual = seen.length >= 2 ? Math.round(seen.reduce((a, w) => a + w.v, 0) / seen.length / 50) * 50 : 0;
+  return { b, wk, ws, we, planG, planO, defCap, cap, weeks, usual, off,
+    g: spendIn(ws, we, ["Groceries"]), o: spendIn(ws, we, ["Eating out"]), other: spendIn(ws, we, ["Supplements", "Gym", "Other"]), list: D().spends.filter(s => s.date >= ws && s.date <= we) };
 }
 function viewMoney() {
-  const plan = P(), wk = Math.round(weekShopCost()), others = Object.keys(PLAN).filter(n => n !== S.active && S.profiles[n]);
-  const food = plan.food.map(f => f.id === "groceries" && wk > 0 ? { ...f, name: "Home groceries (from your meal plan)", weekly: wk } : f), b = L.budget({ ...plan, food }, D().overrides);
-  const otherTotal = others.reduce((sum, n) => sum + L.budget(PLAN[n], S.profiles[n].overrides).total, 0);
-  const kd = L.parseKey(UI.viewDate), month = UI.viewDate.slice(0, 7), dim = new Date(kd.getFullYear(), kd.getMonth() + 1, 0).getDate(), curMonth = TODAY.slice(0, 7);
-  const dayN = month === curMonth ? Number(TODAY.slice(8)) : month < curMonth ? dim : 0, daysLeft = month === curMonth ? dim - dayN + 1 : 0;
-  const spends = D().spends.filter(s => s.date.slice(0, 7) === month), spent = spends.reduce((a, s) => a + s.amount, 0);
-  const cap = D().budgetCap > 0 ? D().budgetCap : b.total, pace = cap * dayN / dim, pct = cap > 0 ? Math.min(100, Math.round(spent / cap * 100)) : 0, pacePct = Math.round(dayN / dim * 100);
-  const mon = kd.toLocaleDateString("en-IN", { month: "long" }), cls = spent > cap ? "bad" : spent > pace * 1.05 && month === curMonth ? "warn" : "ok";
-  const status = !cap ? "Set a monthly budget to see your pace." : spent > cap ? `⚠️ ${inr(spent - cap)} over budget`
-    : month === curMonth ? (spent > pace * 1.05 ? `Ahead of pace by ${inr(spent - pace)}. About ${inr((cap - spent) / daysLeft)} a day keeps you inside the budget.` : `On track · about ${inr((cap - spent) / daysLeft)} a day to spend, ${daysLeft} day${daysLeft === 1 ? "" : "s"} left`)
-    : month < curMonth ? `Finished ${inr(cap - spent)} under budget` : "";
-  let h = `<div class="card mhero"><div class="row between"><span class="kick">${esc(mon)} budget</span><button class="chip sel" data-act="spendSheet">＋ Add spend</button></div>
+  const m = moneyWeek(), { b, wk, cap, defCap } = m, spent = m.g + m.o, plan = P();
+  const dayIdx = (new Date().getDay() + 6) % 7, daysLeft = 7 - dayIdx, pace = cap * (dayIdx + 1) / 7, cur = m.off === 0;
+  const pct = cap > 0 ? Math.min(100, Math.round(spent / cap * 100)) : 0, cls = spent > cap ? "bad" : cur && spent > pace * 1.05 ? "warn" : "ok";
+  const label = cur ? "This week" : m.off === -1 ? "Last week" : `${shortDate(m.ws)} – ${shortDate(m.we)}`;
+  const status = spent > cap ? `⚠️ ${inr(spent - cap)} over this week's budget` : !cur ? `${inr(cap - spent)} under budget`
+    : spent === 0 && !m.list.length ? `About ${inr(cap / 7)} a day fits your budget` : spent > pace * 1.05 ? `Ahead of pace by ${inr(spent - pace)}. About ${inr((cap - spent) / daysLeft)} a day keeps you inside the budget.` : `On track · about ${inr((cap - spent) / daysLeft)} a day left`;
+  let h = `<div class="card mhero"><div class="row between"><div class="wknav"><button class="chip" data-act="weekGo" data-v="-1" aria-label="Previous week">‹</button><span class="kick">${esc(label)}</span><button class="chip" data-act="weekGo" data-v="1" aria-label="Next week" ${cur ? "disabled" : ""}>›</button></div>
+    <button class="chip sel" data-act="spendSheet">＋ Add spend</button></div>
     <div class="mbig">${inr(spent)} <span>of ${inr(cap)}</span></div>
-    <div class="mbar"><i class="${cls}" style="width:${pct}%"></i>${month === curMonth ? `<u style="left:${pacePct}%" title="where you should be today"></u>` : ""}</div>
+    <div class="mbar"><i class="${cls}" style="width:${pct}%"></i>${cur ? `<u style="left:${Math.round((dayIdx + 1) / 7 * 100)}%" title="where you should be today"></u>` : ""}</div>
     <div class="small" style="margin-top:6px">${status}</div>
-    <div class="row wrap" style="gap:8px;margin-top:8px"><label class="small">My monthly budget ₹</label><input class="price" style="width:110px" type="number" inputmode="numeric" data-bcap value="${D().budgetCap || ""}" placeholder="${Math.round(b.total)}"></div>
-    <div class="tiny mut" style="margin-top:4px">${D().budgetCap ? "" : "Empty means your plan's own estimate. "}Plan estimate ${inr(b.total)} a month: food ${inr(b.foodTotal)} + supplements ${inr(b.suppTotal)}${others.length ? ` · everyone on this phone ${inr(b.total + otherTotal)}` : ""}.</div></div>`;
-  const learned = Object.keys(priceLearn()).length, foodPct = cap > 0 ? Math.round(b.foodTotal / cap * 100) : 0;
-  h += `<div class="card"><h2>🍽️ What your meal plan costs</h2>${wk > 0 ? `<div class="grid3">${kpi("Per day", inr(wk / 7), "")}${kpi("Per week", inr(wk), "shopping")}${kpi("Per month", inr(wk * 30 / 7), "")}</div>
-    <div class="tiny mut" style="margin-top:6px">Priced from this week's meals, your swaps and pack sizes, for one person. ${learned ? `Using what you really paid for ${learned} item${learned > 1 ? "s" : ""}; the rest are typical prices.` : "Typical prices until you enter what you pay on the grocery list."}${D().budgetCap ? ` Food is ${foodPct}% of your budget.` : ""}</div>
-    <div class="row wrap" style="gap:6px;margin-top:8px"><span class="tiny mut">Prices in</span>${PRICE_LEVELS.map(([id, n]) => `<button class="chip ${(S.settings.priceLevel || "avg") === id ? "sel" : ""}" data-act="priceLevel" data-v="${id}">${n}</button>`).join("")}</div>`
-    : `<div class="small mut">Your meals are mostly eaten out or ready-made, so there's nothing to price from a grocery list yet. The food lines below are editable estimates.</div>`}
-    <button class="btn sec full" style="margin-top:8px" data-act="openGrocery">🛒 Open grocery list</button></div>`;
-  const planned = { Groceries: (b.food.find(f => f.id === "groceries") || {}).monthly || 0, "Eating out": b.food.filter(f => f.id !== "groceries").reduce((a, f) => a + f.monthly, 0), Supplements: b.suppTotal };
-  const byCat = SPEND_CATS.map(c => ({ c, v: spends.filter(s => s.cat === c).reduce((a, s) => a + s.amount, 0), p: planned[c] || 0 })).filter(x => x.v || x.p);
-  h += `<div class="card"><h2>📊 Plan vs spent <span class="tiny mut">${esc(mon)}</span></h2>${byCat.map(x => { const r = x.p ? x.v / x.p : 0, k = !x.p ? "" : r > 1 ? "bad" : r > 0.8 ? "warn" : "ok";
-    return `<div class="catrow"><div class="row between small"><b>${x.c}</b><span>${inr(x.v)}${x.p ? ` <span class="mut">of ${inr(x.p)}</span>` : ""}</span></div>${x.p ? `<div class="mbar sm"><i class="${k}" style="width:${Math.min(100, Math.round(r * 100))}%"></i></div>` : ""}</div>`; }).join("") || '<div class="small mut">Nothing logged this month.</div>'}</div>`;
-  const list = [...spends].sort((a, c) => (a.date < c.date ? 1 : -1)), shown = UI.allSpends ? list : list.slice(0, 5);
-  h += `<div class="card"><h2>🧾 Spends</h2>${list.length ? shown.map(s => `<div class="item"><div class="t">${shortDate(s.date)}</div><div class="body small"><b>${esc(s.cat)}</b> ${esc(s.note || "")}${s.src === "grocery" ? ' <span class="tiny mut">from grocery list</span>' : ""}</div><div class="kc"><b>${inr(s.amount)}</b></div><button class="chip" data-act="delSpend" data-id="${esc(s.id)}" aria-label="Delete">✕</button></div>`).join("")
-    + (list.length > 5 ? `<button class="chip" style="margin-top:6px" data-act="spendAll">${UI.allSpends ? "Show less" : `Show all ${list.length}`}</button>` : "")
-    : '<div class="small mut">No spends yet. Tap ＋ Add spend, or enter what you paid on the grocery list and it appears here.</div>'}</div>`;
+    <div class="capset"><span class="tiny mut">Weekly food budget</span><div class="stepper"><button class="chip" data-act="capStep" data-v="-100" aria-label="Lower budget">−</button><b>${inr(cap)}</b><button class="chip" data-act="capStep" data-v="100" aria-label="Raise budget">＋</button></div>
+      ${D().weekCap > 0 && D().weekCap !== defCap ? `<button class="chip" data-act="capReset">Plan estimate ${inr(defCap)}</button>` : ""}</div>
+    ${m.usual && Math.abs(m.usual - cap) >= 100 ? `<div class="note info" style="margin-top:8px">📈 Your usual week lately is <b>${inr(m.usual)}</b>. <button class="chip" data-act="capUse" data-v="${m.usual}">Use that</button></div>` : ""}</div>`;
+  const row = (name, v, p, act, sub, extra = "") => { const r = p ? v / p : 0, k = !p ? "" : r > 1 ? "bad" : r > 0.8 ? "warn" : "ok";
+    return `<div class="catrow" data-act="${act}" ${extra}><div class="row between"><b>${name}</b><span>${inr(v)} <span class="mut small">of ${inr(p)}</span></span></div><div class="mbar sm"><i class="${k}" style="width:${Math.min(100, Math.round(r * 100))}%"></i></div><div class="tiny mut" style="margin-top:3px">${sub}</div></div>`; };
+  h += `<div class="card"><h2>${cur ? "This week" : esc(label)} <span class="tiny mut">spent vs plan</span></h2>${row("🛒 Groceries", m.g, m.planG, "openGrocery", wk > 0 ? `Your meals need about ${inr(m.planG)} of shopping. Tick items as you buy them and they count here.` : "Open the grocery list")}
+    ${m.planO > 0 ? row("🍽️ Eating out", m.o, m.planO, "spendSheet", "Tap to add a restaurant or takeaway spend", 'data-cat="Eating out"') : ""}
+    ${m.other ? `<div class="tiny mut" style="margin-top:8px">Also ${inr(m.other)} on supplements, gym and other. These are not part of the weekly food budget.</div>` : ""}</div>`;
+  if (m.weeks.some(w => w.v > 0)) {
+    const top = Math.max(cap, ...m.weeks.map(w => w.v), spent) || 1, cols = [...m.weeks, { ws: m.ws, v: spent, now: true }].slice(-6);
+    h += `<div class="card"><h2>📈 Your weeks</h2><div class="wtrend">${cols.map(w => `<div class="wcol"><div class="wbar"><i class="${w.v > cap ? "bad" : ""} ${w.now ? "now" : ""}" style="height:${Math.round(w.v / top * 100)}%"></i><u style="bottom:${Math.round(cap / top * 100)}%"></u></div><span>${esc(shortDate(w.ws))}</span></div>`).join("")}</div>
+      <div class="tiny mut" style="margin-top:6px">Bars are groceries plus eating out. The line is your budget. ${m.usual ? `Your usual week is ${inr(m.usual)}.` : "A few more weeks and the app will suggest a budget from your own pattern."}</div></div>`;
+  }
+  if (m.list.length) {
+    const list = [...m.list].sort((a, c) => (a.date < c.date ? 1 : -1)), shown = UI.allSpends ? list : list.slice(0, 5);
+    h += `<div class="card"><h2>🧾 Spends</h2>${shown.map(s => `<div class="item"><div class="t">${shortDate(s.date)}</div><div class="body small"><b>${esc(s.cat)}</b> ${esc(s.note || "")}${s.est ? ' <span class="tiny mut">estimate</span>' : ""}</div><div class="kc"><b>${inr(s.amount)}</b></div><button class="chip" data-act="delSpend" data-id="${esc(s.id)}" aria-label="Delete">✕</button></div>`).join("")}
+      ${list.length > 5 ? `<button class="chip" style="margin-top:6px" data-act="spendAll">${UI.allSpends ? "Show less" : `Show all ${list.length}`}</button>` : ""}</div>`;
+  }
   const unpriced = [...(plan.profile.supps || []).map(id => (Health.SUPPS.find(x => x.id === id) || {}).name), ...(plan.profile.customSupps || []).map(c => c.name)].filter(Boolean).filter(n => !b.supps.some(s => s.name === n));
   const suppBody = `<div class="row between" style="margin-bottom:6px"><span class="tiny mut">per month</span><button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></div>${b.supps.length ? `<table>
     <tr><th></th><th>Item</th><th class="r">Paid ₹</th><th class="r">/ month</th></tr>${b.supps.map(s => `<tr><td data-act="suppOn" data-id="${esc(s.id)}">${chk(s.on)}</td>
       <td data-act="suppEdit" ${String(s.id).startsWith("c") ? `data-i="${(plan.profile.customSupps || []).findIndex(c => c.id === s.id)}"` : `data-id="${esc(s.id)}"`}><b>${esc(s.name)}</b><div class="tiny mut">${[s.product, s.qty ? `${s.qty} ${s.unit || ""}`.trim() : "", s.qty ? `${s.perDay}/day` : "counted as one month"].filter(Boolean).map(esc).join(" · ")}</div></td><td class="r">${inr(s.price)}</td>
       <td class="r">${s.on ? inr(s.monthly) : `<span class="mut">${inr(s.monthly)}</span>`}</td></tr>`).join("")}
-    <tr><td></td><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.suppTotal)}</b></td></tr></table>` : `<div class="small mut">No supplement costs yet. Add what you take and what you paid; nothing is assumed.</div>`}
+    <tr><td></td><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.suppTotal)}</b></td></tr></table>` : `<div class="small mut">No supplement costs yet.</div>`}
     ${unpriced.length ? `<div class="tiny mut" style="margin-top:6px">No price yet: ${unpriced.map(esc).join(", ")}. Tap one in Meals › Supps to add it.</div>` : ""}`;
   const foodBody = `<div class="tiny mut" style="margin-bottom:6px">Home groceries follow your meal plan until you type your own weekly amount.</div><table><tr><th>Item</th><th class="r">Weekly ₹</th><th class="r">/ month</th></tr>${b.food.map(f => `<tr><td>${esc(f.name)}${D().overrides.food[f.id] != null ? ` <button class="chip" data-act="foodReset" data-id="${esc(f.id)}">↺</button>` : ""}</td>
     <td class="r"><input class="price" type="number" inputmode="numeric" data-food="${esc(f.id)}" value="${f.weekly}"></td><td class="r">${inr(f.monthly)}</td></tr>`).join("")}
     <tr><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.foodTotal)}</b></td></tr></table>`;
-  const restockBody = `<div class="tiny mut" style="margin-bottom:6px">Set the date you opened each pack and the app counts down the days left.</div>${b.supps.filter(s => s.on).map(s => {
-    const bought = D().purchases[s.id], left = L.daysLeft(s, bought, UI.viewDate), c = left == null ? "" : left <= 0 ? "bad" : left <= 7 ? "warn" : "good";
+  const restock = b.supps.filter(s => s.on).map(s => {
+    const bought = D().purchases[s.id], left = L.daysLeft(s, bought, TODAY), c = left == null ? "" : left <= 0 ? "bad" : left <= 7 ? "warn" : "good";
     return `<div class="item"><div class="body"><b>${esc(s.name)}</b><div class="tiny mut">${esc(s.pack)}</div></div><input type="date" data-buy="${esc(s.id)}" value="${bought || ""}" style="width:140px">
       <span class="badge ${c}" style="min-width:64px;text-align:center">${left == null ? "—" : left <= 0 ? "Buy now" : left + " days"}</span></div>`;
-  }).join("") || '<div class="small mut">No supplements switched on.</div>'}`;
-  return h + sect("m_supp", "💊 Supplements", `${inr(b.suppTotal)} a month`, suppBody) + sect("m_food", "🛒 Food lines", `${inr(b.foodTotal)} a month`, foodBody) + proteinValueCard() + sect("m_stock", "🗓️ Restock tracker", "when to buy again", restockBody);
+  }).join("");
+  const more = `${wk > 0 ? `<div class="small">Cooking your plan costs about <b>${inr(wk / 7)}</b> a day, <b>${inr(wk * 30 / 7)}</b> a month for one person. ${Object.keys(priceLearn()).length ? `Using what you really paid for ${Object.keys(priceLearn()).length} item${Object.keys(priceLearn()).length > 1 ? "s" : ""}.` : "Typical prices until you enter what you pay on the grocery list."}</div>` : ""}
+    <div class="row wrap" style="gap:6px;margin:8px 0"><span class="tiny mut">Grocery prices in your city</span>${PRICE_LEVELS.map(([id, n]) => `<button class="chip ${(S.settings.priceLevel || "avg") === id ? "sel" : ""}" data-act="priceLevel" data-v="${id}">${n}</button>`).join("")}</div>
+    <h3>Supplements</h3>${suppBody}<h3>Food lines</h3>${foodBody}${restock ? `<h3>Restock tracker</h3><div class="tiny mut" style="margin-bottom:6px">Set the date you opened each pack and the app counts down the days left.</div>${restock}` : ""}`;
+  const pv = proteinValueCard();
+  return h + sect("m_more", "⚙️ Prices, supplements & more", `${inr(b.total)} a month plan`, more) + (pv.includes("See what 25 g") ? "" : pv);
 }
 
 function viewRecipes() { return recipesCard(); }

@@ -533,7 +533,7 @@ const actions = {
   deloadSnooze: () => { D().deloadSnooze = L.addDays(UI.viewDate, 7); save(); render(); toast("OK. I'll ask again in a week if it's still needed"); },
   strengthOpen: el => strengthSheet(el.dataset.id),
   openPrep: () => prepSheet(),
-  gTick: el => { const g = groceryState(), k = el.dataset.k; if (g.checked[k]) delete g.checked[k]; else { g.checked[k] = true; g.at = g.at || TODAY; } save(); tickRow(el, g.checked[k]);
+  gTick: el => { const g = groceryState(), k = el.dataset.k; if (g.checked[k]) delete g.checked[k]; else { g.checked[k] = true; g.at = g.at || TODAY; } groceryTicked(k, !!g.checked[k]); save(); tickRow(el, g.checked[k]);
     const left = groceryList().flatMap(c => c.items).filter(x => !g.checked[x.key]).length, n = document.getElementById("g-left"); if (n) n.textContent = left; if (!left) { confetti(); toast("All shopping done 🎉"); } },
   gInfo: el => groceryItemSheet(el.dataset.k),
   gInfoSave: () => { const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, f = { brand: brandVal("gi-brand"), qty: g("gi-qty"), unit: g("gi-unit"), price: g("gi-price") };
@@ -542,10 +542,16 @@ const actions = {
   gInfoClear: () => { delete groceryInfo()[UI.gKey]; groceryPaid(UI.gKey, {}); save(); grocerySheet(); },
   priceLevel: el => { S.settings.priceLevel = el.dataset.v; save(); if (document.getElementById("g-left")) grocerySheet(); else render(); },
   foodReset: el => { delete D().overrides.food[el.dataset.id]; save(); render(); },
-  spendSheet: () => spendSheet(),
+  spendSheet: el => spendSheet(el && el.dataset && el.dataset.cat),
+  spAmt: el => { const i = document.getElementById("sp-amt"); if (i) { i.value = el.dataset.v; i.focus(); } },
+  spCat: el => { const c = document.getElementById("sp-cat"); if (c) c.value = el.dataset.v; document.querySelectorAll("#sp-cats .chip").forEach(b => b.classList.toggle("sel", b === el)); },
+  capStep: el => { D().weekCap = Math.max(100, moneyWeek().cap + Number(el.dataset.v)); save(); render(); },
+  capUse: el => { D().weekCap = Number(el.dataset.v); save(); render(); },
+  capReset: () => { D().weekCap = null; save(); render(); },
+  weekGo: el => { UI.moneyWk = Math.min(0, (UI.moneyWk || 0) + Number(el.dataset.v)); render(); },
   spendAll: () => { UI.allSpends = !UI.allSpends; render(); },
   gPeople: el => { groceryState().people = Number(el.dataset.v); save(); grocerySheet(); },
-  gClear: () => { const g = groceryState(); g.checked = {}; g.at = null; save(); grocerySheet(); },
+  gClear: () => { const g = groceryState(); g.checked = {}; g.at = null; D().spends = D().spends.filter(s => !(s.est && s.id.endsWith(":" + weekStartKey()))); save(); grocerySheet(); },
   gCopy: () => { const list = groceryList(); navigator.clipboard.writeText(groceryText(list, false)).then(() => toast("List copied"), () => toast("Couldn't copy")); },
   prepTick: el => { const p = prepState(), k = el.dataset.k; if (p.done[k]) delete p.done[k]; else { p.done[k] = true; p.at = p.at || TODAY; } save(); tickRow(el, p.done[k]); },
   prepDay: el => { const p = prepState(), v = el.dataset.v; p.days = p.days.includes(v) ? p.days.filter(x => x !== v) : p.days.concat(v); if (!p.days.length) p.days = [v]; p.done = {}; save(); prepSheet(); },
@@ -649,7 +655,6 @@ document.addEventListener("change", e => {
     return;
   }
   if (el.dataset.price) { D().overrides.prices[el.dataset.price] = num(el.value); save(); render(); return; }
-  if (el.dataset.bcap !== undefined) { D().budgetCap = num(el.value) > 0 ? num(el.value) : null; save(); render(); return; }
   if (el.dataset.food) { D().overrides.food[el.dataset.food] = num(el.value); save(); render(); return; }
   if (el.dataset.buy) { D().purchases[el.dataset.buy] = el.value || null; save(); render(); return; }
   if (el.dataset.target) {

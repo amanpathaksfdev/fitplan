@@ -21,11 +21,19 @@ function weekShopCost() { return groceryList(1).flatMap(c => c.items).reduce((a,
 function groceryPaid(key, f) {
   const sid = `g:${key}:${weekStartKey()}`, price = Number(f.price), qty = Number(f.qty);
   D().spends = D().spends.filter(s => s.id !== sid);
-  if (!(price > 0)) return;
+  if (!(price > 0)) { if (groceryState().checked[key]) groceryTicked(key, true); return; }
   const it = groceryList().flatMap(c => c.items).find(x => x.key === key);
   D().spends.push({ id: sid, date: TODAY, cat: "Groceries", amount: price, note: it ? it.name : key, src: "grocery" });
   const grams = qty > 0 ? boughtGrams(key, qty, f.unit) : null, base = Nutrition.PRICE[key] || 0;
   if (grams && base) { const perKg = price / (grams / 1000); if (perKg >= base * 0.3 && perKg <= base * 4) priceLearn()[key] = Math.round(perKg * 100) / 100; }
+}
+/** Ticking an item as bought counts its estimate as spent until the real price is typed in. */
+function groceryTicked(key, on) {
+  const sid = `g:${key}:${weekStartKey()}`, has = D().spends.find(s => s.id === sid);
+  if (!on) { if (has && has.est) D().spends = D().spends.filter(s => s !== has); return; }
+  if (has) return;
+  const it = groceryList().flatMap(c => c.items).find(x => x.key === key), e = it ? itemEst(it) : null;
+  if (e > 0) D().spends.push({ id: sid, date: TODAY, cat: "Groceries", amount: Math.round(e), note: it.name, src: "grocery", est: true });
 }
 const weekStartKey = () => L.addDays(TODAY, -((new Date().getDay() + 6) % 7));
 const handEdited = () => WEEK.reduce((a, wd) => a + dayPlanFor(wd).meals.filter(m => m.edited && !(m.parts || []).length && m.kcal).length, 0);
