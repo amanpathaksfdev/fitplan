@@ -105,11 +105,27 @@ function addFoodSheet() {
   const recent = D().recentFoods.length ? D().recentFoods : ["Boiled egg", "Whey protein", "Banana", "Roti / phulka", "Dal tadka / yellow dal", "Chai with sugar"];
   openSheet(`<div class="row between"><h2 style="margin:0">➕ Add food</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
     <input id="food-q" placeholder="🔍 Search 230+ foods: paneer, roti, egg, biryani…" autocomplete="off" style="margin-top:8px"><div class="results" id="food-results"></div>
+    <button class="chip" data-act="portions" style="margin-top:8px">🥣 Not sure how much? Portion guide</button>
     <div class="tiny mut" style="margin:8px 0 4px">Recent</div><div class="chips">${recent.map(n => `<button class="chip" data-act="addFood" data-name="${esc(n)}" data-m="1">+ ${esc(n)}</button>`).join("")}</div>
     <details style="margin-top:10px"><summary>Add your own food</summary><div class="row" style="margin-top:6px"><input id="xf-name" placeholder="Food"><input id="xf-kcal" type="number" inputmode="numeric" placeholder="kcal" style="flex:0 0 76px"><input id="xf-p" type="number" inputmode="numeric" placeholder="prot g" style="flex:0 0 76px"></div>
       <div class="row between" style="margin-top:6px"><label class="small"><input type="checkbox" id="xf-save"> Save to my foods</label><button class="btn" data-act="addExtra">Add</button></div></details>
     <button class="btn full" style="margin-top:12px" data-act="closeSheet">Done</button>`);
   const q = document.getElementById("food-q"); if (q) q.focus();
+}
+
+function portionList(q, g) {
+  const rows = Portions.search(q, g);
+  return rows.length ? rows.map(r => `<div class="item por"><div class="body"><b class="small">${esc(r.name)}</b> <span class="tiny mut">${esc(r.portion)}${r.grams ? ` · ${r.grams} g` : ""}</span>
+      <div class="tiny mut">${r.kcal} kcal · P ${r.protein} · C ${r.carbs} · F ${r.fat} · ${esc(r.cue)}</div></div>${UI.viewDate > TODAY ? "" : `<button class="chip" data-act="portionLog" data-i="${Portions.ALL.indexOf(r)}">+ Log</button>`}</div>`).join("") : `<div class="note">Nothing matches. Try a simpler word like roti or dal.</div>`;
+}
+function portionsSheet() {
+  UI.porG = "";
+  openSheet(`<div class="row between"><h2 style="margin:0">🥣 Portion guide</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <div class="tiny mut" style="margin:4px 0 8px">Everyday Indian servings in grams and macros. Tap <b>+ Log</b> to add one to ${UI.viewDate === TODAY ? "today" : esc(fmtDate(UI.viewDate))}.</div>
+    <details class="handd"><summary>✋ Eyeball it with your hand</summary><div class="handg">${Portions.HAND.map(([i, n, w, m]) => `<div><b>${esc(n)}</b><span>${esc(w)}</span><i>${esc(m)}</i></div>`).join("")}</div></details>
+    <input id="por-q" placeholder="🔍 roti, katori of dal, paneer…" autocomplete="off" style="margin-top:10px">
+    <div class="chips" id="por-g" style="margin:8px 0">${["", ...Portions.GROUPS].map(g => `<button class="chip ${g ? "" : "sel"}" data-act="portionGroup" data-g="${g}">${g || "All"}</button>`).join("")}</div>
+    <div id="por-list">${portionList("", "")}</div>`);
 }
 
 /** The next meal still to eat, so Today stays a single glance; the full list lives under Meals. */
@@ -138,7 +154,7 @@ function upNext(k) {
   const live = items.filter(x => x.at != null).sort((a, b) => a.key - b.key);
   const first = live[0], due = k === TODAY && !(l.waterSnooze > nowM) ? waterSlots(t).filter(s => s.min <= nowM && (l.water || 0) < s.target - 0.01).pop() : null;
   if (due && !(first && first.key - nowM < 30)) return { primary: { kind: "water", slot: due }, later: live.slice(0, 2), missed };
-  if (first) return { primary: first, later: live.slice(1, 3), missed };
+  if (first) return { primary: first, later: live.slice(1, 3), missed, water: due };
   return { primary: { kind: "done" }, later: [], missed };
 }
 const heroTop = (ic, kick, title, sub) => `<div class="h1top"><span class="h1ic">${ic}</span><div class="h1tx"><div class="tiny kick">${kick}</div><b class="h1t">${title}</b>${sub ? `<div class="small mut">${sub}</div>` : ""}</div></div>`;
@@ -149,11 +165,12 @@ const mealHero = ({ m, i }, eaten, total) => `<div class="card wocard hero1 meal
   <div class="tiny sessline">${m.kcal} kcal · ${m.protein} g protein</div><button class="btn cta" data-act="meal" data-i="${i}">✓ Ate it</button>
   <div class="h1sec"><button class="chip glasschip" data-act="mealSkip" data-i="${i}">⏭ Skip</button><button class="chip glasschip" data-act="mealTime" data-i="${i}">🕒 Change time</button></div></div>`;
 function heroCard(k) {
-  const { primary: p, later, missed } = upNext(k), l = getLog(k), wo = workoutOn(k), ord = Sched.ordered(dayPlan(k).meals).filter(({ m }) => m.kcal || m.protein), eaten = ord.filter(({ i }) => l.meals[i]).length, total = ord.filter(({ i }) => !mealSkipped(l, i)).length;
+  const { primary: p, later, missed, water: wdue } = upNext(k), l = getLog(k), wo = workoutOn(k), ord = Sched.ordered(dayPlan(k).meals).filter(({ m }) => m.kcal || m.protein), eaten = ord.filter(({ i }) => l.meals[i]).length, total = ord.filter(({ i }) => !mealSkipped(l, i)).length;
   let h = p.kind === "workout" ? workoutHero(k, p.wo, p.late) : p.kind === "meal" ? mealHero(p, eaten, total)
     : p.kind === "water" ? `<div class="card wocard hero1 waterh">${heroTop(icon("drop", 26, 2), `WATER · DUE ${esc(p.slot.time)}`, "Time to hydrate", `${(l.water || 0).toFixed(2)} L now. About ${p.slot.target} L expected by now, ${targets().water} L for the day.`)}<button class="btn cta" data-act="water" data-d="0.25">+250 ml</button>
       <div class="h1sec"><button class="chip glasschip" data-act="water" data-d="0.5">+500 ml</button><button class="chip glasschip" data-act="waterSnooze">⏰ Snooze 30 min</button></div></div>`
     : `<div class="card wocard hero1 doneh">${heroTop(icon("check", 26, 2), "ALL SET", "You're all set", missed ? `${missed} earlier meal${missed === 1 ? "" : "s"} not logged yet.` : `Everything planned is logged.${wo && !l.workout.done ? "" : " Rest up and recover."}`)}${missed ? `<div class="h1sec one"><button class="chip glasschip" data-act="tab" data-v="eat">Open meals</button></div>` : ""}</div>`;
+  if (wdue && p.kind !== "water") h += `<div class="wstrip"><span class="wsi">${icon("drop", 18, 2.2)}</span><div class="body"><b>Water due · ${esc(wdue.time)}</b><div class="tiny mut">${(l.water || 0).toFixed(2)} of ${wdue.target} L expected</div></div><button class="chip" data-act="water" data-d="0.25">+250 ml</button><button class="chip" data-act="waterSnooze">Later</button></div>`;
   if (!wo) h += `<div class="card"><h2>😌 Rest day <button class="chip" data-act="schedOpen">📅 Train today?</button></h2><div class="small">${(schedOf()[k] || {}).wo === null ? "You moved today's session. " : ""}8–10k steps + mobility. Recovery is when muscle grows.</div>
       <button class="btn full okb" style="margin-top:8px" data-act="flowStart" data-kind="rest">${icon("play", 14)} ${routineFor("rest", k).minutes}-min mobility routine${mobDone(k, "rest") ? " ✓" : ""}</button></div>`;
   if (later.length) h += `<div class="card later"><div class="tiny mut" style="margin-bottom:2px">LATER TODAY</div>${later.map(x => x.kind === "workout"
@@ -171,7 +188,7 @@ function viewMeals() {
   const nextI = (Sched.ordered(dp.meals).find(({ m, i }) => (m.kcal || m.protein) && mealPending(l, i, m)) || {}).i;
   let h = dateChip(k) + (k === TODAY ? rhythmCards() : "") + `<div class="card"><h2>🥗 ${fut ? "Planned nutrition" : "Nutrition today"}</h2><div id="nutribox">${nutriBox(k)}</div></div>`;
   const skippedRows = Sched.ordered(dp.meals).filter(({ m, i }) => (m.kcal || m.protein) && mealSkipped(l, i)), sk = skippedRows.reduce((a, { m }) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein }), { kcal: 0, p: 0 });
-  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span> ${fut ? "" : `<button class="chip" data-act="addFoodOpen">＋ Add food</button>`}</h2>${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${skippedRows.length ? `<div class="note">⏭ Skipped: ${sk.kcal} kcal · ${sk.p} g protein not eaten. <button class="chip" data-act="addFoodOpen">＋ Add something</button></div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
+  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span> ${fut ? "" : `<button class="chip" data-act="portions">🥣 Portions</button> <button class="chip" data-act="addFoodOpen">＋ Add food</button>`}</h2>${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${skippedRows.length ? `<div class="note">⏭ Skipped: ${sk.kcal} kcal · ${sk.p} g protein not eaten. <button class="chip" data-act="addFoodOpen">＋ Add something</button></div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
     if (!m.kcal && !m.protein) return m.added || /gym/i.test(m.meal) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b><div class="small mut">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div></div>` : "";
     const on = !!l.meals[i], sk = mealSkipped(l, i), at = (l.mealAt || {})[i], quiet = mealQuiet(m);
     if (fut) return `<div class="item meal plan"><span class="chk dis"></span><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}${m.moved ? ' <span class="badge">moved</span>' : ""}<div class="small">${esc(m.desc)}</div>
@@ -298,5 +315,5 @@ function viewTrain() {
     ${fut ? "" : `<div class="mchips">${l.workout.done ? "" : `<button class="chip glasschip mtile" data-act="flowStart" data-kind="warm"><span class="me">${icon("flame", 20)}</span><b>Warm-up</b><i>${routineFor("warm", k).minutes} min${mobDone(k, "warm") ? " ✓" : ""}</i></button><button class="chip glasschip mtile" data-act="flowStart" data-kind="pre"><span class="me">${icon("bolt", 20)}</span><b>Activate</b><i>${routineFor("pre", k).minutes} min${mobDone(k, "pre") ? " ✓" : ""}</i></button>`}<button class="chip glasschip mtile" data-act="flowStart" data-kind="post"><span class="me">${icon("stretch", 20)}</span><b>Stretch</b><i>${routineFor("post", k).minutes} min${mobDone(k, "post") ? " ✓" : ""}</i></button></div>`}</div>`;
   const list = workoutTargetsCard(wo, k) + wo.exercises.map(ex => exCard(ex, k, wi, l)).join("")
     + (fut ? "" : `<button class="btn full ${l.workout.done ? "sec" : "okb"}" data-act="woDone">${l.workout.done ? "Workout done ✓ (tap to undo)" : "Finish workout ✓"}</button>`);
-  return h + acc("exlist", fut ? `🏋️ Planned exercises (${wo.exercises.length})` : `🏋️ Exercises & logging (${wo.exercises.length})`, list, fut ? "preview" : "log sets by hand") + tomorrowCard(k);
+  return h + acc("exlist", fut ? `🏋️ Planned exercises (${wo.exercises.length})` : `🏋️ Exercises & logging (${wo.exercises.length})`, list, fut ? "preview" : "log sets by hand") + (fut ? "" : acc("recmap", "🧍 Muscle recovery", muscleRecoveryCard(k), "ready or still recovering")) + tomorrowCard(k);
 }

@@ -68,7 +68,7 @@ function loadPhotos() {
   if (!box) return;
   PDB.all().then(all => {
     const mine = all.filter(x => x.who === S.active).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-    const sig = mine.map(x => x.id).join() + "|" + UI.cmpA + "|" + UI.cmpB; // unchanged photos: leave the grid alone (no flicker)
+    const sig = mine.map(x => x.id).join() + "|" + UI.cmpA + "|" + UI.cmpB + "|" + UI.cmpMode + "|" + UI.photoPose; // unchanged photos: leave the grid alone (no flicker)
     if (box.dataset.sig === sig && box.firstChild) return;
     box.dataset.sig = sig;
     UI.photoUrls.forEach(u => URL.revokeObjectURL(u)); UI.photoUrls = [];
@@ -81,7 +81,12 @@ function loadPhotos() {
     if (dates.length > 1) {
       const sel = (id, v) => `<select id="${id}">${dates.map(d => `<option value="${d}" ${d === v ? "selected" : ""}>${fmtDate(d)}</option>`).join("")}</select>`;
       const pa = pick(a), pb = pick(b);
-      h += `<h3>Compare (${esc(pose)})</h3><div class="cmp"><div>${sel("cmpA", a)}${pa ? `<img src="${url(pa)}" style="margin-top:6px">` : `<div class="tiny mut">No ${pose} photo</div>`}</div>
+      const slide = UI.cmpMode !== "side" && pa && pb;
+      h += `<h3>Compare (${esc(pose)}) <span class="seg2"><button class="chip ${slide ? "sel" : ""}" data-act="cmpMode" data-v="slide">Slider</button><button class="chip ${slide ? "" : "sel"}" data-act="cmpMode" data-v="side">Side by side</button></span></h3>`;
+      h += slide
+        ? `<div class="row" style="gap:8px;margin-bottom:8px"><div style="flex:1"><div class="tiny mut">Before</div>${sel("cmpA", a)}</div><div style="flex:1"><div class="tiny mut">After</div>${sel("cmpB", b)}</div></div>
+          <div class="ba" style="--p:50"><img src="${url(pb)}" alt="After, ${esc(fmtDate(b))}"><img class="fg" src="${url(pa)}" alt="Before, ${esc(fmtDate(a))}"><span class="baL l">Before · ${esc(shortDate(a))}</span><span class="baL r">After · ${esc(shortDate(b))}</span><span class="baH"><i>‹ ›</i></span><input type="range" class="baR" min="0" max="100" value="50" aria-label="Drag to compare before and after"></div>`
+        : `<div class="cmp"><div>${sel("cmpA", a)}${pa ? `<img src="${url(pa)}" style="margin-top:6px">` : `<div class="tiny mut">No ${pose} photo</div>`}</div>
         <div>${sel("cmpB", b)}${pb ? `<img src="${url(pb)}" style="margin-top:6px">` : `<div class="tiny mut">No ${pose} photo</div>`}</div></div>`;
     }
     box.innerHTML = h;

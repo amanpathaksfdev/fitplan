@@ -443,6 +443,10 @@ const actions = {
   },
   stepHelp: () => openSheet(stepHelpHtml()),
   addFoodOpen: addFoodSheet,
+  portions: portionsSheet,
+  cmpMode: el => { UI.cmpMode = el.dataset.v; loadPhotos(); },
+  portionGroup: el => { UI.porG = el.dataset.g; document.querySelectorAll("#por-g .chip").forEach(c => c.classList.toggle("sel", c.dataset.g === UI.porG)); document.getElementById("por-list").innerHTML = portionList(document.getElementById("por-q").value, UI.porG); },
+  portionLog: el => { const r = Portions.ALL[Number(el.dataset.i)]; addFoodToLog({ ...r, name: `${r.name} (${r.portion})` }, 1); save(); render(); toast(`Logged ${r.name}`); },
   customOpen: customizeSheet,
   tourNext: () => { if (UI.tour) { UI.tour.i = Math.min(UI.tour.i + 1, TOUR.length - 1); tourShow(); } },
   tourBack: () => { if (UI.tour) { UI.tour.i = Math.max(UI.tour.i - 1, 0); tourShow(); } },
@@ -590,6 +594,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.q
 document.addEventListener("input", e => {
   if (e.target.id === "food-q") document.getElementById("food-results").innerHTML = foodResults(e.target.value.trim());
   if (e.target.id === "pc-w") updatePlates();
+  if (e.target.classList && e.target.classList.contains("baR")) e.target.parentElement.style.setProperty("--p", e.target.value);
+  if (e.target.id === "por-q") document.getElementById("por-list").innerHTML = portionList(e.target.value, UI.porG);
   if (e.target.id === "lib-q") { UI.lib.q = e.target.value; renderLibResults(); }
   if (e.target.dataset && e.target.dataset.w === "name") UI.wiz.d.name = e.target.value;
   if (e.target.id === "recipe-q") { UI.recipeQ = e.target.value; refreshRecipeList(); }
