@@ -139,16 +139,18 @@ function renderChrome() {
   renderDrawer();
 }
 const VIEWS = { today: viewToday, train: viewTrain, eat: viewMeals, week: viewWeek, recipes: viewRecipes, supps: viewSupps, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing, budget: viewBudget, data: viewData };
+const tabOrder = t => { let n = 0; for (const g of NAV_GROUPS) for (const v of g.views) { if (v[0] === t) return n; n++; } return -1; };
 function render() {
   applyTheme(); renderChrome();
+  const hd = document.querySelector("header"); if (hd) document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px");
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
   if (UI.tab === "money") UI.tab = "budget";
   if (!VIEWS[UI.tab]) UI.tab = "today";
   Router.sync(); UI.last[groupOf(UI.tab).id] = UI.tab;
   const main = document.getElementById("main");
-  const html = segBar() + VIEWS[UI.tab]();
+  const html = segBar() + tipBar() + VIEWS[UI.tab]();
   const tmp = document.createElement("div"); tmp.innerHTML = html; decorate(tmp);
-  if (UI.lastTab !== UI.tab || !main.firstElementChild) { main.innerHTML = tmp.innerHTML; main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; } // new tab: fresh, with the entrance
+  if (UI.lastTab !== UI.tab || !main.firstElementChild) { const dir = tabOrder(UI.tab) - tabOrder(UI.lastTab); main.innerHTML = tmp.innerHTML; main.classList.remove("enter", "fwd", "back"); void main.offsetWidth; main.classList.add("enter"); if (UI.lastTab && dir) main.classList.add(dir > 0 ? "fwd" : "back"); UI.lastTab = UI.tab; } // new tab: fresh, with the entrance
   else { main.classList.remove("enter"); Morph.into(main, tmp.innerHTML); } // same tab: patch only what changed
   if (UI.tab === "data") loadSnaps();
   if (UI.tab === "posing") loadPosePhotos();
@@ -318,9 +320,9 @@ const actions = {
   today: () => { UI.viewDate = TODAY; UI.trainDay = null; render(); },
   settings: settingsSheet,
   closeSheet: () => { if (UI.flow) return actions.flowClose(); closeSheet(); render(); },
-  water: el => { const l = mutLog(UI.viewDate); l.water = Math.max(0, Math.round(((l.water || 0) + Number(el.dataset.d)) * 100) / 100); save(); render(); },
-  meal: el => { const l = mutLog(UI.viewDate); l.meals[el.dataset.i] = !l.meals[el.dataset.i]; save(); render(); },
-  supp: el => { const l = mutLog(UI.viewDate); l.supps[el.dataset.key] = !l.supps[el.dataset.key]; save(); render(); },
+  water: el => { const d = Number(el.dataset.d); undoable(UI.viewDate, `${d > 0 ? "+" : "−"}${Math.abs(d * 1000)} ml`, () => { const l = mutLog(UI.viewDate); l.water = Math.max(0, Math.round(((l.water || 0) + d) * 100) / 100); }); },
+  meal: el => { const m = dayPlan(UI.viewDate).meals[el.dataset.i], was = !!getLog(UI.viewDate).meals[el.dataset.i]; undoable(UI.viewDate, `${was ? "Unticked" : "✓"} ${m ? m.meal : "meal"}`, () => { const l = mutLog(UI.viewDate); l.meals[el.dataset.i] = !l.meals[el.dataset.i]; }); },
+  supp: el => { const was = !!getLog(UI.viewDate).supps[el.dataset.key]; undoable(UI.viewDate, was ? "Unticked supplement" : "✓ Supplement taken", () => { const l = mutLog(UI.viewDate); l.supps[el.dataset.key] = !l.supps[el.dataset.key]; }); },
   doneRem: el => {
     if (el.dataset.kind === "weigh") { UI.tab = "today"; UI.open.quick = true; render(); const w = document.querySelector('[data-field="weight"]'); if (w) w.focus(); return; }
     if (el.dataset.kind === "water") { const l = mutLog(UI.viewDate); l.water = Math.round(((l.water || 0) + 0.25) * 100) / 100; save(); render(); toast(`💧 ${l.water.toFixed(2)} L today`); return; }
@@ -344,6 +346,7 @@ const actions = {
   stepHelp: () => openSheet(stepHelpHtml()),
   addFoodOpen: addFoodSheet,
   customOpen: customizeSheet,
+  tipOff: el => { (S.settings.tips = S.settings.tips || {})[el.dataset.v] = 1; save(); render(); },
   exListOpen: () => { UI.open.exlist = true; closeSheet(); render(); },
   trainDayPick: el => { UI.trainDay = el.dataset.v; closeSheet(); render(); },
   addFood: el => {
@@ -358,7 +361,7 @@ const actions = {
     if (document.getElementById("xf-save").checked) D().customFoods = D().customFoods.filter(x => x.name !== name).concat([f]);
     addFoodToLog(f, 1); save(); render(); ["xf-name", "xf-kcal", "xf-p"].forEach(i => { const x = document.getElementById(i); if (x) x.value = ""; }); toast(`Added ${f.name}`);
   },
-  delExtra: el => { mutLog(UI.viewDate).extra.splice(Number(el.dataset.i), 1); save(); render(); },
+  delExtra: el => { const f = (getLog(UI.viewDate).extra || [])[Number(el.dataset.i)]; undoable(UI.viewDate, `Removed ${f ? f.name : "food"}`, () => { mutLog(UI.viewDate).extra.splice(Number(el.dataset.i), 1); }); },
   delMyFood: el => { D().customFoods.splice(Number(el.dataset.i), 1); save(); render(); },
   vitd: () => { const v = D().vitD, i = v.indexOf(UI.viewDate); if (i >= 0) v.splice(i, 1); else v.push(UI.viewDate); save(); render(); },
   trainDay: el => { UI.trainDay = el.dataset.v; render(); },
@@ -454,6 +457,7 @@ const actions = {
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
 };
 
+const HAPTIC = new Set(["meal", "supp", "water", "tab", "woDone", "doneRem", "addFood", "checkin"]);
 document.addEventListener("click", e => {
   ensureAudio();
   if (e.target.closest("[data-stop]") && !e.target.closest("[data-act]")) return;
@@ -461,6 +465,7 @@ document.addEventListener("click", e => {
   if (!el || (el.classList.contains("sheet") && e.target !== el)) return;
   if (el.tagName === "A" && el.getAttribute("href") && el.getAttribute("href") !== "#") return; // real links (WhatsApp, videos)
   e.preventDefault();
+  if (navigator.vibrate && HAPTIC.has(el.dataset.act)) navigator.vibrate(8);
   if (actions[el.dataset.act]) actions[el.dataset.act](el);
 });
 
@@ -558,3 +563,25 @@ document.addEventListener("change", e => {
 
 // Remember which accordions are open (the details element fires "toggle" without bubbling).
 document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.acc) UI.open[d.dataset.acc] = d.open; }, true);
+
+// Drag a sheet down from its top to dismiss it (not for the workout or mobility flows).
+(function () {
+  let inn = null, y0 = 0, dy = 0;
+  document.addEventListener("touchstart", e => {
+    const el = e.target.closest("#sheet .sheet[data-act='closeSheet'] > .in");
+    inn = el && !el.querySelector(".focus, .flow") && el.scrollTop <= 0 ? el : null; dy = 0;
+    if (inn) y0 = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!inn) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0) { inn.style.transform = ""; return; }
+    inn.style.animation = "none"; inn.style.transition = "none"; inn.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  document.addEventListener("touchend", () => {
+    if (!inn) return;
+    const el = inn; inn = null;
+    if (dy > 110) { el.style.transition = "transform .18s ease-in"; el.style.transform = "translateY(100%)"; setTimeout(() => { if (document.body.contains(el)) actions.closeSheet(); }, 170); }
+    else if (dy > 0) { el.style.transition = "transform .2s"; el.style.transform = ""; setTimeout(() => { el.style.transition = ""; el.style.animation = ""; }, 220); }
+  });
+})();

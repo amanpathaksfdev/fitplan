@@ -18,6 +18,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 if (!demoMode) Object.keys(S.profiles).forEach(n => { if (S.profiles[n].profile) PLAN[n] = buildPlan(S.profiles[n].profile); });
 if (S.settings.me && PLAN[S.settings.me]) S.active = S.settings.me;
 if (!PLAN[S.active]) S.active = Object.keys(PLAN)[0] || S.active;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && UI.tab === "today" && S.active && PLAN[S.active] && !document.querySelector("#sheet .sheet")) render(); });
 Router.init();
 render();
 // First launch (or a profile without answers): the setup wizard is the first screen.

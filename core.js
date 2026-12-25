@@ -155,10 +155,12 @@ function ring(p) {
     + `<circle cx="39" cy="39" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 39 39)"/>`
     + `<text class="lbl" x="39" y="45" text-anchor="middle" style="font-size:18px;font-weight:800">${p}%</text></svg>`;
 }
-const bar = (v, target, o = {}) => `<div class="bar"><i class="${o.over && v > o.over ? "over" : v >= (o.okAt || target) ? "ok" : ""}" style="width:${Math.min(100, (v / target) * 100)}%"></i></div>`;
+const bar = (v, target, o = {}) => `<div class="bar"><i class="${o.over && v > o.over ? (v > o.over * 1.2 ? "over bad" : "over") : v >= (o.okAt || target) ? "ok" : ""}" style="width:${Math.min(100, (v / target) * 100)}%"></i></div>`;
 const kpi = (k, v, s) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
 /** Collapsible card; open/closed is remembered in UI.open[id]. */
 const acc = (id, title, body, hint = "") => `<details class="card acc" data-acc="${id}"${UI.open[id] ? " open" : ""}><summary><span>${title}</span>${hint ? `<i>${hint}</i>` : ""}</summary><div class="accb">${body}</div></details>`;
+/** A collapsible section that groups several cards, so long pages open short. */
+const sect = (id, title, hint, body, dflt = false) => { if (UI.open[id] === undefined) UI.open[id] = dflt; return `<details class="card acc sect" data-acc="${id}"${UI.open[id] ? " open" : ""}><summary><span>${title}</span>${hint ? `<i>${hint}</i>` : ""}</summary><div class="accb">${body}</div></details>`; };
 const chk = (on, pr) => `<span class="chk ${on ? "on" : ""} ${pr ? "pr" : ""}">${pr ? "🏆" : on ? "✓" : ""}</span>`;
 
 // ---------- theme, sound, feedback ----------
@@ -177,7 +179,18 @@ function beep() {
     g.gain.setValueAtTime(0.3, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.25); o.start(at); o.stop(at + 0.26);
   });
 }
-function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+function toast(msg, undo) {
+  document.querySelectorAll(".toast").forEach(x => x.remove());
+  const t = document.createElement("div"); t.className = "toast" + (undo ? " u" : ""); t.setAttribute("role", "status"); t.append(msg);
+  if (undo) { const b = document.createElement("button"); b.className = "tundo"; b.textContent = "Undo"; b.onclick = () => { t.remove(); undo(); }; t.append(b); }
+  document.body.appendChild(t); setTimeout(() => t.remove(), undo ? 4500 : 2200);
+}
+/** Runs a change to one day's log, re-renders, and offers Undo (restores that day's log as it was). */
+function undoable(k, msg, change) {
+  const snap = JSON.stringify(D().logs[k] || null);
+  change(); save(); render();
+  toast(msg, () => { if (snap === "null") delete D().logs[k]; else D().logs[k] = JSON.parse(snap); save(); render(); });
+}
 function confetti() {
   const em = ["🎉", "🏆", "💪", "⭐", "🔥"];
   for (let i = 0; i < 26; i++) {

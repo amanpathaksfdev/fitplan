@@ -24,7 +24,7 @@ function suppCard() {
       return `<div class="row between small" style="padding:4px 0"><span>✅ <b>${esc(d.name || id)}</b> · <span class="mut">${esc(d.dose || "")}</span></span><button class="chip" data-act="suppToggle" data-id="${id}">✕</button></div>`; }).join("")
       + (pr.customSupps || []).map((c, i) => `<div class="row between small" style="padding:4px 0"><span>✅ <b>${esc(c.name)}</b> · <span class="mut">${esc(c.slot)}</span></span><button class="chip" data-act="customSuppDel" data-i="${i}">✕</button></div>`).join("") : `<div class="small mut">Nothing yet.</div>`}
     <details style="margin-top:6px"><summary>＋ Add your own (e.g. a health drink or medicine)</summary><div class="row" style="margin-top:6px"><input id="cs-name" placeholder="Name"><select id="cs-slot" style="flex:0 0 130px">${["breakfast", "lunch", "dinner", "pre", "post", "bed"].map(s => `<option>${s}</option>`).join("")}</select><button class="btn" style="flex:none" data-act="customSuppAdd">Add</button></div></details>
-    <h3>Suggested for you (advisory)</h3>${sug.map(row).join("")}
+    <details data-acc="suggest" style="margin-top:10px"${UI.open.suggest ? " open" : ""}><summary><b>Browse suggestions (${sug.length})</b> <span class="tiny mut">advisory</span></summary>${sug.map(row).join("")}</details>
     <p class="tiny mut">Advisory only, not medical advice. If you take medication, are pregnant, or have a condition, check every supplement with your doctor.</p></div>`;
 }
 
