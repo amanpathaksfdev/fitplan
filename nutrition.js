@@ -434,6 +434,26 @@
     oil: ["Pantry", "ml", 50], ghee: ["Pantry", "g", 50], sugar: ["Pantry", "g", 100], honey: ["Pantry", "g", 100],
   };
   const SKIP = new Set(["whey", "plantp"]); // supplements are bought separately
+  // Rough shop prices in ₹ per kg (per litre for milk, oil). A starting point only: the app scales it by city level and learns the person's real prices.
+  const PRICE = {
+    atta: 55, rice: 110, brice: 130, oats: 200, poha: 75, rava: 60, besan: 100, bread: 130, quinoa: 550, muesli: 420, idli: 90, moong: 130, masoor: 100, toor: 170,
+    chanadal: 100, rajma: 150, chickpea: 130, sprouts: 130, soya: 160, paneerlf: 420, paneer: 380, tofu: 320, milk: 56, soymilk: 130, curd: 90, greek: 260,
+    egg: 130, eggw: 200, chicken: 320, thigh: 260, mince: 340, fish: 300, oil: 160, ghee: 650, pb: 380, almond: 850, peanut: 150, chia: 600,
+    onion: 40, tomato: 40, spinach: 60, capsicum: 80, peas: 120, potato: 35, veg: 70, cucumber: 40, carrot: 50, broccoli: 130, banana: 60, apple: 180,
+    dates: 380, roastchana: 170, makhana: 1000, sugar: 48, honey: 450,
+  };
+  /** Cost (₹) of the ingredients actually eaten in a meal. parts: [[dishId | "i:ingredient" | "f:food", qty]]. rate(id) is ₹ per kg. Ready-made foods and supplements aren't priced. */
+  function mealCost(parts, rate = id => PRICE[id] || 0) {
+    let t = 0;
+    (parts || []).forEach(([id, q]) => {
+      const sid = String(id);
+      if (sid.startsWith("f:")) return;
+      if (sid.startsWith("i:")) { const iid = sid.slice(2); if (I[iid] && !SKIP.has(iid)) t += q / 1000 * rate(iid); return; }
+      const d = DISHES[id];
+      if (d) d.ing.forEach(([iid, g]) => { if (!SKIP.has(iid)) t += g * q / 1000 * rate(iid); });
+    });
+    return t;
+  }
   const CAT_ORDER = ["Protein", "Dairy", "Grains & dals", "Vegetables", "Fruit", "Snacks & nuts", "Packaged", "Pantry"];
   /**
    * Shopping list for meals cooked at home. days: [{ meals: [{ parts: [[id, qty]], where }] }]; people multiplies everything.
@@ -455,11 +475,11 @@
     if (grams.eggw) { grams.egg = (grams.egg || 0) + (grams.eggw / 33) * 50; delete grams.eggw; }
     const items = Object.entries(grams).map(([id, g]) => {
       const [cat, unit, stepQ, per, label] = BUY[id] || ["Pantry", "g", 50], name = label || I[id][0];
-      if (unit === "eggs") { const n = Math.ceil(Math.ceil(g / 50) / stepQ) * stepQ; return { key: id, cat, name, qty: n, unit, text: `${n} eggs` }; }
-      if (unit === "pcs" || unit === "slices") { const n = Math.max(1, Math.ceil(g / per)); return { key: id, cat, name, qty: n, unit, text: unit === "slices" ? `${n} slices (${Math.ceil(n / 13)} loaf${n > 13 ? "s" : ""})` : `${n}` }; }
+      if (unit === "eggs") { const n = Math.ceil(Math.ceil(g / 50) / stepQ) * stepQ; return { key: id, cat, name, qty: n, unit, grams: n * 50, text: `${n} eggs` }; }
+      if (unit === "pcs" || unit === "slices") { const n = Math.max(1, Math.ceil(g / per)); return { key: id, cat, name, qty: n, unit, grams: n * per, text: unit === "slices" ? `${n} slices (${Math.ceil(n / 13)} loaf${n > 13 ? "s" : ""})` : `${n}` }; }
       const q = Math.ceil((unit === "ml" && id === "oil" ? g / 0.92 : g) / stepQ) * stepQ;
       const text = unit === "ml" ? (q >= 1000 ? `${(q / 1000).toFixed(q % 1000 ? 1 : 0)} L` : `${q} ml`) : q >= 1000 ? `${(q / 1000).toFixed(q % 1000 ? 2 : 0).replace(/0$/, "")} kg` : `${q} g`;
-      return { key: id, cat, name, qty: q, unit, text };
+      return { key: id, cat, name, qty: q, unit, grams: q, text };
     });
     Object.entries(packaged).forEach(([name, q]) => {
       const f = (foods || []).find(x => x.name === name);
@@ -527,6 +547,6 @@
     return { sessions: out, nightly };
   }
 
-  const api = { groceryList, prepPlan, alternatives, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
+  const api = { PRICE, mealCost, groceryList, prepPlan, alternatives, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Nutrition = api;
 })(typeof window !== "undefined" ? window : globalThis);

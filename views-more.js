@@ -105,36 +105,63 @@ function proteinValueCard() {
     <span class="pvb">${esc([r.brand, "₹" + r.price.toLocaleString("en-IN") + " for " + r.protein + " g"].filter(Boolean).join(" · "))}</span><div class="pvbar"><i style="width:${Math.max(8, Math.round(r.per25 / max * 100))}%"></i></div></div>`).join("")}
     <div class="tiny mut" style="margin-top:6px">Raw weight from your latest price and quantity. A shorter bar is cheaper protein. Whey assumes 24 g a scoop.</div></div>`;
 }
+function spendSheet() {
+  openSheet(`<div class="row between"><h2 style="margin:0">💸 Add a spend</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <label class="f" style="margin-top:8px">Amount ₹</label><input type="number" inputmode="numeric" id="sp-amt" class="bigamt" placeholder="0">
+    <div class="grid2" style="margin-top:8px"><div><label class="f">Category</label><select id="sp-cat">${SPEND_CATS.map(c => `<option>${c}</option>`).join("")}</select></div>
+      <div><label class="f">Date</label><input type="date" id="sp-date" value="${UI.viewDate}"></div></div>
+    <label class="f" style="margin-top:8px">Note</label><input id="sp-note" placeholder="e.g. Avvatar 2 kg">
+    <button class="btn full okb" style="margin-top:12px" data-act="addSpend">Add spend</button>`);
+  setTimeout(() => { const e = document.getElementById("sp-amt"); if (e) e.focus(); }, 80);
+}
 function viewMoney() {
-  const b = L.budget(P(), D().overrides), others = Object.keys(PLAN).filter(n => n !== S.active && S.profiles[n]);
+  const plan = P(), wk = Math.round(weekShopCost()), others = Object.keys(PLAN).filter(n => n !== S.active && S.profiles[n]);
+  const food = plan.food.map(f => f.id === "groceries" && wk > 0 ? { ...f, name: "Home groceries (from your meal plan)", weekly: wk } : f), b = L.budget({ ...plan, food }, D().overrides);
   const otherTotal = others.reduce((sum, n) => sum + L.budget(PLAN[n], S.profiles[n].overrides).total, 0);
-  const month = UI.viewDate.slice(0, 7), spends = D().spends.filter(s => s.date.slice(0, 7) === month), spent = spends.reduce((a, s) => a + s.amount, 0);
-  const byCat = SPEND_CATS.map(c => ({ c, v: spends.filter(s => s.cat === c).reduce((a, s) => a + s.amount, 0) }));
-  let h = `<div class="grid2" style="margin-bottom:12px">${kpi("Your monthly budget", inr(b.total), `supps ${inr(b.suppTotal)} · food ${inr(b.foodTotal)}`)}${others.length ? kpi(`Everyone on this phone`, inr(b.total + otherTotal), others.map(n => `${esc(n)}: ${inr(L.budget(PLAN[n], S.profiles[n].overrides).total)}`).join(" · ")) : kpi("Per day", inr(b.total / 30), "supplements + food")}
-    ${kpi("12-week plan (you)", inr((b.total * 84) / 30), "≈ 2.8 months")}${kpi(`Spent in ${L.parseKey(UI.viewDate).toLocaleDateString("en-IN", { month: "short" })}`, inr(spent), spent > b.total ? "⚠️ over budget" : `${inr(Math.max(0, b.total - spent))} left`)}</div>`;
-  const unpriced = [...(P().profile.supps || []).map(id => (Health.SUPPS.find(x => x.id === id) || {}).name), ...(P().profile.customSupps || []).map(c => c.name)].filter(Boolean).filter(n => !b.supps.some(s => s.name === n));
-  h += `<div class="card"><h2>💊 My supplements (per month) <button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></h2>${b.supps.length ? `<table>
+  const kd = L.parseKey(UI.viewDate), month = UI.viewDate.slice(0, 7), dim = new Date(kd.getFullYear(), kd.getMonth() + 1, 0).getDate(), curMonth = TODAY.slice(0, 7);
+  const dayN = month === curMonth ? Number(TODAY.slice(8)) : month < curMonth ? dim : 0, daysLeft = month === curMonth ? dim - dayN + 1 : 0;
+  const spends = D().spends.filter(s => s.date.slice(0, 7) === month), spent = spends.reduce((a, s) => a + s.amount, 0);
+  const cap = D().budgetCap > 0 ? D().budgetCap : b.total, pace = cap * dayN / dim, pct = cap > 0 ? Math.min(100, Math.round(spent / cap * 100)) : 0, pacePct = Math.round(dayN / dim * 100);
+  const mon = kd.toLocaleDateString("en-IN", { month: "long" }), cls = spent > cap ? "bad" : spent > pace * 1.05 && month === curMonth ? "warn" : "ok";
+  const status = !cap ? "Set a monthly budget to see your pace." : spent > cap ? `⚠️ ${inr(spent - cap)} over budget`
+    : month === curMonth ? (spent > pace * 1.05 ? `Ahead of pace by ${inr(spent - pace)}. About ${inr((cap - spent) / daysLeft)} a day keeps you inside the budget.` : `On track · about ${inr((cap - spent) / daysLeft)} a day to spend, ${daysLeft} day${daysLeft === 1 ? "" : "s"} left`)
+    : month < curMonth ? `Finished ${inr(cap - spent)} under budget` : "";
+  let h = `<div class="card mhero"><div class="row between"><span class="kick">${esc(mon)} budget</span><button class="chip sel" data-act="spendSheet">＋ Add spend</button></div>
+    <div class="mbig">${inr(spent)} <span>of ${inr(cap)}</span></div>
+    <div class="mbar"><i class="${cls}" style="width:${pct}%"></i>${month === curMonth ? `<u style="left:${pacePct}%" title="where you should be today"></u>` : ""}</div>
+    <div class="small" style="margin-top:6px">${status}</div>
+    <div class="row wrap" style="gap:8px;margin-top:8px"><label class="small">My monthly budget ₹</label><input class="price" style="width:110px" type="number" inputmode="numeric" data-bcap value="${D().budgetCap || ""}" placeholder="${Math.round(b.total)}"></div>
+    <div class="tiny mut" style="margin-top:4px">${D().budgetCap ? "" : "Empty means your plan's own estimate. "}Plan estimate ${inr(b.total)} a month: food ${inr(b.foodTotal)} + supplements ${inr(b.suppTotal)}${others.length ? ` · everyone on this phone ${inr(b.total + otherTotal)}` : ""}.</div></div>`;
+  const learned = Object.keys(priceLearn()).length, foodPct = cap > 0 ? Math.round(b.foodTotal / cap * 100) : 0;
+  h += `<div class="card"><h2>🍽️ What your meal plan costs</h2>${wk > 0 ? `<div class="grid3">${kpi("Per day", inr(wk / 7), "")}${kpi("Per week", inr(wk), "shopping")}${kpi("Per month", inr(wk * 30 / 7), "")}</div>
+    <div class="tiny mut" style="margin-top:6px">Priced from this week's meals, your swaps and pack sizes, for one person. ${learned ? `Using what you really paid for ${learned} item${learned > 1 ? "s" : ""}; the rest are typical prices.` : "Typical prices until you enter what you pay on the grocery list."}${D().budgetCap ? ` Food is ${foodPct}% of your budget.` : ""}</div>
+    <div class="row wrap" style="gap:6px;margin-top:8px"><span class="tiny mut">Prices in</span>${PRICE_LEVELS.map(([id, n]) => `<button class="chip ${(S.settings.priceLevel || "avg") === id ? "sel" : ""}" data-act="priceLevel" data-v="${id}">${n}</button>`).join("")}</div>`
+    : `<div class="small mut">Your meals are mostly eaten out or ready-made, so there's nothing to price from a grocery list yet. The food lines below are editable estimates.</div>`}
+    <button class="btn sec full" style="margin-top:8px" data-act="openGrocery">🛒 Open grocery list</button></div>`;
+  const planned = { Groceries: (b.food.find(f => f.id === "groceries") || {}).monthly || 0, "Eating out": b.food.filter(f => f.id !== "groceries").reduce((a, f) => a + f.monthly, 0), Supplements: b.suppTotal };
+  const byCat = SPEND_CATS.map(c => ({ c, v: spends.filter(s => s.cat === c).reduce((a, s) => a + s.amount, 0), p: planned[c] || 0 })).filter(x => x.v || x.p);
+  h += `<div class="card"><h2>📊 Plan vs spent <span class="tiny mut">${esc(mon)}</span></h2>${byCat.map(x => { const r = x.p ? x.v / x.p : 0, k = !x.p ? "" : r > 1 ? "bad" : r > 0.8 ? "warn" : "ok";
+    return `<div class="catrow"><div class="row between small"><b>${x.c}</b><span>${inr(x.v)}${x.p ? ` <span class="mut">of ${inr(x.p)}</span>` : ""}</span></div>${x.p ? `<div class="mbar sm"><i class="${k}" style="width:${Math.min(100, Math.round(r * 100))}%"></i></div>` : ""}</div>`; }).join("") || '<div class="small mut">Nothing logged this month.</div>'}</div>`;
+  const list = [...spends].sort((a, c) => (a.date < c.date ? 1 : -1)), shown = UI.allSpends ? list : list.slice(0, 5);
+  h += `<div class="card"><h2>🧾 Spends</h2>${list.length ? shown.map(s => `<div class="item"><div class="t">${shortDate(s.date)}</div><div class="body small"><b>${esc(s.cat)}</b> ${esc(s.note || "")}${s.src === "grocery" ? ' <span class="tiny mut">from grocery list</span>' : ""}</div><div class="kc"><b>${inr(s.amount)}</b></div><button class="chip" data-act="delSpend" data-id="${esc(s.id)}" aria-label="Delete">✕</button></div>`).join("")
+    + (list.length > 5 ? `<button class="chip" style="margin-top:6px" data-act="spendAll">${UI.allSpends ? "Show less" : `Show all ${list.length}`}</button>` : "")
+    : '<div class="small mut">No spends yet. Tap ＋ Add spend, or enter what you paid on the grocery list and it appears here.</div>'}</div>`;
+  const unpriced = [...(plan.profile.supps || []).map(id => (Health.SUPPS.find(x => x.id === id) || {}).name), ...(plan.profile.customSupps || []).map(c => c.name)].filter(Boolean).filter(n => !b.supps.some(s => s.name === n));
+  const suppBody = `<div class="row between" style="margin-bottom:6px"><span class="tiny mut">per month</span><button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></div>${b.supps.length ? `<table>
     <tr><th></th><th>Item</th><th class="r">Paid ₹</th><th class="r">/ month</th></tr>${b.supps.map(s => `<tr><td data-act="suppOn" data-id="${esc(s.id)}">${chk(s.on)}</td>
-      <td data-act="suppEdit" ${String(s.id).startsWith("c") ? `data-i="${(P().profile.customSupps || []).findIndex(c => c.id === s.id)}"` : `data-id="${esc(s.id)}"`}><b>${esc(s.name)}</b><div class="tiny mut">${[s.product, s.qty ? `${s.qty} ${s.unit || ""}`.trim() : "", s.qty ? `${s.perDay}/day` : "counted as one month"].filter(Boolean).map(esc).join(" · ")}</div></td><td class="r">${inr(s.price)}</td>
+      <td data-act="suppEdit" ${String(s.id).startsWith("c") ? `data-i="${(plan.profile.customSupps || []).findIndex(c => c.id === s.id)}"` : `data-id="${esc(s.id)}"`}><b>${esc(s.name)}</b><div class="tiny mut">${[s.product, s.qty ? `${s.qty} ${s.unit || ""}`.trim() : "", s.qty ? `${s.perDay}/day` : "counted as one month"].filter(Boolean).map(esc).join(" · ")}</div></td><td class="r">${inr(s.price)}</td>
       <td class="r">${s.on ? inr(s.monthly) : `<span class="mut">${inr(s.monthly)}</span>`}</td></tr>`).join("")}
     <tr><td></td><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.suppTotal)}</b></td></tr></table>` : `<div class="small mut">No supplement costs yet. Add what you take and what you paid; nothing is assumed.</div>`}
-    ${unpriced.length ? `<div class="tiny mut" style="margin-top:6px">No price yet: ${unpriced.map(esc).join(", ")}. Tap one in Meals › Supps to add it.</div>` : ""}</div>`;
-  h += proteinValueCard();
-  h += `<div class="card"><h2>🛒 Food (estimates, edit weekly ₹)</h2><table><tr><th>Item</th><th class="r">Weekly ₹</th><th class="r">/ month</th></tr>${b.food.map(f => `<tr><td>${esc(f.name)}</td>
+    ${unpriced.length ? `<div class="tiny mut" style="margin-top:6px">No price yet: ${unpriced.map(esc).join(", ")}. Tap one in Meals › Supps to add it.</div>` : ""}`;
+  const foodBody = `<div class="tiny mut" style="margin-bottom:6px">Home groceries follow your meal plan until you type your own weekly amount.</div><table><tr><th>Item</th><th class="r">Weekly ₹</th><th class="r">/ month</th></tr>${b.food.map(f => `<tr><td>${esc(f.name)}${D().overrides.food[f.id] != null ? ` <button class="chip" data-act="foodReset" data-id="${esc(f.id)}">↺</button>` : ""}</td>
     <td class="r"><input class="price" type="number" inputmode="numeric" data-food="${esc(f.id)}" value="${f.weekly}"></td><td class="r">${inr(f.monthly)}</td></tr>`).join("")}
-    <tr><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.foodTotal)}</b></td></tr></table></div>`;
-  h += `<div class="card"><h2>💸 Log a spend</h2><div class="grid2"><div><label class="f">Date</label><input type="date" id="sp-date" value="${UI.viewDate}"></div>
-    <div><label class="f">Category</label><select id="sp-cat">${SPEND_CATS.map(c => `<option>${c}</option>`).join("")}</select></div>
-    <div><label class="f">Amount ₹</label><input type="number" inputmode="numeric" id="sp-amt" placeholder="0"></div><div><label class="f">Note</label><input id="sp-note" placeholder="e.g. Avvatar 2 kg"></div></div>
-    <button class="btn full" style="margin-top:8px" data-act="addSpend">Add spend</button>
-    <h3>This month by category</h3>${byCat.filter(c => c.v).map(c => `<div class="row between small"><span>${c.c}</span><b>${inr(c.v)}</b></div>`).join("") || `<div class="mut small">Nothing logged this month.</div>`}
-    ${spends.length ? `<h3>Entries</h3>${[...spends].sort((a, c) => (a.date < c.date ? 1 : -1)).map(s => `<div class="item"><div class="t">${shortDate(s.date)}</div><div class="body small"><b>${esc(s.cat)}</b> ${esc(s.note || "")}</div><div class="kc"><b>${inr(s.amount)}</b></div><button class="chip" data-act="delSpend" data-id="${esc(s.id)}">✕</button></div>`).join("")}` : ""}</div>`;
-  h += `<div class="card"><h2>🗓️ Restock tracker</h2><div class="tiny mut" style="margin-bottom:6px">Set the date you opened each pack and the app counts down the days left.</div>${b.supps.filter(s => s.on).map(s => {
-    const bought = D().purchases[s.id], left = L.daysLeft(s, bought, UI.viewDate), cls = left == null ? "" : left <= 0 ? "bad" : left <= 7 ? "warn" : "good";
+    <tr><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.foodTotal)}</b></td></tr></table>`;
+  const restockBody = `<div class="tiny mut" style="margin-bottom:6px">Set the date you opened each pack and the app counts down the days left.</div>${b.supps.filter(s => s.on).map(s => {
+    const bought = D().purchases[s.id], left = L.daysLeft(s, bought, UI.viewDate), c = left == null ? "" : left <= 0 ? "bad" : left <= 7 ? "warn" : "good";
     return `<div class="item"><div class="body"><b>${esc(s.name)}</b><div class="tiny mut">${esc(s.pack)}</div></div><input type="date" data-buy="${esc(s.id)}" value="${bought || ""}" style="width:140px">
-      <span class="badge ${cls}" style="min-width:64px;text-align:center">${left == null ? "—" : left <= 0 ? "Buy now" : left + " days"}</span></div>`;
-  }).join("")}</div>`;
-  return h;
+      <span class="badge ${c}" style="min-width:64px;text-align:center">${left == null ? "—" : left <= 0 ? "Buy now" : left + " days"}</span></div>`;
+  }).join("") || '<div class="small mut">No supplements switched on.</div>'}`;
+  return h + sect("m_supp", "💊 Supplements", `${inr(b.suppTotal)} a month`, suppBody) + sect("m_food", "🛒 Food lines", `${inr(b.foodTotal)} a month`, foodBody) + proteinValueCard() + sect("m_stock", "🗓️ Restock tracker", "when to buy again", restockBody);
 }
 
 function viewRecipes() { return recipesCard(); }

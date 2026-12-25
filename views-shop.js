@@ -1,6 +1,33 @@
 /* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Weekly grocery list and meal-prep planner, both built from the current meal plan (including swaps). */
 const weekPlan = () => Object.fromEntries(WEEK.map(wd => [wd, dayPlanFor(wd)]));
+// ---------- prices: rough defaults × city level, replaced by what this person really paid ----------
+const PRICE_LEVELS = [["low", "Lower", 0.85], ["avg", "Typical", 1], ["high", "Premium", 1.25]];
+const PCS_G = { egg: 50, banana: 120, apple: 180 }, UNIT_G = { kg: 1000, g: 1, L: 1000, ml: 1 };
+const priceScale = () => (PRICE_LEVELS.find(x => x[0] === S.settings.priceLevel) || PRICE_LEVELS[1])[2];
+const priceLearn = () => (D().priceLearn = D().priceLearn || {});
+const priceRate = id => priceLearn()[id] || (Nutrition.PRICE[id] || 0) * priceScale();
+const mealCostOf = parts => Nutrition.mealCost(parts, priceRate);
+const itemEst = x => (String(x.key).startsWith("f:") || !x.grams ? null : x.grams / 1000 * priceRate(x.key));
+/** Grams in a bought quantity, or null when the unit can't be turned into weight (pack, pcs of something unknown). */
+function boughtGrams(key, qty, unit) {
+  if (UNIT_G[unit]) return qty * UNIT_G[unit];
+  if (PCS_G[key] && (unit === "pcs" || unit === "dozen")) return qty * (unit === "dozen" ? 12 : 1) * PCS_G[key];
+  return null;
+}
+/** Week's shopping list for one person: the basis of the food estimate on the Budget page. */
+function weekShopCost() { return groceryList(1).flatMap(c => c.items).reduce((a, x) => a + (itemEst(x) || 0), 0); }
+/** What the person paid for a list item: teaches the price estimate and lands in this week's Groceries spend. */
+function groceryPaid(key, f) {
+  const sid = `g:${key}:${weekStartKey()}`, price = Number(f.price), qty = Number(f.qty);
+  D().spends = D().spends.filter(s => s.id !== sid);
+  if (!(price > 0)) return;
+  const it = groceryList().flatMap(c => c.items).find(x => x.key === key);
+  D().spends.push({ id: sid, date: TODAY, cat: "Groceries", amount: price, note: it ? it.name : key, src: "grocery" });
+  const grams = qty > 0 ? boughtGrams(key, qty, f.unit) : null, base = Nutrition.PRICE[key] || 0;
+  if (grams && base) { const perKg = price / (grams / 1000); if (perKg >= base * 0.3 && perKg <= base * 4) priceLearn()[key] = Math.round(perKg * 100) / 100; }
+}
+const weekStartKey = () => L.addDays(TODAY, -((new Date().getDay() + 6) % 7));
 const handEdited = () => WEEK.reduce((a, wd) => a + dayPlanFor(wd).meals.filter(m => m.edited && !(m.parts || []).length && m.kcal).length, 0);
 
 function groceryState() {
@@ -16,7 +43,7 @@ function groceryItemSheet(k) {
   const m = groceryInfo()[k] || {}, list = GROC_BRANDS[it.category] || [...new Set(Object.values(GROC_BRANDS).flat())].sort();
   UI.gKey = k;
   openSheet(`<div class="row between"><h2 style="margin:0">🛒 ${esc(it.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    <div class="small mut" style="margin:4px 0">On your list: ${esc(it.text)}</div>
+    <div class="small mut" style="margin:4px 0">On your list: ${esc(it.text)}${itemEst(it) != null ? ` · estimate ≈ ${inr(itemEst(it))}` : ""}</div>
     <label class="f" style="margin-top:8px">Brand</label>${brandPick("gi-brand", m.brand, list)}
     <div class="grid2" style="margin-top:8px"><div><label class="f">Quantity bought</label><input id="gi-qty" type="number" inputmode="decimal" min="0" value="${esc(m.qty == null ? "" : m.qty)}" placeholder="e.g. 1"></div>
       <div><label class="f">Unit</label><select id="gi-unit">${["kg", "g", "L", "ml", "pack", "dozen", "pcs"].map(u => `<option ${(m.unit || "pack") === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
@@ -24,9 +51,9 @@ function groceryItemSheet(k) {
     <div class="tiny mut" style="margin-top:6px">Remembered for next week, so you only type it once.</div>
     <button class="btn full okb" style="margin-top:12px" data-act="gInfoSave">Save</button>${groceryInfo()[k] ? '<button class="btn full danger" style="margin-top:6px" data-act="gInfoClear">Clear details</button>' : ""}`);
 }
-function groceryList() {
+function groceryList(people = groceryState().people) {
   const extra = (groceryState().extra || []).flatMap(x => x.ing.map(([i, g]) => ["i:" + i, g * x.serv]));
-  return Nutrition.groceryList(WEEK.map(wd => dayPlanFor(wd)).concat(extra.length ? [{ meals: [{ abs: true, parts: extra }] }] : []), FOODS.concat(recipeFoods()), groceryState().people);
+  return Nutrition.groceryList(WEEK.map(wd => dayPlanFor(wd)).concat(extra.length ? [{ meals: [{ abs: true, parts: extra }] }] : []), FOODS.concat(recipeFoods()), people);
 }
 function groceryText(list, onlyLeft) {
   const c = groceryState().checked, ppl = groceryState().people;
@@ -42,9 +69,13 @@ function grocerySheet() {
     ${outMeals ? `<div class="tiny mut">${outMeals} eat-out meals this week aren't on the list.</div>` : ""}
     ${(g.extra || []).length ? `<div class="small" style="margin-top:6px"><b>Also from recipes:</b> ${g.extra.map((x, i) => `<span class="chip">${esc(x.name)} ×${x.serv} <button class="chip" style="padding:0 6px" data-act="groceryExtraDel" data-i="${i}">✕</button></span>`).join(" ")}</div>` : ""}
     ${edits ? `<div class="note" style="margin-top:6px">✎ ${edits} meal${edits > 1 ? "s were" : " was"} edited by hand, so ${edits > 1 ? "their" : "its"} ingredients aren't counted. Add them yourself, or use a swap instead.</div>` : ""}
-    ${list.length ? list.map(c => `<h3>${esc(c.category)}</h3>${c.items.map(x => `<div class="item tick ${g.checked[x.key] ? "done" : ""}" data-act="gTick" data-k="${esc(x.key)}"><span class="box"></span><div class="body"><b>${esc(x.name)}</b>${groceryMeta(x.key) ? `<div class="gmeta">${groceryMeta(x.key)}</div>` : ""}</div><div class="kc">${esc(x.text)}</div><button class="gedit" data-act="gInfo" data-k="${esc(x.key)}" aria-label="Brand and price for ${esc(x.name)}">${groceryInfo()[x.key] ? "✎" : "＋"}</button></div>`).join("")}`).join("")
+    ${list.length ? list.map(c => `<h3>${esc(c.category)}</h3>${c.items.map(x => `<div class="item tick ${g.checked[x.key] ? "done" : ""}" data-act="gTick" data-k="${esc(x.key)}"><span class="box"></span><div class="body"><b>${esc(x.name)}</b>${groceryMeta(x.key) ? `<div class="gmeta">${groceryMeta(x.key)}</div>` : ""}</div><div class="kc">${esc(x.text)}${itemEst(x) != null ? `<div class="gest">≈ ${inr(itemEst(x))}</div>` : ""}</div><button class="gedit" data-act="gInfo" data-k="${esc(x.key)}" aria-label="Brand and price for ${esc(x.name)}">${groceryInfo()[x.key] ? "✎" : "＋"}</button></div>`).join("")}`).join("")
       : '<div class="note info">Nothing to buy: every meal this week is eaten out.</div>'}
-    ${(() => { const inf = groceryInfo(), pr = all.map(x => inf[x.key]).filter(m => m && m.price !== "" && m.price != null), t = pr.reduce((a, m) => a + Number(m.price), 0); return pr.length ? `<div class="gtotal"><b>₹${t.toLocaleString("en-IN")}</b> <span class="mut">priced so far · ${pr.length} of ${all.length} items</span></div>` : '<div class="tiny mut" style="margin-top:6px">Tap ＋ on an item to add its brand, quantity and price.</div>'; })()}
+    ${(() => { const inf = groceryInfo(), est = all.reduce((a, x) => a + (itemEst(x) || 0), 0), pr = all.filter(x => inf[x.key] && inf[x.key].price !== "" && inf[x.key].price != null),
+      paid = pr.reduce((a, x) => a + Number(inf[x.key].price), 0), estPr = pr.reduce((a, x) => a + (itemEst(x) || 0), 0), diff = estPr > 0 ? Math.round((paid / estPr - 1) * 100) : null;
+      return `<div class="gtotal"><b>≈ ${inr(est)}</b> <span class="mut">estimated for ${all.length} items${g.people > 1 ? ` · ${g.people} people` : ""}</span>
+        ${pr.length ? `<div class="small" style="margin-top:2px">You paid <b>${inr(paid)}</b> on ${pr.length} item${pr.length > 1 ? "s" : ""}${diff != null ? ` <span class="${diff > 8 ? "gup" : diff < -8 ? "gdn" : "mut"}">(${diff > 0 ? "+" : ""}${diff}% vs estimate)</span>` : ""}. Prices you enter replace the estimate next time.</div>` : '<div class="tiny mut" style="margin-top:4px">Tap ＋ on an item to enter what you paid. It also lands in your Budget.</div>'}
+        <div class="row wrap" style="gap:6px;margin-top:6px"><span class="tiny mut">Typical prices in</span>${PRICE_LEVELS.map(([id, n]) => `<button class="chip ${(S.settings.priceLevel || "avg") === id ? "sel" : ""}" data-act="priceLevel" data-v="${id}">${n}</button>`).join("")}</div></div>`; })()}
     <div class="tiny mut" style="margin-top:8px">Not included: spices, salt, ginger-garlic, lemon and coriander (stock up monthly), plus supplements (see Meals › Supplements).</div>
     <div class="row wrap" style="margin-top:10px"><a class="btn okb" href="${waLink(groceryText(list, left && left < all.length))}" target="_blank" rel="noopener">Share on WhatsApp</a>
       <button class="btn ghost" data-act="gCopy">Copy</button>${Object.keys(g.checked).length ? '<button class="btn sec" data-act="gClear">Untick all</button>' : ""}</div>`);

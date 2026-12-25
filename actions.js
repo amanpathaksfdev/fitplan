@@ -537,8 +537,13 @@ const actions = {
     const left = groceryList().flatMap(c => c.items).filter(x => !g.checked[x.key]).length, n = document.getElementById("g-left"); if (n) n.textContent = left; if (!left) { confetti(); toast("All shopping done 🎉"); } },
   gInfo: el => groceryItemSheet(el.dataset.k),
   gInfoSave: () => { const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, f = { brand: brandVal("gi-brand"), qty: g("gi-qty"), unit: g("gi-unit"), price: g("gi-price") };
-    if (f.brand || f.qty !== "" || f.price !== "") groceryInfo()[UI.gKey] = f; else delete groceryInfo()[UI.gKey]; save(); grocerySheet(); toast("Saved"); },
-  gInfoClear: () => { delete groceryInfo()[UI.gKey]; save(); grocerySheet(); },
+    if (f.brand || f.qty !== "" || f.price !== "") groceryInfo()[UI.gKey] = f; else delete groceryInfo()[UI.gKey];
+    groceryPaid(UI.gKey, f); save(); grocerySheet(); toast("Saved"); },
+  gInfoClear: () => { delete groceryInfo()[UI.gKey]; groceryPaid(UI.gKey, {}); save(); grocerySheet(); },
+  priceLevel: el => { S.settings.priceLevel = el.dataset.v; save(); if (document.getElementById("g-left")) grocerySheet(); else render(); },
+  foodReset: el => { delete D().overrides.food[el.dataset.id]; save(); render(); },
+  spendSheet: () => spendSheet(),
+  spendAll: () => { UI.allSpends = !UI.allSpends; render(); },
   gPeople: el => { groceryState().people = Number(el.dataset.v); save(); grocerySheet(); },
   gClear: () => { const g = groceryState(); g.checked = {}; g.at = null; save(); grocerySheet(); },
   gCopy: () => { const list = groceryList(); navigator.clipboard.writeText(groceryText(list, false)).then(() => toast("List copied"), () => toast("Couldn't copy")); },
@@ -564,7 +569,7 @@ const actions = {
     const amount = num(document.getElementById("sp-amt").value);
     if (!amount) return toast("Enter an amount");
     D().spends.push({ id: String(Date.now()), date: document.getElementById("sp-date").value || UI.viewDate, cat: document.getElementById("sp-cat").value, amount, note: document.getElementById("sp-note").value.trim() });
-    save(); render(); toast("Spend added");
+    save(); closeSheet(); render(); toast("Spend added");
   },
   delSpend: el => { D().spends = D().spends.filter(s => s.id !== el.dataset.id); save(); render(); },
   delPhoto: el => { if (confirm("Delete this photo?")) PDB.del(el.dataset.id).then(loadPhotos); },
@@ -644,6 +649,7 @@ document.addEventListener("change", e => {
     return;
   }
   if (el.dataset.price) { D().overrides.prices[el.dataset.price] = num(el.value); save(); render(); return; }
+  if (el.dataset.bcap !== undefined) { D().budgetCap = num(el.value) > 0 ? num(el.value) : null; save(); render(); return; }
   if (el.dataset.food) { D().overrides.food[el.dataset.food] = num(el.value); save(); render(); return; }
   if (el.dataset.buy) { D().purchases[el.dataset.buy] = el.value || null; save(); render(); return; }
   if (el.dataset.target) {
