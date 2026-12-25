@@ -12,9 +12,9 @@ function ringsSvg(rows, score, plan) {
   const size = 150, c = size / 2;
   let g = "";
   rows.forEach((r, i) => {
-    const rad = 69 - i * 12, circ = 2 * Math.PI * rad, p = Math.min(1, r.v / r.t);
+    const rad = 69 - i * 12, circ = 2 * Math.PI * rad, p = Math.min(1, r.v / r.t), over = r.over && r.v > r.t * 1.03, col = over ? "#e03131" : r.color;
     g += `<circle class="trk" cx="${c}" cy="${c}" r="${rad}" fill="none" stroke-width="9.5"/>`
-      + `<circle cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="${r.color}" stroke-width="9.5" stroke-linecap="round" stroke-dasharray="${(circ * p).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${c} ${c})" class="ringarc"/>`;
+      + `<circle cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="${col}" stroke-width="9.5" stroke-linecap="round" stroke-dasharray="${(circ * p).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${c} ${c})" class="ringarc${over ? " over" : ""}"/>`;
   });
   return `<svg viewBox="0 0 ${size} ${size}" class="rings">${g}<text class="lbl" x="${c}" y="${c + 3}" text-anchor="middle" style="font-size:${plan ? 13 : 15}px;font-weight:800">${plan ? "Planned" : score + "%"}</text><text x="${c}" y="${c + 14}" text-anchor="middle" style="font-size:8px">${plan ? "day ahead" : "score"}</text></svg>`;
 }
@@ -26,12 +26,12 @@ function scoreBox(k) {
       <div class="note info planned">🔒 A day ahead. Water, steps and meals are logged on the day. You can still swap meals, change times or move the workout.</div>`;
   }
   const rows = [
-    { name: "Calories", v: tot.kcal, t: t.kcal, color: "#ff6b4a", txt: `${tot.kcal} / ${t.kcal}` },
+    { name: "Calories", v: tot.kcal, t: t.kcal, color: "#ff6b4a", over: true, txt: `${tot.kcal} / ${t.kcal}` },
     { name: "Protein", v: tot.protein, t: t.proteinMin, color: "#12b886", txt: `${r1(tot.protein)} / ${t.proteinMin} g` },
     { name: "Water", v: l.water || 0, t: t.water, color: "#22b8f0", txt: `${(l.water || 0).toFixed(2)} / ${t.water} L` },
     { name: "Steps", v: l.steps || 0, t: t.steps, color: "#8b5cf6", txt: `${(l.steps || 0).toLocaleString("en-IN")} / ${Number(t.steps).toLocaleString("en-IN")}` },
   ];
-  return `<div class="hero">${ringsSvg(rows, sc.score)}<div class="legend">${rows.map(r => `<div><i style="background:${r.color}"></i><span>${r.name}</span><b>${r.txt}</b></div>`).join("")}</div></div>
+  return `<div class="hero">${ringsSvg(rows, sc.score)}<div class="legend">${rows.map(r => `<div><i style="background:${r.over && r.v > r.t * 1.03 ? "#e03131" : r.color}"></i><span>${r.name}${r.over && r.v > r.t * 1.03 ? " · over" : ""}</span><b${r.over && r.v > r.t * 1.03 ? ' class="overtxt"' : ""}>${r.txt}</b></div>`).join("")}</div></div>
     <div class="qa"><button class="q-sky" data-act="water" data-d="0.25"><i>${icon("drop")}</i><span>+250 ml</span></button><button class="q-vio" data-act="pasteSteps"><i>${icon("steps")}</i><span>Steps</span></button>
       <button class="q-coral" data-act="qWeigh"><i>${icon("weigh")}</i><span>Weigh</span></button><button class="q-mint" data-act="checkin"><i>${icon("check")}</i><span>Check-in</span></button></div>`;
 }
@@ -141,17 +141,17 @@ function upNext(k) {
   return { primary: { kind: "done" }, later: [], missed };
 }
 const heroTop = (ic, kick, title, sub) => `<div class="h1top"><span class="h1ic">${ic}</span><div class="h1tx"><div class="tiny kick">${kick}</div><b class="h1t">${title}</b>${sub ? `<div class="small mut">${sub}</div>` : ""}</div></div>`;
-const workoutHero = (k, wo, late) => `<div class="card wocard hero1">${heroTop("🏋️", late ? `NOT DONE YET · PLANNED ${esc(gymAtOn(k))}` : `UP NEXT · ${esc(gymAtOn(k))}`, esc(wo.title), `${esc(wo.tag)} · ${wo.exercises.length} exercises`)}
+const workoutHero = (k, wo, late) => `<div class="card wocard hero1">${heroTop(icon("train", 26, 2), late ? `NOT DONE YET · PLANNED ${esc(gymAtOn(k))}` : `UP NEXT · ${esc(gymAtOn(k))}`, esc(wo.title), `${esc(wo.tag)} · ${wo.exercises.length} exercises`)}
   <div class="tiny sessline">${sessionLine(k, wo)}</div>${startBtn(k)}
   <div class="h1sec"><button class="chip glasschip" data-act="tab" data-v="train">Details</button><button class="chip glasschip" data-act="schedOpen">Skip or move</button></div></div>`;
-const mealHero = ({ m, i }, eaten, total) => `<div class="card wocard hero1 mealh">${heroTop("🍽️", `UP NEXT · ${esc(m.time)} · ${eaten}/${total} MEALS DONE`, esc(m.meal), esc(m.desc))}
+const mealHero = ({ m, i }, eaten, total) => `<div class="card wocard hero1 mealh">${heroTop(icon("food", 26, 2), `UP NEXT · ${esc(m.time)} · ${eaten}/${total} MEALS DONE`, esc(m.meal), esc(m.desc))}
   <div class="tiny sessline">${m.kcal} kcal · ${m.protein} g protein</div><button class="btn cta" data-act="meal" data-i="${i}">✓ Ate it</button>
   <div class="h1sec"><button class="chip glasschip" data-act="mealSkip" data-i="${i}">⏭ Skip</button><button class="chip glasschip" data-act="mealTime" data-i="${i}">🕒 Change time</button></div></div>`;
 function heroCard(k) {
   const { primary: p, later, missed } = upNext(k), l = getLog(k), wo = workoutOn(k), ord = Sched.ordered(dayPlan(k).meals).filter(({ m }) => m.kcal || m.protein), eaten = ord.filter(({ i }) => l.meals[i]).length, total = ord.filter(({ i }) => !mealSkipped(l, i)).length;
   let h = p.kind === "workout" ? workoutHero(k, p.wo, p.late) : p.kind === "meal" ? mealHero(p, eaten, total)
-    : p.kind === "water" ? `<div class="card wocard hero1 waterh">${heroTop("💧", "UP NEXT", "Time to hydrate", `${(l.water || 0).toFixed(2)} of ${targets().water} L so far`)}<button class="btn cta" data-act="water" data-d="0.25">+250 ml</button></div>`
-    : `<div class="card wocard hero1 doneh">${heroTop("🎉", "ALL SET", "You're all set", missed ? `${missed} earlier meal${missed === 1 ? "" : "s"} not logged yet.` : `Everything planned is logged.${wo && !l.workout.done ? "" : " Rest up and recover."}`)}${missed ? `<div class="h1sec one"><button class="chip glasschip" data-act="tab" data-v="eat">Open meals</button></div>` : ""}</div>`;
+    : p.kind === "water" ? `<div class="card wocard hero1 waterh">${heroTop(icon("drop", 26, 2), "UP NEXT", "Time to hydrate", `${(l.water || 0).toFixed(2)} of ${targets().water} L so far`)}<button class="btn cta" data-act="water" data-d="0.25">+250 ml</button></div>`
+    : `<div class="card wocard hero1 doneh">${heroTop(icon("check", 26, 2), "ALL SET", "You're all set", missed ? `${missed} earlier meal${missed === 1 ? "" : "s"} not logged yet.` : `Everything planned is logged.${wo && !l.workout.done ? "" : " Rest up and recover."}`)}${missed ? `<div class="h1sec one"><button class="chip glasschip" data-act="tab" data-v="eat">Open meals</button></div>` : ""}</div>`;
   if (!wo) h += `<div class="card"><h2>😌 Rest day <button class="chip" data-act="schedOpen">📅 Train today?</button></h2><div class="small">${(schedOf()[k] || {}).wo === null ? "You moved today's session. " : ""}8–10k steps + mobility. Recovery is when muscle grows.</div>
       <button class="btn full okb" style="margin-top:8px" data-act="flowStart" data-kind="rest">${icon("play", 14)} ${routineFor("rest", k).minutes}-min mobility routine${mobDone(k, "rest") ? " ✓" : ""}</button></div>`;
   if (later.length) h += `<div class="card later"><div class="tiny mut" style="margin-bottom:2px">LATER TODAY</div>${later.map(x => x.kind === "workout"
@@ -182,7 +182,7 @@ function viewMeals() {
   }).join("")}${(l.extra || []).map((f, i) => `<div class="item"><div class="body small">${esc(f.name)} <span class="badge">added</span></div><div class="kc">${f.kcal} kcal · ${f.protein} g</div><button class="chip" data-act="delExtra" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></div>`).join("")}</div>`;
   return h + rhythmCard();
 }
-/** Meals › Supplements: today's checklist, the vitamin D course and the advisory list. */
+/** Meals › Supplements: today's checklist, the vitamin D course. */
 function viewSupps() {
   const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), supps = L.supplementItems(dp), fut = isFuture(k), vd = L.vitaminD(D().vitD, k), vdToday = D().vitD.includes(k);
   let h = dateChip(k);
@@ -213,12 +213,11 @@ function viewToday() {
   }
   if (isFuture(k)) return h + acc("notes", "📝 Notes", `<textarea data-field="notes" rows="2" placeholder="Reminders for this day…">${esc(l.notes || "")}</textarea>`);
   h += `<details class="card acc attn" data-acc="attn"${UI.open.attn ? " open" : ""}><summary id="attn-sum">${attnSummary(k)}</summary><div class="accb">${k === TODAY ? `<div class="card" id="remindbox">${reminderBox()}</div>` + backupNudge() + prepNudge(k) : ""}${deloadCard(k)}<div class="card" id="recbox">${recoveryCard(k)}</div></div></details>`;
-  h += acc("quick", "⚡ Log water, steps, sleep, weight", `<div class="grid2">
+  h += acc("quick", "✏️ Exact numbers & notes", `<div class="grid2">
     <div><label class="f">Water (target ${t.water} L)</label><div class="stepper"><button data-act="water" data-d="-0.25">−</button><span class="v">${(l.water || 0).toFixed(2)} L</span><button data-act="water" data-d="0.25">+</button></div></div>
     <div><label class="f">Steps (target ${Number(t.steps).toLocaleString("en-IN")})</label><div class="row" style="gap:4px"><input type="number" inputmode="numeric" data-field="steps" value="${l.steps || ""}" placeholder="0"><button class="btn sec sm" style="flex:none" data-act="pasteSteps" title="Paste steps copied by your Health shortcut">📋</button></div></div>
     <div><label class="f">Sleep last night (h)</label><input type="number" inputmode="decimal" step="0.25" data-field="sleep" value="${l.sleep || ""}" placeholder="${t.sleep}"></div>
-    <div><label class="f">Morning weight (kg)</label><input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="kg"></div></div>`);
-  h += acc("notes", "📝 Notes", `<textarea data-field="notes" rows="2" placeholder="Energy, hunger, soreness…">${esc(l.notes || "")}</textarea>`);
+    <div><label class="f">Morning weight (kg)</label><input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="kg"></div></div><label class="f" style="margin-top:8px">Notes</label><textarea data-field="notes" rows="2" placeholder="Energy, hunger, soreness…">${esc(l.notes || "")}</textarea>`);
   return h;
 }
 
@@ -294,7 +293,7 @@ function viewTrain() {
       ${fut ? '<span class="badge">Planned</span>' : l.workout.done ? '<span class="badge good">Done ✓</span>' : `${startBtn(k)}`}</div>
     <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div>
     <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm glass" data-act="customOpen">✎ Customize</button><button class="btn sm glass" data-act="schedOpen">⏭ Skip, move or swap</button></div>
-    ${fut ? "" : `<div class="row" style="margin-top:8px;gap:8px"><button class="chip glasschip" data-act="flowStart" data-kind="warm">🔥 Warm-up ${routineFor("warm", k).minutes} min${mobDone(k, "warm") ? " ✓" : ""}</button><button class="chip glasschip" data-act="flowStart" data-kind="post">🧘 Stretch ${routineFor("post", k).minutes} min${mobDone(k, "post") ? " ✓" : ""}</button></div>`}</div>`;
+    ${fut ? "" : `<div class="row" style="margin-top:8px;gap:8px"><button class="chip glasschip" data-act="flowStart" data-kind="warm">🔥 Warm-up ${routineFor("warm", k).minutes} min${mobDone(k, "warm") ? " ✓" : ""}</button><button class="chip glasschip" data-act="flowStart" data-kind="pre">⚡ Activate ${routineFor("pre", k).minutes} min${mobDone(k, "pre") ? " ✓" : ""}</button><button class="chip glasschip" data-act="flowStart" data-kind="post">🧘 Stretch ${routineFor("post", k).minutes} min${mobDone(k, "post") ? " ✓" : ""}</button></div>`}</div>`;
   const list = workoutTargetsCard(wo, k) + wo.exercises.map(ex => exCard(ex, k, wi, l)).join("")
     + (fut ? "" : `<button class="btn full ${l.workout.done ? "sec" : "okb"}" data-act="woDone">${l.workout.done ? "Workout done ✓ (tap to undo)" : "Finish workout ✓"}</button>`);
   return h + acc("exlist", fut ? `🏋️ Planned exercises (${wo.exercises.length})` : `🏋️ Exercises & logging (${wo.exercises.length})`, list, fut ? "preview" : "log sets by hand") + tomorrowCard(k);

@@ -19,10 +19,11 @@ function routineFor(kind, k) {
     return Mobility.restDay(tired, { ...o, desk: pr.job === "desk" });
   }
   const ms = wo.exercises.map(musclesOf), p = [...new Set(ms.flatMap(m => m.primary))], s = [...new Set(ms.flatMap(m => m.secondary))].filter(m => !p.includes(m));
-  return kind === "warm" ? Mobility.warmup(p, s, o) : Mobility.cooldown(p, s, o);
+  return kind === "warm" ? Mobility.warmup(p, s, o) : kind === "pre" ? Mobility.activation(p, s, o) : Mobility.cooldown(p, s, o);
 }
 const MOB_META = {
   warm: { icon: "🔥", title: "Warm-up", when: "Before you lift", note: "Dynamic moves only, no long holds before lifting. Then do the warm-up sets shown on your first exercise." },
+  pre: { icon: "⚡", title: "Muscle activation", when: "After the warm-up, before your first set", note: "Short, controlled moves that switch on the muscles you are about to train. Stop before they tire; this is not a workout." },
   post: { icon: "🧘", title: "Cool-down stretch", when: "After your last set", note: "Ease into a mild stretch (about 4/10), breathe slowly and don't bounce. Builds flexibility over the weeks." },
   rest: { icon: "🧘", title: "Rest-day mobility", when: "Any time today", note: "Focuses on what's still recovering and what a desk day tightens: hips, upper back and chest." },
 };
@@ -80,8 +81,9 @@ function flowFinish() {
   clearInterval(flowTick); flowTick = null; releaseWake();
   confetti();
   openSheet(`<div style="text-align:center;padding:10px 0"><div style="font-size:54px">🙌</div><h2 style="justify-content:center">${esc(f.title)} done</h2>
-    <p class="small mut">${f.items.length} moves · about ${Math.round(f.items.reduce((a, d) => a + d.total, 0) / 60)} min. ${f.kind === "warm" ? "You're ready. Start with the warm-up sets of your first lift." : "Nice work. Drink some water and get your protein in."}</p>
-    ${f.kind === "warm" && workoutOn(f.k) ? `<button class="btn full cta" data-act="focusOpen">${icon("play", 14)} Start the workout</button>` : `<button class="btn full" data-act="closeSheet">Close</button>`}</div>`);
+    <p class="small mut">${f.items.length} moves · about ${Math.round(f.items.reduce((a, d) => a + d.total, 0) / 60)} min. ${f.kind === "warm" && workoutOn(f.k) ? "Next, wake up the muscles you are about to train." : f.kind === "pre" ? "You're ready. Start with the warm-up sets of your first lift." : f.kind === "warm" ? "You're ready." : "Nice work. Drink some water and get your protein in."}</p>
+    ${f.kind === "warm" && workoutOn(f.k) ? `<button class="btn full cta" data-act="flowStart" data-kind="pre">${icon("play", 14)} Muscle activation · ${routineFor("pre", f.k).minutes} min</button><button class="btn full ghost" style="margin-top:6px" data-act="focusOpen">Skip to the workout</button>`
+      : f.kind === "pre" && workoutOn(f.k) ? `<button class="btn full cta" data-act="focusOpen">${icon("play", 14)} Start the workout</button>` : `<button class="btn full" data-act="closeSheet">Close</button>`}</div>`);
   UI.flow = null; render();
 }
 function flowPaint() {
@@ -124,7 +126,7 @@ const MOB_GROUPS = [["Neck & traps", ["neck", "trapezius"]], ["Shoulders", ["fro
   ["Arms", ["biceps", "triceps", "forearm"]], ["Core", ["abs", "obliques"]], ["Hips & glutes", ["gluteal", "abductors", "adductor"]], ["Quads & hip flexors", ["quadriceps"]], ["Hamstrings", ["hamstring"]], ["Calves", ["calves"]]];
 function viewMobility() {
   const k = UI.viewDate, wo = workoutOn(k), f = UI.mob = UI.mob || { group: "", kind: "" };
-  const todays = wo ? ["warm", "post"] : ["rest"];
+  const todays = wo ? ["warm", "pre", "post"] : ["rest"];
   let h = `<div class="card"><h2>🧘 Today${wo ? ` · ${esc(wo.title)}` : " · rest day"}</h2><div class="mtiles">${todays.map(kind => { const r = routineFor(kind, k), m = MOB_META[kind];
     return `<button class="mtile ${kind}" data-act="flowStart" data-kind="${kind}"><span>${m.icon}</span><b>${m.title}</b><i>${r.minutes} min · ${r.items.length} moves${mobDone(k, kind) ? " · ✓" : ""}</i></button>`; }).join("")}</div>
     <div class="tiny mut" style="margin-top:6px">${wo ? "Built from today's muscles: dynamic moves before, static holds after." : "Targets what's still recovering, plus what a desk day tightens."}</div></div>`;

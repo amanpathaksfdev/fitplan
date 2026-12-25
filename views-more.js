@@ -94,11 +94,13 @@ function viewMoney() {
   const byCat = SPEND_CATS.map(c => ({ c, v: spends.filter(s => s.cat === c).reduce((a, s) => a + s.amount, 0) }));
   let h = `<div class="grid2" style="margin-bottom:12px">${kpi("Your monthly budget", inr(b.total), `supps ${inr(b.suppTotal)} · food ${inr(b.foodTotal)}`)}${others.length ? kpi(`Everyone on this phone`, inr(b.total + otherTotal), others.map(n => `${esc(n)}: ${inr(L.budget(PLAN[n], S.profiles[n].overrides).total)}`).join(" · ")) : kpi("Per day", inr(b.total / 30), "supplements + food")}
     ${kpi("12-week plan (you)", inr((b.total * 84) / 30), "≈ 2.8 months")}${kpi(`Spent in ${L.parseKey(UI.viewDate).toLocaleDateString("en-IN", { month: "short" })}`, inr(spent), spent > b.total ? "⚠️ over budget" : `${inr(Math.max(0, b.total - spent))} left`)}</div>`;
-  h += `<div class="card"><h2>💊 Supplements (per month)</h2><div class="tiny mut" style="margin-bottom:4px">Tap ✓ to include an item, and edit the price if yours differs.</div><table>
-    <tr><th></th><th>Item</th><th class="r">Pack ₹</th><th class="r">/ month</th></tr>${b.supps.map(s => `<tr><td data-act="suppOn" data-id="${esc(s.id)}">${chk(s.on)}</td>
-      <td><b>${esc(s.name)}</b><div class="tiny mut">${esc(s.product)} · ${esc(s.take)}</div></td><td class="r"><input class="price" type="number" inputmode="numeric" data-price="${esc(s.id)}" value="${s.price}"></td>
+  const unpriced = [...(P().profile.supps || []).map(id => (Health.SUPPS.find(x => x.id === id) || {}).name), ...(P().profile.customSupps || []).map(c => c.name)].filter(Boolean).filter(n => !b.supps.some(s => s.name === n));
+  h += `<div class="card"><h2>💊 My supplements (per month) <button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></h2>${b.supps.length ? `<table>
+    <tr><th></th><th>Item</th><th class="r">Paid ₹</th><th class="r">/ month</th></tr>${b.supps.map(s => `<tr><td data-act="suppOn" data-id="${esc(s.id)}">${chk(s.on)}</td>
+      <td data-act="suppEdit" ${String(s.id).startsWith("c") ? `data-i="${(P().profile.customSupps || []).findIndex(c => c.id === s.id)}"` : `data-id="${esc(s.id)}"`}><b>${esc(s.name)}</b><div class="tiny mut">${[s.product, s.qty ? `${s.qty} ${s.unit || ""}`.trim() : "", s.qty ? `${s.perDay}/day` : "counted as one month"].filter(Boolean).map(esc).join(" · ")}</div></td><td class="r">${inr(s.price)}</td>
       <td class="r">${s.on ? inr(s.monthly) : `<span class="mut">${inr(s.monthly)}</span>`}</td></tr>`).join("")}
-    <tr><td></td><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.suppTotal)}</b></td></tr></table></div>`;
+    <tr><td></td><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.suppTotal)}</b></td></tr></table>` : `<div class="small mut">No supplement costs yet. Add what you take and what you paid; nothing is assumed.</div>`}
+    ${unpriced.length ? `<div class="tiny mut" style="margin-top:6px">No price yet: ${unpriced.map(esc).join(", ")}. Tap one in Meals › Supplements to add it.</div>` : ""}</div>`;
   h += `<div class="card"><h2>🛒 Food (estimates, edit weekly ₹)</h2><table><tr><th>Item</th><th class="r">Weekly ₹</th><th class="r">/ month</th></tr>${b.food.map(f => `<tr><td>${esc(f.name)}</td>
     <td class="r"><input class="price" type="number" inputmode="numeric" data-food="${esc(f.id)}" value="${f.weekly}"></td><td class="r">${inr(f.monthly)}</td></tr>`).join("")}
     <tr><td><b>Total</b></td><td></td><td class="r"><b>${inr(b.foodTotal)}</b></td></tr></table></div>`;

@@ -90,14 +90,15 @@ function libDetail(id) {
 function sessionState(k, wo) {
   const l = getLog(k), sets = l.workout.sets || {}, wi = { ...weekInfo(k), ph: dayPhase(k) };
   const left = ex => (sets[ex.name] || []).filter(s => s.r > 0).length < L.setsFor(ex.n, wi.ph);
-  return { started: Object.values(sets).some(a => (a || []).some(s => s.r > 0)), warm: mobDone(k, "warm"), post: mobDone(k, "post"), total: wo.exercises.length,
+  return { started: Object.values(sets).some(a => (a || []).some(s => s.r > 0)), warm: mobDone(k, "warm"), pre: mobDone(k, "pre"), post: mobDone(k, "post"), total: wo.exercises.length,
     doneEx: wo.exercises.filter(ex => !left(ex)).length, resume: wo.exercises.findIndex(left), done: !!l.workout.done };
 }
 function sessionLine(k, wo) {
   const s = sessionState(k, wo);
   if (s.done) return s.post ? "Session complete ✓" : "🧘 Stretch next";
   if (s.started) return `🏋️ ${s.doneEx} of ${s.total} exercises done`;
-  return s.warm ? "🔥 Warm-up done ✓ · ready to lift" : `🔥 Warm-up first (${routineFor("warm", k).minutes} min), then lifting, then stretches`;
+  if (s.pre) return "⚡ Activated ✓ · ready to lift";
+  return s.warm ? "🔥 Warm-up done ✓ · activation next, then lift" : `🔥 Warm-up (${routineFor("warm", k).minutes} min), ⚡ activation, then lifting and stretches`;
 }
 function startBtn(k) {
   const wo = woFor(k);
@@ -109,14 +110,15 @@ function startBtn(k) {
 function sessionSheet() {
   const k = UI.viewDate, wo = woFor(k), wi = { ...weekInfo(k), ph: dayPhase(k) };
   const lift = Math.round(wo.exercises.reduce((a, ex) => a + L.setsFor(ex.n, wi.ph) * (L.restSeconds(ex.rest) + 40), 0) / 60 / 5) * 5;
-  const w = routineFor("warm", k), c = routineFor("post", k);
+  const w = routineFor("warm", k), a = routineFor("pre", k), c = routineFor("post", k);
   openSheet(`<div class="row between"><h2 style="margin:0">${esc(wo.title)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
     <div class="small mut" style="margin:2px 0 10px">${esc(wo.tag)} · ${esc(gymAtOn(k))}</div>
     <div class="sessplan"><div class="sp"><span>1</span><div class="body"><b>🔥 Warm-up</b><div class="tiny mut">${w.minutes} min · ${w.items.length} dynamic moves</div></div></div>
-      <div class="sp"><span>2</span><div class="body"><b>🏋️ ${wo.exercises.length} exercises, one at a time</b><div class="tiny mut">about ${lift} min · log each set, rest timer runs by itself</div></div></div>
-      <div class="sp"><span>3</span><div class="body"><b>🧘 Cool-down</b><div class="tiny mut">${c.minutes} min · stretches for what you trained</div></div></div></div>
+      <div class="sp"><span>2</span><div class="body"><b>⚡ Muscle activation</b><div class="tiny mut">${a.minutes} min · wake up the muscles you are about to train</div></div></div>
+      <div class="sp"><span>3</span><div class="body"><b>🏋️ ${wo.exercises.length} exercises, one at a time</b><div class="tiny mut">about ${lift} min · log each set, rest timer runs by itself</div></div></div>
+      <div class="sp"><span>4</span><div class="body"><b>🧘 Cool-down</b><div class="tiny mut">${c.minutes} min · stretches for what you trained</div></div></div></div>
     <button class="btn full cta" style="margin-top:12px" data-act="sessionWarm">${icon("play", 14)} Start with the warm-up</button>
-    <button class="btn full ghost" style="margin-top:6px" data-act="sessionSkipWarm">Skip warm-up, start lifting</button>`);
+    <button class="btn full ghost" style="margin-top:6px" data-act="sessionSkipWarm">Skip warm-up and activation, start lifting</button>`);
 }
 
 // ---------- wheel picker (weight and reps) ----------
@@ -160,14 +162,14 @@ function focusSheet() {
   UI.focusDraft = UI.focusDraft && UI.focusDraft.ex === ex.name ? UI.focusDraft : { ex: ex.name, w: sug.weight != null ? sug.weight : 0, r: ex.hi };
   const dw = wheelValues("w", ex, UI.focusDraft.w), dr = wheelValues("r", ex), lastSet = hist.length ? hist[hist.length - 1] : null;
   openSheet(`<div class="focus"><div class="row between"><span class="small mut">Exercise ${i + 1} of ${wo.exercises.length}</span><button class="chip" data-act="closeSheet">✕ Close</button></div>
-    <div class="sessstrip"><span class="${mobDone(k, "warm") ? "ok" : ""}">🔥 Warm-up${mobDone(k, "warm") ? " ✓" : ""}</span><b>🏋️ Lifting</b><span class="${mobDone(k, "post") ? "ok" : ""}">🧘 Cool-down${mobDone(k, "post") ? " ✓" : ""}</span></div>
+    <div class="sessstrip"><span class="${mobDone(k, "warm") ? "ok" : ""}">🔥 Warm-up${mobDone(k, "warm") ? " ✓" : ""}</span><span class="${mobDone(k, "pre") ? "ok" : ""}">⚡ Activate${mobDone(k, "pre") ? " ✓" : ""}</span><b>🏋️ Lifting</b><span class="${mobDone(k, "post") ? "ok" : ""}">🧘 Cool-down${mobDone(k, "post") ? " ✓" : ""}</span></div>
     <div class="bar" style="margin:6px 0 10px"><i style="width:${((i + (next == null ? 1 : next / rows)) / wo.exercises.length) * 100}%"></i></div>
     ${demo(ex, "big")}${targetBlock(ex, true)}<h2 style="margin:10px 0 2px">${esc(ex.name)}</h2>
     <div class="small mut">${n} × ${ex.lo}${ex.hi !== ex.lo ? "–" + ex.hi : ""}${ex.unit === "sec" ? " s" : ""} · rest ${esc(ex.rest)} · ${esc(ex.cue)}</div>
     <div class="sug">${sug.weight != null ? `Target today: <b>${sug.weight} kg${ex.perHand ? " each" : ""}</b> · ${esc(sug.reason)}` : `<b>${esc(sug.reason || ex.startLabel)}</b>`}
       ${plates ? `<div class="tiny plates">🏋️ ${esc(plates)}</div>` : ""}${warm ? `<div class="tiny mut">🔥 Warm-up: ${esc(warm)}</div>` : ""}${target ? `<div class="tiny mut">🎯 ${esc(target)}</div>` : ""}</div>
     <div class="fsets">${Array.from({ length: rows }, (_, s) => { const v = logged[s] || {}, done = v.r > 0, pr = done && L.isPR(v, hist);
-      return `<div class="fset ${done ? "done" : ""} ${s === next ? "cur" : ""}"><span>Set ${s + 1}</span><b>${done ? `${v.w || "BW"} × ${v.r}` : s === next ? "up next" : "—"}</b>${pr ? "🏆" : done ? "✓" : ""}</div>`; }).join("")}</div>
+      return `<div class="fset ${done ? "done" : ""} ${s === next ? "cur" : ""}"><span>Set ${s + 1}${lastSet && lastSet.sets[s] ? `<i class="lastv">last ${lastSet.sets[s].w || "BW"}×${lastSet.sets[s].r}</i>` : ""}</span><b>${done ? `${v.w || "BW"} × ${v.r}` : s === next ? "up next" : "—"}</b>${pr ? "🏆" : done ? "✓" : ""}</div>`; }).join("")}</div>
     ${next != null ? `<div class="steppers"><div><label class="f">${ex.kind === "assist" ? "Assist kg" : ex.start == null && ex.kind === "bw" ? "Added kg" : "Weight kg"}</label>${wheelHtml("w", dw, UI.focusDraft.w)}</div>
       <div><label class="f">${ex.unit === "sec" ? "Seconds" : "Reps"}</label>${wheelHtml("r", dr, UI.focusDraft.r)}</div></div>
       <div class="tiny mut center" style="margin:-4px 0 8px">Scroll each wheel to pick${lastSet ? ` · last time ${lastSet.sets.map(s => `${s.w || "BW"}×${s.r}`).slice(0, 3).join(", ")}` : ""}</div>

@@ -27,6 +27,7 @@ function settingsSheet() {
     <button class="btn ghost" style="margin-top:8px" data-act="resetTargets">Reset targets to the plan</button>
     <h3>Reminders on your phone</h3><p class="small mut">Download a calendar file with every meal, supplement, water, gym and bedtime reminder (repeating, with alerts). Open it and tap <b>Add all</b> (iPhone) or import it into Google Calendar (Android).</p>
     <button class="btn" data-act="ics">📅 Add reminders to calendar</button>
+    <h3>Help</h3><button class="btn sec" data-act="tourStart">🧭 Replay the tour</button>
     <h3>Step sync</h3><p class="small mut">Apple Health and Google Fit don't let web apps read your steps directly. Use the 2-tap shortcut instead.</p>
     <button class="btn sec" data-act="stepHelp">👟 How to sync steps</button>
     <h3>Backups & moving to a new phone</h3><p class="small mut">Weekly backups, restore and automatic snapshots are under Me › Data.</p>
@@ -157,6 +158,7 @@ function render() {
   Fig.mount(main); hookLazy(main);
   if (UI.tab === "body") loadPhotos();
   checkBadges();
+  setTimeout(tourMaybe, 500);
 }
 function refreshToday() {
   [["scorebox", scoreBox], ["nutribox", nutriBox]].forEach(([id, fn]) => Morph.into(document.getElementById(id), fn(UI.viewDate)));
@@ -204,16 +206,23 @@ const actions = {
     PLAN[S.active] = buildPlan(pr); if (powder) { D().mealEdits = {}; toast("Meal plan updated for the protein powder change"); }
     save(); render();
   },
-  suppEdit: el => suppSheet(Number(el.dataset.i)),
+  suppEdit: el => suppSheet(el.dataset.id ? -1 : Number(el.dataset.i), el.dataset.id),
   suppSave: () => {
-    const g = id => document.getElementById(id).value.trim(), name = g("sp-name"); if (!name) return toast("Enter a name");
-    const pr = D().profile, list = pr.customSupps = pr.customSupps || [], i = UI.suppIdx, old = i >= 0 ? list[i] : null;
-    const rec = { id: old ? old.id : "c" + Date.now(), name, brand: g("sp-brand"), slot: g("sp-slot"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price") };
-    if (old) list[i] = rec; else list.push(rec);
-    PLAN[S.active] = buildPlan(pr); save(); closeSheet(); render(); toast(old ? "Saved" : "Supplement added");
+    const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, pr = D().profile, sid = UI.suppId;
+    const f = { brand: g("sp-brand"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price"), perDay: g("sp-perday") };
+    if (sid) { (pr.suppInfo = pr.suppInfo || {})[sid] = f; }
+    else {
+      const name = g("sp-name"); if (!name) return toast("Enter a name");
+      const list = pr.customSupps = pr.customSupps || [], i = UI.suppIdx, old = i >= 0 ? list[i] : null, rec = { id: old ? old.id : "c" + Date.now(), name, slot: g("sp-slot"), ...f };
+      if (old) list[i] = rec; else list.push(rec);
+    }
+    PLAN[S.active] = buildPlan(pr); save(); closeSheet(); render(); toast("Saved");
   },
-  suppRemove: () => { const pr = D().profile; pr.customSupps.splice(UI.suppIdx, 1); PLAN[S.active] = buildPlan(pr); save(); closeSheet(); render(); toast("Removed"); },
-  recipeOpen: el => { UI.recipeServ = 1; recipeSheet(el.dataset.id); },
+  suppRemove: () => {
+    const pr = D().profile;
+    if (UI.suppId) { actions.suppToggle({ dataset: { id: UI.suppId } }); delete (pr.suppInfo || {})[UI.suppId]; closeSheet(); return toast("Removed"); }
+    pr.customSupps.splice(UI.suppIdx, 1); PLAN[S.active] = buildPlan(pr); save(); closeSheet(); render(); toast("Removed");
+  },  recipeOpen: el => { UI.recipeServ = 1; recipeSheet(el.dataset.id); },
   recipeFilter: el => { UI.recipeF = el.dataset.v; document.querySelectorAll('[data-act="recipeFilter"]').forEach(b => b.classList.toggle("sel", b.dataset.v === el.dataset.v)); refreshRecipeList(); },
   recipeFilterPick: el => { UI.recipeF = el.dataset.v; document.querySelectorAll('[data-act="recipeFilterPick"]').forEach(b => b.classList.toggle("sel", b.dataset.v === el.dataset.v)); refreshRecipeList("prepPick", "recipe-list-pick"); },
   recipeServ: el => { UI.recipeServ = Number(el.dataset.v); recipeSheet(el.dataset.id); },
@@ -264,7 +273,7 @@ const actions = {
   sessionStart: () => {
     const k = UI.viewDate, wo = woFor(k);
     if (!wo) return;
-    if (sessionState(k, wo).started || mobDone(k, "warm") || UI.warmSkipped === k) return actions.focusOpen();
+    if (sessionState(k, wo).started || mobDone(k, "warm") || mobDone(k, "pre") || UI.warmSkipped === k) return actions.focusOpen();
     sessionSheet();
   },
   sessionWarm: () => flowStart("warm"),
@@ -402,6 +411,9 @@ const actions = {
   stepHelp: () => openSheet(stepHelpHtml()),
   addFoodOpen: addFoodSheet,
   customOpen: customizeSheet,
+  tourNext: () => { if (UI.tour) { UI.tour.i = Math.min(UI.tour.i + 1, TOUR.length - 1); tourShow(); } },
+  tourBack: () => { if (UI.tour) { UI.tour.i = Math.max(UI.tour.i - 1, 0); tourShow(); } },
+  tourEnd, tourStart,
   tipOff: el => { (S.settings.tips = S.settings.tips || {})[el.dataset.v] = 1; save(); render(); },
   exListOpen: () => { UI.open.exlist = true; closeSheet(); render(); },
   trainDayPick: el => { UI.trainDay = el.dataset.v; closeSheet(); render(); },

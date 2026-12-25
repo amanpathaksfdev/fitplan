@@ -18,7 +18,7 @@ function segBar() {
 const TIPS = {
   today: "Your day at a glance. The big card is the one thing to do next. Tap the ring buttons to log water, steps or weight.",
   eat: "Tap a meal to tick it off. ⇄ Swap gives other options. Plan shows the week, Supplements your daily list.",
-  train: "Yesterday's session, today's plan and a way to change it. Customize swaps exercises. Skip or move reschedules.",
+  train: "Today's plan, one exercise at a time: warm-up, muscle activation, lifting, cool-down. Customize swaps exercises. Skip or move reschedules.",
   perf: "Your trends. Open a section to see its charts, or tap Progress for body photos and measurements.",
   me: "Your profile and records. Posing is for photos, Data holds your backups.",
 };

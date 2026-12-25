@@ -15,22 +15,26 @@ function suppCard() {
   const pr = P().profile || {}, using = pr.supps || [], mine = pr.customSupps || [], n = using.length + mine.length;
   const meta = c => [c.brand, c.qty ? `${c.qty} ${c.unit || ""}`.trim() : "", c.price !== "" && c.price != null ? "₹" + Number(c.price).toLocaleString("en-IN") : ""].filter(Boolean).map(esc).join(" · ");
   return `<div class="card"><h2>💊 My supplements <button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></h2>
-    ${n ? using.map(id => { const d = Health.SUPPS.find(x => x.id === id) || {};
-      return `<div class="row between small" style="padding:6px 0"><span><b>${esc(d.name || id)}</b> · <span class="mut">${esc(d.dose || "")}</span></span><button class="chip" data-act="suppToggle" data-id="${id}">✕</button></div>`; }).join("")
+    ${n ? using.map(id => { const d = Health.SUPPS.find(x => x.id === id) || {}, m = meta((pr.suppInfo || {})[id] || {});
+      return `<div class="item" data-act="suppEdit" data-id="${id}"><div class="body"><b>${esc(d.name || id)}</b><div class="tiny mut">${esc(d.dose || "")}${m ? " · " + m : ""}</div></div><span class="mut">›</span></div>`; }).join("")
       + mine.map((c, i) => `<div class="item" data-act="suppEdit" data-i="${i}"><div class="body"><b>${esc(c.name)}</b><div class="tiny mut">${esc(c.slot)}${meta(c) ? " · " + meta(c) : ""}</div></div><span class="mut">›</span></div>`).join("")
       : `<div class="small mut">Nothing yet. Tap <b>＋ Add</b> to add what you take.</div>`}</div>`;
 }
-function suppSheet(i) {
-  const c = i >= 0 ? (P().profile.customSupps || [])[i] : null, v = (f, d = "") => esc(c && c[f] != null ? c[f] : d);
-  UI.suppIdx = i;
-  openSheet(`<div class="row between"><h2 style="margin:0">💊 ${c ? "Edit supplement" : "Add supplement"}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    <label class="f" style="margin-top:8px">Name</label><input id="sp-name" value="${v("name")}" placeholder="e.g. Vitamin D3">
+/** Add or edit a supplement: a custom one by index i, or one chosen at setup by id. */
+function suppSheet(i, id) {
+  const pr = P().profile, std = id ? Health.SUPPS.find(x => x.id === id) : null, c = std ? ((pr.suppInfo || {})[id] || {}) : i >= 0 ? (pr.customSupps || [])[i] : null;
+  const v = (f, d = "") => esc(c && c[f] != null ? c[f] : d), isNew = !std && !c;
+  UI.suppIdx = i; UI.suppId = id || null;
+  openSheet(`<div class="row between"><h2 style="margin:0">💊 ${isNew ? "Add supplement" : "Supplement details"}</h2><button class="chip" data-act="closeSheet">✕</button></div>
+    <label class="f" style="margin-top:8px">Name</label>${std ? `<div class="small"><b>${esc(std.name)}</b> · <span class="mut">${esc(std.dose || "")}</span></div>` : `<input id="sp-name" value="${v("name")}" placeholder="e.g. Vitamin D3">`}
     <label class="f" style="margin-top:8px">Brand (optional)</label><input id="sp-brand" value="${v("brand")}" placeholder="optional">
-    <label class="f" style="margin-top:8px">When do you take it</label><select id="sp-slot">${SUPP_SLOTS.map(s => `<option ${c && c.slot === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+    ${std ? "" : `<label class="f" style="margin-top:8px">When do you take it</label><select id="sp-slot">${SUPP_SLOTS.map(s => `<option ${c && c.slot === s ? "selected" : ""}>${s}</option>`).join("")}</select>`}
     <div class="grid2" style="margin-top:8px"><div><label class="f">Quantity in pack</label><input id="sp-qty" type="number" inputmode="decimal" min="0" value="${v("qty")}" placeholder="optional"></div>
       <div><label class="f">Unit</label><select id="sp-unit">${SUPP_UNITS.map(u => `<option ${c && c.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
-    <label class="f" style="margin-top:8px">Price paid (₹)</label><input id="sp-price" type="number" inputmode="decimal" min="0" value="${v("price")}" placeholder="optional">
-    <button class="btn full okb" style="margin-top:12px" data-act="suppSave">${c ? "Save" : "Add supplement"}</button>${c ? '<button class="btn full danger" style="margin-top:6px" data-act="suppRemove">Remove</button>' : ""}`);
+    <div class="grid2" style="margin-top:8px"><div><label class="f">Price paid (₹)</label><input id="sp-price" type="number" inputmode="decimal" min="0" value="${v("price")}" placeholder="optional"></div>
+      <div><label class="f">Taken per day</label><input id="sp-perday" type="number" inputmode="decimal" min="0" value="${v("perDay")}" placeholder="1"></div></div>
+    <div class="tiny mut" style="margin-top:6px">With a price, the Budget tab works out the monthly cost. Without a quantity, the price counts as one month.</div>
+    <button class="btn full okb" style="margin-top:12px" data-act="suppSave">${isNew ? "Add supplement" : "Save"}</button>${isNew ? "" : `<button class="btn full danger" style="margin-top:6px" data-act="suppRemove">Remove</button>`}`);
 }
 
 function testsCard() {

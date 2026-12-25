@@ -298,6 +298,7 @@ body.draweropen #drawer { transform: none; } body.draweropen #scrim { opacity: 1
 .mtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .mtile { border: 0; border-radius: 18px; padding: 12px; text-align: left; background: var(--kpi); color: var(--ink); display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }
 .mtile span { font-size: 24px; } .mtile b { font-size: 14px; } .mtile i { font-style: normal; font-size: 11.5px; color: var(--mut); }
+.mtile.pre { background: linear-gradient(135deg, #f59f00, #ff7a45); color: #fff; } .mtile.pre i { color: rgba(255, 255, 255, .85); }
 .mtile.warm { background: var(--grad-cta); color: #fff; } .mtile.post, .mtile.rest { background: var(--grad-ok); color: #fff; } .mtile.warm i, .mtile.post i, .mtile.rest i { color: rgba(255, 255, 255, .85); }
 
 /* ===================== Animated figures ===================== */
@@ -448,3 +449,21 @@ input[type="radio"] { accent-color: var(--pri); margin-right: 6px; }
 .grid2 > *, .grid3 > * { min-width: 0; }
 select { -webkit-appearance: none; appearance: none; max-width: 100%; padding-right: 30px; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%236b6f8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; text-overflow: ellipsis; }
 input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; min-height: 40px; max-width: 100%; }
+
+/* v30: first-run tour */
+#tour { position: fixed; inset: 0; z-index: 60; }
+#tour .thole { position: absolute; border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(12, 13, 29, .68); outline: 2px solid rgba(255, 255, 255, .85); transition: left .25s, top .25s, width .25s, height .25s; }
+#tour .tcard { position: absolute; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; background: var(--card); color: var(--ink); border-radius: 22px; padding: 16px; box-shadow: 0 20px 50px -10px rgba(0, 0, 0, .5); animation: fade .2s ease both; }
+#tour .tcard.mid { top: 50%; transform: translateY(-50%); }
+#tour .tic { font-size: 30px; line-height: 1; } #tour h3 { margin: 8px 0 4px; font-size: 18px; } #tour p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--mut); }
+#tour .tdots { display: flex; gap: 5px; justify-content: flex-end; margin-bottom: -18px; } #tour .tdots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line, #0002); } #tour .tdots i.on { width: 16px; background: var(--pri); }
+
+/* v31: polish */
+.ringarc.over { filter: drop-shadow(0 0 3px rgba(224, 49, 49, .55)); }
+.legend .overtxt { color: #e03131; }
+.fset > span { display: flex; flex-direction: column; line-height: 1.2; } .fset .lastv { font-style: normal; font-size: 10px; font-weight: 500; opacity: .65; white-space: nowrap; }
+.fset { grid-template-columns: 74px 1fr 24px; }
+.hero1 .kick { opacity: 1; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.hero1 .h1t, .hero1 .h1tx .small { overflow-wrap: anywhere; text-wrap: balance; }
+.hero1 .h1tx .small { color: rgba(255, 255, 255, .92); }
+.hero1 .h1ic .ico { color: #fff; }

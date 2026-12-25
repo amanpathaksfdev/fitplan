@@ -58,9 +58,8 @@ function wizardBody() {
       ${d.sex === "female" ? `<label class="f" style="margin-top:10px">For women</label><div class="chips">${wChip("pregnant", true, "Pregnant")}${wChip("breastfeeding", true, "Breastfeeding")}${wChip("planningPregnancy", true, "Planning a pregnancy")}</div>
         <div class="tiny mut" style="margin-top:6px">Women's plans use female strength standards, a 1,200 kcal floor, and an iron/ferritin check before any iron.</div>` : ""}
       <label class="small" style="display:block;margin-top:10px"><input type="checkbox" data-wcheck="meds" ${d.meds ? "checked" : ""}> I take regular medication (I'll check supplements with my doctor)</label>`;
-    case "Supplements": return `<h2>💊 Supplements you already take</h2><p class="small mut">Tick what you use now. You'll get advisory suggestions after the summary, so nothing gets added automatically.</p>
-      <div class="chips">${Health.SUPPS.filter(s => !s.rx).map(s => wChip("supps", s.id, s.name, true)).join("")}</div>
-      <div class="note" style="margin-top:10px">🧪 <b>Before adding vitamins, minerals or herbals, get baseline blood tests</b> (next step), so the doses fit your results.</div>`;
+    case "Supplements": return `<h2>💊 Supplements you already take</h2><p class="small mut">Tick what you use now, or skip this. You can add brand, quantity and price later in Meals › Supplements.</p>
+      <div class="chips">${Health.SUPPS.filter(s => !s.rx).map(s => wChip("supps", s.id, s.name, true)).join("")}</div>`;
     case "Tests": return `<h2>🧪 Baseline tests (optional)</h2><p class="small mut">Enter any recent results. You can add them later under Me › Health.</p>
       ${Health.baselineTests(d).map(x => { const v = (d.tests[x.id] || {}).value, it = v != null && v !== "" ? Health.interpret(x.id, Number(v), d) : null;
         return `<div class="item"><div class="body"><b>${esc(x.name)}</b><div class="tiny mut">${esc(x.why)}</div>${it ? `<span class="badge ${it.level}">${esc(it.label)}</span>` : ""}</div>

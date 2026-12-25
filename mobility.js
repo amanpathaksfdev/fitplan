@@ -124,10 +124,18 @@
   const plan = (items, kind, title) => ({ kind, title, items: items.map(d => ({ ...d, total: seconds(d) })), minutes: Math.max(1, Math.round(items.reduce((a, d) => a + seconds(d), 0) / 60)) });
 
   /** 5–7 min before lifting: light cardio, then 4–5 dynamic drills for today's muscles and joints. */
+  const ACTIVATION = new Set(["pullapart", "scappush", "scappull", "wallslide", "passthrough", "bridge", "pelvictilt", "birddog", "bwsquat", "cossack", "ninety"]);
   function warmup(primary, secondary, o = {}) {
-    const pool = DRILLS.filter(d => d.kind === "warm" && !d.general && canDo(d, o.equipment));
+    const pool = DRILLS.filter(d => d.kind === "warm" && !d.general && !ACTIVATION.has(d.id) && canDo(d, o.equipment));
     const items = pick(pool, weights(primary, secondary), o.count || 5, 4);
     return plan([BY_ID.cardio].concat(items), "warm", "Warm-up");
+  }
+  /** 3–4 min after the warm-up: wake up the muscles you are about to train (bands, bridges, scap work). */
+  function activation(primary, secondary, o = {}) {
+    const pool = DRILLS.filter(d => ACTIVATION.has(d.id) && canDo(d, o.equipment));
+    const items = pick(pool, weights(primary, secondary), o.count || 4, 3);
+    ["pullapart", "bridge", "birddog", "bwsquat"].forEach(id => { if (items.length < 3 && pool.includes(BY_ID[id]) && !items.includes(BY_ID[id])) items.push(BY_ID[id]); });
+    return plan(items, "pre", "Muscle activation");
   }
   /** 6–8 min after lifting: one static stretch per main muscle first, then supporting muscles. */
   function cooldown(primary, secondary, o = {}) {
@@ -159,6 +167,6 @@
     const r = ROUTINES[id], items = r.items.map(x => BY_ID[x]).filter(d => d && canDo(d, o.equipment));
     return { ...plan(items, "r:" + id, r.title), icon: r.icon, note: r.note };
   }
-  const api = { DRILLS, BY_ID, ROUTINES, routine, warmup, cooldown, restDay, seconds };
+  const api = { DRILLS, BY_ID, ROUTINES, routine, warmup, activation, cooldown, restDay, seconds };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Mobility = api;
 })(typeof window !== "undefined" ? window : globalThis);
