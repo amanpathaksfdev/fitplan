@@ -85,7 +85,8 @@ function testsCard() {
     <p class="tiny mut">Ranges are typical Indian lab references; your lab's own range wins.</p></div>`;
 }
 
-function viewHealth() { return profileCard() + reportsCard() + testsCard(); }
+const posingLink = () => `<button class="card item act" data-act="tab" data-v="posing"><span class="lic">🧍</span><div class="body"><b>Posing practice</b><div class="tiny mut">Pose photos and progress</div></div><span class="mut">›</span></button>`;
+function viewHealth() { return profileCard() + reportsCard() + testsCard() + posingLink(); }
 function viewBudget() { return viewMoney(); }
 
 // ---------- recipes ----------

@@ -93,5 +93,9 @@ function loadSnaps() {
   if (!el) return;
   Backup.list().then(list => { el.innerHTML = list.length ? list.map(x => `<div class="row between" style="padding:4px 0"><span>${esc(fmtDate(x.date))} <span class="tiny">(${esc(x.reason)})</span></span><button class="chip" data-act="snapRestore" data-v="${x.date}">Restore</button></div>`).join("") : "None yet. The first one is taken automatically this week."; });
 }
-function viewProfile() { return profileHero() + suppNeedCard(true) + personalCard() + groupCard() + `<button class="btn sec full" data-act="settings">⚙️ Settings</button>`; }
-function viewData() { return dataCard(); }
+function viewProfile() { return profileHero() + suppNeedCard(true) + personalCard() + groupCard(); }
+function settingsCard() {
+  return `<div class="card"><h2>⚙️ Settings</h2><div class="small mut">Plan start, goal and daily targets, look and theme, water and wrap-up reminders, food costs, tour and install help.</div>
+    <button class="btn full" style="margin-top:8px" data-act="settings">Open settings</button></div>`;
+}
+function viewData() { return settingsCard() + dataCard(); }

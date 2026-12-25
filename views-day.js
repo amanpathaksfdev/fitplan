@@ -41,10 +41,10 @@ function nutriBox(k) {
   const t = targets(), dp = dayPlan(k), tot = isFuture(k) ? L.dayTotals(dp, { meals: Object.fromEntries(dp.meals.map((m, i) => [i, !m.hidden])), extra: [] }) : L.dayTotals(dp, getLog(k));
   const mac = (label, v, target, unit, color, okAt, over) => `<div class="mac"><div class="row between small"><span class="${over && v > over ? "macover" : ""}"><b>${label}</b> ${r1(v)} / ${target} ${unit}</span></div>
     <div class="bar"><i style="width:${Math.min(100, (v / target) * 100)}%;background:${over && v > over ? "var(--warn)" : v >= (okAt || target) ? color : color + "99"}"></i></div></div>`;
-  return `<div class="row between small"><span><b>Calories</b> ${tot.kcal} / ${t.kcal} kcal</span><span class="${tot.kcal > t.kcalHi ? "overtxt" : "mut"}">${tot.kcal > t.kcalHi ? `+${tot.kcal - t.kcal} over` : `range ${t.kcalLo}–${t.kcalHi}`}</span></div>
-    ${bar(tot.kcal, t.kcal, { okAt: t.kcalLo, over: t.kcalHi })}
-    <div class="macs">${mac("Protein", tot.protein, t.protein, "g", "#12b886", t.proteinMin)}${mac("Carbs", tot.carbs, t.carbs || 1, "g", "#f59f00", 0, (t.carbs || 0) * 1.15)}
-      ${mac("Fat", tot.fat, t.fat || 1, "g", "#f06595", 0, (t.fat || 0) * 1.2)}${mac("Fiber", tot.fiber, t.fiber || 1, "g", "#8b5cf6", (t.fiber || 0) * 0.8)}</div>
+  const over = tot.kcal > t.kcalHi, calMac = `<div class="mac"><div class="small"><span class="${over ? "macover" : ""}"><b>Calories</b> ${tot.kcal} / ${t.kcal}</span></div>${bar(tot.kcal, t.kcal, { okAt: t.kcalLo, over: t.kcalHi })}</div>`;
+  return `<div class="macs">${calMac}${mac("Protein", tot.protein, t.protein, "g", "#12b886", t.proteinMin)}</div>
+    <div class="tiny ${over ? "overtxt" : "mut"}" style="margin-top:4px">${over ? `+${tot.kcal - t.kcal} kcal over target` : `Calorie range ${t.kcalLo}–${t.kcalHi} kcal`}</div>
+    <details class="macmore" data-acc="macros"${UI.open.macros ? " open" : ""}><summary class="small mut">Carbs, fat &amp; fiber</summary><div class="macs">${mac("Carbs", tot.carbs, t.carbs || 1, "g", "#f59f00", 0, (t.carbs || 0) * 1.15)}${mac("Fat", tot.fat, t.fat || 1, "g", "#f06595", 0, (t.fat || 0) * 1.2)}${mac("Fiber", tot.fiber, t.fiber || 1, "g", "#8b5cf6", (t.fiber || 0) * 0.8)}</div></details>
     ${goalMode() !== "cut" ? `<div class="tiny mut">Goal: ${{ maintain: "Maintain", bulk: "Lean bulk" }[goalMode()]} · calories follow your maintenance estimate</div>` : D().adjust.kcalDelta ? `<div class="tiny mut">Calories adjusted ${D().adjust.kcalDelta > 0 ? "+" : ""}${D().adjust.kcalDelta} kcal from check-ins</div>` : ""}`;
 }
 
@@ -208,7 +208,7 @@ function fastDay(k) {
 function viewMeals() {
   const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), wo = workoutOn(k), fut = isFuture(k);
   const nextI = (Sched.ordered(dp.meals).find(({ m, i }) => (m.kcal || m.protein) && mealPending(l, i, m)) || {}).i;
-  let h = dateChip(k) + moneyStrip(L.weekdayKey(k)) + (k === TODAY ? rhythmCards() : "") + `<div class="card"><h2>🥗 ${fut ? "Planned nutrition" : "Nutrition today"}</h2><div id="nutribox">${nutriBox(k)}</div></div>`;
+  let h = dateChip(k) + (moneyMode() === "track" ? moneyStrip(L.weekdayKey(k)) : "") + (k === TODAY ? rhythmCards() : "") + `<div class="card"><h2>🥗 ${fut ? "Planned nutrition" : "Nutrition today"}</h2><div id="nutribox">${nutriBox(k)}</div></div>`;
   const skippedRows = Sched.ordered(dp.meals).filter(({ m, i }) => (m.kcal || m.protein) && mealSkipped(l, i)), sk = skippedRows.reduce((a, { m }) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein }), { kcal: 0, p: 0 });
   h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span></h2>${fut ? "" : `<div class="chips" style="margin:-2px 0 8px"><button class="chip" data-act="portions">🥣 Portions</button><button class="chip" data-act="addFoodOpen">＋ Add food</button></div>`}${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${fastDay(k)}${skippedRows.length ? `<div class="note">⏭ Skipped: ${sk.kcal} kcal · ${sk.p} g protein not eaten. <button class="chip" data-act="addFoodOpen">＋ Add something</button></div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
     if (!m.kcal && !m.protein) return m.added || /gym/i.test(m.meal) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b><div class="small mut">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div></div>` : "";
@@ -319,7 +319,7 @@ function tomorrowCard(k) {
 function viewTrain() {
   const k = UI.viewDate, fut = isFuture(k), dk = UI.trainDay || sourceWd(k) || L.weekdayKey(k), wo = woFor(k), wi = { ...weekInfo(k), ph: dayPhase(k) }, l = getLog(k), ls = lastSession(k);
   let h = dateChip(k);
-  if (ls) h += `<div class="card lastc"><div class="row between"><div><div class="tiny mut">${esc(ls.label).toUpperCase()}</div><b>${esc(ls.title)}</b></div><span class="badge ${ls.done ? "good" : ""}">${ls.done ? "Done ✓" : "Partly done"}</span></div>
+  if (ls && !l.workout.done) h += `<div class="card lastc"><div class="row between"><div><div class="tiny mut">${esc(ls.label).toUpperCase()}</div><b>${esc(ls.title)}</b></div><span class="badge ${ls.done ? "good" : ""}">${ls.done ? "Done ✓" : "Partly done"}</span></div>
     <div class="small mut" style="margin-top:2px">${ls.ex} exercises · ${ls.sets} sets${ls.vol ? ` · ${ls.vol.toLocaleString("en-IN")} kg lifted` : ""}</div></div>`;
   if (UI.trainDay && UI.trainDay !== L.weekdayKey(k)) h += `<div class="note info">Showing ${dk}'s workout. Sets you log are saved to <b>${fmtDate(k)}</b>.</div>`;
   else if (!UI.trainDay && sourceWd(k) && sourceWd(k) !== L.weekdayKey(k)) h += `<div class="note info">📅 Rescheduled: today you're doing <b>${esc(sourceWd(k))}'s ${esc(wo.title)}</b>. <button class="chip" data-act="schedOpen">Change</button></div>`;
@@ -332,10 +332,10 @@ function viewTrain() {
   if (!wo) return h + `<div class="card"><h2>😌 Rest day <button class="chip" data-act="schedOpen">📅 Train ${fut ? "this day" : "today"}?</button></h2><p class="small">8–10k steps plus the mobility routine${fut ? "" : " below"}. Want to train anyway? Tap <b>Train ${fut ? "this day" : "today"}?</b>.</p></div>` + (fut ? "" : mobilityCard("rest", k)) + tomorrowCard(k);
   h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">${k === TODAY ? "TODAY" : esc(fmtDate(k)).toUpperCase()} · ${esc(gymAtOn(k))}</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
       ${fut ? '<span class="badge">Planned</span>' : l.workout.done ? '<span class="badge good">Done ✓</span>' : `${startBtn(k)}`}</div>
-    <div class="exnames">${wo.exercises.slice(0, 6).map(e => esc(e.name)).join(" · ")}</div>
+    ${l.workout.done && !fut ? "" : `<div class="exnames">${wo.exercises.slice(0, 6).map(e => esc(e.name)).join(" · ")}</div>`}
     ${l.workout.done && !fut ? "" : `<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm glass" data-act="customOpen">✎ Customize</button><button class="btn sm glass" data-act="schedOpen">⏭ Move or swap</button></div>`}
     ${fut ? "" : `<div class="mchips">${l.workout.done ? "" : `<button class="chip glasschip mtile" data-act="flowStart" data-kind="warm"><span class="me">${icon("flame", 20)}</span><b>Warm-up</b><i>${routineFor("warm", k).minutes} min${mobDone(k, "warm") ? " ✓" : ""}</i></button><button class="chip glasschip mtile" data-act="flowStart" data-kind="pre"><span class="me">${icon("bolt", 20)}</span><b>Activate</b><i>${routineFor("pre", k).minutes} min${mobDone(k, "pre") ? " ✓" : ""}</i></button>`}<button class="chip glasschip mtile" data-act="flowStart" data-kind="post"><span class="me">${icon("stretch", 20)}</span><b>Stretch</b><i>${routineFor("post", k).minutes} min${mobDone(k, "post") ? " ✓" : ""}</i></button></div>`}</div>`;
   const list = workoutTargetsCard(wo, k) + wo.exercises.map(ex => exCard(ex, k, wi, l)).join("")
     + (fut ? "" : `<button class="btn full ${l.workout.done ? "sec" : "okb"}" data-act="woDone">${l.workout.done ? "Workout done ✓ (tap to undo)" : "Finish workout ✓"}</button>`);
-  return h + acc("exlist", fut ? `🏋️ Planned exercises (${wo.exercises.length})` : `🏋️ Exercises & logging (${wo.exercises.length})`, list, fut ? "preview" : "log sets by hand") + (fut ? "" : acc("recmap", "🧍 Muscle recovery", muscleRecoveryCard(k) || `<div class="note info">🧍 <b>Nothing to show yet.</b> This map fills in from sets you log. Log weights and reps on any exercise (or finish a session) and the muscles you trained turn red, amber or green for the next 3 days, with a warning if today hits one that is still recovering.</div>`, "fills in from sets you log")) + tomorrowCard(k);
+  return h + acc("exlist", fut ? `🏋️ Planned exercises (${wo.exercises.length})` : `🏋️ Exercises & logging (${wo.exercises.length})`, list, fut ? "preview" : "log sets by hand") + tomorrowCard(k);
 }

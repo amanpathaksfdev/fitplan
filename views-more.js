@@ -189,27 +189,19 @@ function viewMoney() {
 function viewRecipes() { return recipesCard(); }
 
 function viewStats() {
-  const t = targets(), k = UI.viewDate, wi = weekInfo(k), last14 = Array.from({ length: 14 }, (_, i) => L.addDays(k, i - 13));
-  const tot = last14.map(d => (D().logs[d] ? L.dayTotals(dayPlan(d), D().logs[d]) : { kcal: 0, protein: 0 }));
+  const k = UI.viewDate, wi = weekInfo(k);
   const sc7 = Array.from({ length: 7 }, (_, i) => scoreFor(L.addDays(k, -i))).filter(x => x != null);
   const weekStart = L.addDays(S.start, Math.max(wi.w - 1, 0) * 7);
   let doneW = 0, planned = 0;
   for (let i = 0; i < 7; i++) { const d = L.addDays(weekStart, i); if (workoutOn(d)) { planned++; if (D().logs[d] && D().logs[d].workout && D().logs[d].workout.done) doneW++; } }
   const allDone = Object.values(D().logs).filter(l => l.workout && l.workout.done).length, st = streakNow(k), prs = allPRs();
-  let h = `<button class="btn full okb" style="margin-bottom:12px" data-act="report">📤 Share weekly report on WhatsApp</button>`;
-  h += `<div class="grid2" style="margin-bottom:12px">${kpi("Current streak", `${st} day${st === 1 ? "" : "s"}`, `best ${Math.max(st, badgeStats().streak)} · days at 70%+`)}
+  let h = `<div class="grid2" style="margin-bottom:12px">${kpi("Current streak", `${st} day${st === 1 ? "" : "s"}`, `best ${Math.max(st, badgeStats().streak)} · days at 70%+`)}
     ${kpi("Avg score (7 days)", sc7.length ? Math.round(sc7.reduce((a, b) => a + b, 0) / sc7.length) + "%" : "—", `${sc7.length} days logged`)}
     ${kpi("Workouts this week", `${doneW} / ${planned}`, wi.w >= 1 ? wi.label : "program week")}${kpi("PRs", prs.length, `${allDone} workouts logged`)}</div>`;
   h += `<div class="card"><h2>🏆 Personal records</h2>${prs.length ? prs.slice(0, 5).map(p => `<div class="item"><div class="t">${shortDate(p.date)}</div><div class="body small"><b>${esc(p.ex)}</b></div><div class="kc"><b>${p.w} kg × ${p.r}</b><br>est. 1RM ${p.e1.toFixed(1)}</div></div>`).join("") + (prs.length > 5 ? `<details data-acc="prsmore"${UI.open.prsmore ? " open" : ""}><summary class="tiny mut">Show ${Math.min(prs.length, 15) - 5} more</summary>${prs.slice(5, 15).map(p => `<div class="item"><div class="t">${shortDate(p.date)}</div><div class="body small"><b>${esc(p.ex)}</b></div><div class="kc"><b>${p.w} kg × ${p.r}</b><br>est. 1RM ${p.e1.toFixed(1)}</div></div>`).join("")}</details>` : "")
     : `<div class="small mut">Beat your best set on any lift and it shows up here.</div>`}</div>`;
-  const cRec = muscleRecoveryCard(k) + recoveryTrendCard(k), cBadge = duoCard() + challengeCard() + badgesCard();
-  let cStr = strengthLevelsCard() + volumeCard(k), cNut = "";
-  cNut += `<div class="card"><h2>🔥 Calories (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].kcal })), band: [t.kcalLo, t.kcalHi] })}<div class="tiny mut">Green band = your target range (${t.kcalLo}–${t.kcalHi} kcal).</div></div>`;
-  cNut += `<div class="card"><h2>🥚 Protein (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].protein })), band: [t.proteinMin, t.protein, 1.4] })}<div class="tiny mut">Green = at or above your ${t.proteinMin} g minimum.</div></div>`;
-  const heat = Array.from({ length: 28 }, (_, i) => L.addDays(k, i - 27));
-  cNut += `<div class="card"><h2>📅 Consistency (28 days)</h2><div class="heat">${heat.map(d => { const s = scoreFor(d), c = s == null ? "var(--chip)" : s >= 80 ? "#12b886" : s >= 50 ? "#f59f00" : "#f03e3e";
-    return `<div style="background:${c};color:${s == null ? "var(--mut)" : "#fff"}" title="${fmtDate(d)}: ${s == null ? "no log" : s + "%"}">${L.parseKey(d).getDate()}</div>`; }).join("")}</div>
-    <div class="tiny mut" style="margin-top:6px">Green ≥ 80% · amber ≥ 50% · red below 50% · grey = nothing logged</div></div>`;
+  const cBadge = duoCard() + challengeCard() + badgesCard();
+  let cStr = strengthLevelsCard() + volumeCard(k);
   const names = [...new Set(allExercises().filter(e => e.start != null || exHistory(e.name, "9999-99-99").length).map(e => e.name))], ex = findEx(UI.statEx || names[0]) || findEx(names[0]);
   const hist = exHistory(ex.name, "9999-99-99"), top = hist.map(s => ({ date: s.date, value: Math.max(...s.sets.map(x => x.w || 0)) }));
   const best = hist.flatMap(s => s.sets).reduce((a, x) => Math.max(a, L.e1rm(x.w || 0, x.r)), 0);
@@ -218,6 +210,19 @@ function viewStats() {
       hlines: ex.start != null ? [{ value: ex.start, color: "#a5a9c8", label: `start ${ex.start} kg` }, { value: ex.target, color: "#12b886", label: `wk-12 target ${ex.target} kg` }] : [] })
       + `<div class="small">Top set: <b>${top[top.length - 1].value} kg</b> · best estimated 1-rep max: <b>${best.toFixed(1)} kg</b> · sessions: ${top.length}</div>`
       : `<div class="mut small" style="margin-top:8px">Log this exercise in Train to see your progress line${ex.target ? ` against the week-12 target (${ex.target} kg)` : ""}.</div>`}</div>`;
-  return h + sect("s_str", "💪 Strength", "levels, volume, lift trends", cStr, true) + sect("s_nut", "🍽️ Nutrition and consistency", "calories, protein, 28-day heatmap", cNut)
-    + sect("s_rec", "🔋 Recovery", "muscles, recovery score trend", cRec) + sect("s_badge", "🏅 Challenges and badges", "", cBadge);
+  return h + sect("s_str", "💪 Strength", "levels, volume, lift trends", cStr, true) + sect("s_badge", "🏅 Challenges and badges", "", cBadge)
+    + `<button class="btn ghost sm full" style="margin-top:4px" data-act="report">📤 Share weekly report</button>`;
+}
+
+function viewTrends() {
+  const t = targets(), k = UI.viewDate, last14 = Array.from({ length: 14 }, (_, i) => L.addDays(k, i - 13));
+  const tot = last14.map(d => (D().logs[d] ? L.dayTotals(dayPlan(d), D().logs[d]) : { kcal: 0, protein: 0 }));
+  let cNut = "";
+  cNut += `<div class="card"><h2>🔥 Calories (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].kcal })), band: [t.kcalLo, t.kcalHi] })}<div class="tiny mut">Green band = your target range (${t.kcalLo}–${t.kcalHi} kcal).</div></div>`;
+  cNut += `<div class="card"><h2>🥚 Protein (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].protein })), band: [t.proteinMin, t.protein, 1.4] })}<div class="tiny mut">Green = at or above your ${t.proteinMin} g minimum.</div></div>`;
+  const heat = Array.from({ length: 28 }, (_, i) => L.addDays(k, i - 27));
+  cNut += `<div class="card"><h2>📅 Consistency (28 days)</h2><div class="heat">${heat.map(d => { const s = scoreFor(d), c = s == null ? "var(--chip)" : s >= 80 ? "#12b886" : s >= 50 ? "#f59f00" : "#f03e3e";
+    return `<div style="background:${c};color:${s == null ? "var(--mut)" : "#fff"}" title="${fmtDate(d)}: ${s == null ? "no log" : s + "%"}">${L.parseKey(d).getDate()}</div>`; }).join("")}</div>
+    <div class="tiny mut" style="margin-top:6px">Green ≥ 80% · amber ≥ 50% · red below 50% · grey = nothing logged</div></div>`;
+  return sect("t_nut", "🍽️ Nutrition and consistency", "calories, protein, 28-day heatmap", cNut, true) + sect("t_rec", "🔋 Recovery", "muscles, recovery score trend", muscleRecoveryCard(k) + recoveryTrendCard(k), true);
 }

@@ -398,7 +398,7 @@ main.enter.fwd > * { animation-name: slidefwd; } main.enter.back > * { animation
 .skel { display: grid; gap: var(--s3); } .skel i { display: block; border-radius: var(--r-xl); background: linear-gradient(90deg, var(--chip) 25%, var(--kpi) 50%, var(--chip) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
 .skel .s1 { height: 60px; } .skel .s2 { height: 230px; } .skel .s3 { height: 110px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
-@media (max-width: 899px) { .dgroups { display: none; } }
+@media (max-width: 899px) { body.bottomnav .dgroups { display: none; } }
 @media (prefers-reduced-motion: reduce) { .skel i { animation: none; } main.enter.fwd > *, main.enter.back > * { animation: none !important; } }
 
 /* v29: guided session, skip / move meals, meal rhythm */
@@ -644,3 +644,5 @@ details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
 .chip.needchip { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: var(--badbg); }
 nav button .ic { position: relative; } .ndot { position: absolute; top: 1px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); border: 2px solid var(--card, #fff); }
 .suppdisc { margin: 8px 0; padding: 8px 10px; border-radius: var(--r-lg); background: var(--kpi); line-height: 1.4; }
+.macmore { margin-top: 6px; }
+.macmore > summary { cursor: pointer; padding: 4px 0; }

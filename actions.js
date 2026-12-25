@@ -39,12 +39,12 @@ function settingsSheet() {
     <button class="btn" data-act="ics">📅 Add reminders to calendar</button>
     <h3>Help</h3><button class="btn sec" data-act="tourStart">🧭 Replay the tour</button>
     <h3>About & legal</h3><p class="small mut">FitPlan © 2026 Aman Pathak. All rights reserved. No part of the app, its plans, text or design may be copied or reused without written permission.</p>
-    <p class="small mut"><b>Your data</b> stays on this phone. The app has no server that sees it. Back it up from Me › Data.</p>
+    <p class="small mut"><b>Your data</b> stays on this phone. The app has no server that sees it. Back it up from Me › Settings.</p>
     <p class="small mut"><b>Not medical advice.</b> This is general fitness and nutrition information. Check with a doctor before changing your diet or training, especially with a health condition, injury or pregnancy. Use at your own risk; the author is not liable for outcomes or lost data.</p>
     <h3>Step sync</h3><p class="small mut">Apple Health and Google Fit don't let web apps read your steps directly. Use the 2-tap shortcut instead.</p>
     <button class="btn sec" data-act="stepHelp">👟 How to sync steps</button>
-    <h3>Backups & moving to a new phone</h3><p class="small mut">Weekly backups, restore and automatic snapshots are under Me › Data.</p>
-    <button class="btn sec" data-act="tab" data-v="data">💾 Open Data & backups</button>
+    <h3>Backups & moving to a new phone</h3><p class="small mut">Weekly backups, restore and automatic snapshots are under Me › Settings.</p>
+    <button class="btn sec" data-act="tab" data-v="data">💾 Open backups</button>
     <h3>Navigation</h3><label class="small"><input type="checkbox" data-setting="bottomNav" ${S.settings.nav === "bottom" ? "checked" : ""}> Show the bottom tab bar (on by default; the side menu ☰ is always there)</label>
     <h3>Try it out</h3><div class="row wrap"><button class="btn ghost" data-act="demoLoad">Load demo data</button><button class="btn danger" data-act="reset">Reset ${esc(S.active)}'s data</button></div>
     <h3>Install on your phone</h3><p class="small mut"><b>Android (Chrome):</b> ⋮ → <i>Install app</i>. <b>iPhone (Safari):</b> Share → <i>Add to Home Screen</i>.</p>
@@ -180,7 +180,7 @@ function renderChrome() {
   const mb = document.querySelector("header .menu"); if (mb) mb.style.visibility = S.active && PLAN[S.active] ? "" : "hidden";
   renderDrawer();
 }
-const VIEWS = { today: viewToday, train: viewTrain, eat: viewMeals, week: viewWeek, recipes: viewRecipes, supps: viewSupps, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing, budget: viewBudget, data: viewData };
+const VIEWS = { today: viewToday, train: viewTrain, eat: viewMeals, week: viewWeek, recipes: viewRecipes, supps: viewSupps, body: viewBody, health: viewHealth, stats: viewStats, trends: viewTrends, profile: viewProfile, mobility: viewMobility, posing: viewPosing, budget: viewBudget, data: viewData };
 const tabOrder = t => { let n = 0; for (const g of NAV_GROUPS) for (const v of g.views) { if (v[0] === t) return n; n++; } return -1; };
 function render() {
   applyTheme(); renderChrome();
