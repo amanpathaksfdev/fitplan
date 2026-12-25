@@ -266,12 +266,19 @@ function resizeImage(file, max = 1000, quality = 0.82) {
 }
 
 // ---------- reminders + calendar ----------
+/** Water reminders: slots from "from" to "to" every N hours; slot i expects (i+1)/n of the day's target by then. */
+const waterCfg = () => Object.assign({ on: true, from: "08:00", to: "21:00", every: 2 }, D().waterRem || {});
+function waterSlots(t) {
+  const c = waterCfg(), a = L.minutesOf(c.from), b = L.minutesOf(c.to), step = Math.max(30, Math.round(Number(c.every) * 60));
+  if (!c.on || a == null || b == null || b < a) return [];
+  const n = Math.floor((b - a) / step) + 1;
+  return Array.from({ length: n }, (_, i) => { const min = a + i * step; return { min, time: `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`, target: r1(t.water * (i + 1) / n), last: i === n - 1 }; });
+}
 function reminderItems(k) {
   const dp = dayPlan(k), l = getLog(k), t = targets(), water = l.water || 0, steps = l.steps || 0;
   const items = [{ time: "08:00", title: "Morning weigh-in", detail: "after the toilet, before food", done: !!l.weight, kind: "weigh" }];
   // Water checkpoints spread the day's target; step checkpoints match the plan's walks.
-  [["11:00", 0.3], ["14:00", 0.55], ["17:00", 0.75], ["20:00", 1]].forEach(([time, f]) =>
-    items.push({ time, title: `💧 Water: ${r1(t.water * f)} L by now`, detail: `you're at ${r1(water)} L`, done: water >= t.water * f - 0.01, kind: "water" }));
+  waterSlots(t).forEach(s => items.push({ time: s.time, title: `💧 Water: ${s.target} L by now`, detail: `you're at ${r1(water)} L`, done: water >= s.target - 0.01, kind: "water" }));
   items.push({ time: "13:45", title: "🚶 10-min walk after lunch", detail: `aim for ${Math.round(t.steps * 0.4).toLocaleString("en-IN")}+ steps by now`, done: steps >= t.steps * 0.4, kind: "steps" });
   items.push({ time: "20:00", title: "🚶 15–20 min walk after dinner", detail: `aim for ${Math.round(t.steps * 0.7).toLocaleString("en-IN")}+ steps by now`, done: steps >= t.steps * 0.7, kind: "steps" });
   items.push({ time: "23:40", title: "📲 Log today's steps", detail: "📋 Paste from your Health shortcut", done: steps > 0, kind: "steps" });

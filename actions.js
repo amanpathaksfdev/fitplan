@@ -26,6 +26,10 @@ function settingsSheet() {
     <p class="tiny mut">The plan keeps rolling after 12 weeks as Block 2, 3… with new strength targets from your best lifts. Maintain and Lean bulk use your measured maintenance calories.</p>
     <h3>Daily targets</h3><div class="grid2">${TARGET_FIELDS.map(([f, lb]) => `<div><label class="f">${lb} <span class="mut">(plan ${plan[f]})</span></label><input type="number" inputmode="decimal" data-target="${f}" value="${t[f]}"></div>`).join("")}</div>
     <button class="btn ghost" style="margin-top:8px" data-act="resetTargets">Reset targets to the plan</button>
+    <h3>Water reminders</h3><div class="grid2"><div><label class="f">Reminders</label><select data-wrem="on"><option value="1" ${waterCfg().on ? "selected" : ""}>On</option><option value="0" ${waterCfg().on ? "" : "selected"}>Off</option></select></div>
+      <div><label class="f">Every</label><select data-wrem="every">${[1, 1.5, 2, 3].map(h => `<option value="${h}" ${Number(waterCfg().every) === h ? "selected" : ""}>${h} h</option>`).join("")}</select></div>
+      <div><label class="f">From</label><input type="time" data-wrem="from" value="${waterCfg().from}"></div><div><label class="f">Until</label><input type="time" data-wrem="to" value="${waterCfg().to}"></div></div>
+    <p class="tiny mut">Your daily water target is spread across these times. When one is due and you are behind, it shows up as the Up Next card, with a snooze. Missed ones also appear under Needs attention.</p>
     <h3>Reminders on your phone</h3><p class="small mut">Download a calendar file with every meal, supplement, water, gym and bedtime reminder (repeating, with alerts). Open it and tap <b>Add all</b> (iPhone) or import it into Google Calendar (Android).</p>
     <button class="btn" data-act="ics">📅 Add reminders to calendar</button>
     <h3>Help</h3><button class="btn sec" data-act="tourStart">🧭 Replay the tour</button>
@@ -372,6 +376,7 @@ const actions = {
   today: () => { UI.viewDate = TODAY; UI.trainDay = null; render(); },
   settings: settingsSheet,
   closeSheet: () => { if (UI.flow) return actions.flowClose(); closeSheet(); render(); },
+  waterSnooze: () => { const n = new Date(); mutLog(TODAY).waterSnooze = n.getHours() * 60 + n.getMinutes() + 30; save(); render(); toast("Water reminder in 30 min"); },
   water: el => { const d = Number(el.dataset.d); undoable(UI.viewDate, `${d > 0 ? "+" : "−"}${Math.abs(d * 1000)} ml`, () => { const l = mutLog(UI.viewDate); l.water = Math.max(0, Math.round(((l.water || 0) + d) * 100) / 100); }); },
   meal: el => { const m = dayPlan(UI.viewDate).meals[el.dataset.i], was = !!getLog(UI.viewDate).meals[el.dataset.i]; undoable(UI.viewDate, `${was ? "Unticked" : "✓"} ${m ? m.meal : "meal"}`, () => {
     const l = mutLog(UI.viewDate), i = el.dataset.i; l.meals[i] = !l.meals[i];
@@ -672,6 +677,7 @@ document.addEventListener("change", e => {
       .then(() => { Object.keys(posePhotos).forEach(k => delete posePhotos[k]); toast(`📸 ${pose} saved to progress photos`); render(); Sync.photoSaved(); }).catch(err => toast("Couldn't save photo: " + err.message));
     el.value = ""; return;
   }
+  if (el.dataset.wrem) { const c = D().waterRem = D().waterRem || {}; c[el.dataset.wrem] = el.dataset.wrem === "on" ? el.value === "1" : el.dataset.wrem === "every" ? Number(el.value) : el.value; save(); render(); toast("Saved"); return; }
   if (el.dataset.personal) { const p = D().personal = D().personal || {}; p[el.dataset.personal] = el.value.trim(); save(); toast("Saved"); }
 });
 

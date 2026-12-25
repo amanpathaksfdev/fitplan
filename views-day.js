@@ -136,9 +136,9 @@ function upNext(k) {
   let missed = 0;
   Sched.ordered(dayPlan(k).meals).forEach(({ m, i }) => { if ((m.kcal || m.protein) && mealPending(l, i, m)) { const at = L.minutesOf(m.time); if (at != null && at < nowM - 90) missed++; else items.push({ kind: "meal", at, key: at, m, i }); } });
   const live = items.filter(x => x.at != null).sort((a, b) => a.key - b.key);
-  const waterBehind = (l.water || 0) < t.water * Math.min(1, Math.max(0, (nowM - 420) / 900)) - 0.5, first = live[0];
-  if (first && (first.key - nowM < 180 || !waterBehind)) return { primary: first, later: live.slice(1, 3), missed };
-  if (waterBehind) return { primary: { kind: "water" }, later: live.slice(0, 2), missed };
+  const first = live[0], due = k === TODAY && !(l.waterSnooze > nowM) ? waterSlots(t).filter(s => s.min <= nowM && (l.water || 0) < s.target - 0.01).pop() : null;
+  if (due && !(first && first.key - nowM < 30)) return { primary: { kind: "water", slot: due }, later: live.slice(0, 2), missed };
+  if (first) return { primary: first, later: live.slice(1, 3), missed };
   return { primary: { kind: "done" }, later: [], missed };
 }
 const heroTop = (ic, kick, title, sub) => `<div class="h1top"><span class="h1ic">${ic}</span><div class="h1tx"><div class="tiny kick">${kick}</div><b class="h1t">${title}</b>${sub ? `<div class="small mut">${sub}</div>` : ""}</div></div>`;
@@ -151,7 +151,8 @@ const mealHero = ({ m, i }, eaten, total) => `<div class="card wocard hero1 meal
 function heroCard(k) {
   const { primary: p, later, missed } = upNext(k), l = getLog(k), wo = workoutOn(k), ord = Sched.ordered(dayPlan(k).meals).filter(({ m }) => m.kcal || m.protein), eaten = ord.filter(({ i }) => l.meals[i]).length, total = ord.filter(({ i }) => !mealSkipped(l, i)).length;
   let h = p.kind === "workout" ? workoutHero(k, p.wo, p.late) : p.kind === "meal" ? mealHero(p, eaten, total)
-    : p.kind === "water" ? `<div class="card wocard hero1 waterh">${heroTop(icon("drop", 26, 2), "UP NEXT", "Time to hydrate", `${(l.water || 0).toFixed(2)} of ${targets().water} L so far`)}<button class="btn cta" data-act="water" data-d="0.25">+250 ml</button></div>`
+    : p.kind === "water" ? `<div class="card wocard hero1 waterh">${heroTop(icon("drop", 26, 2), `WATER · DUE ${esc(p.slot.time)}`, "Time to hydrate", `${(l.water || 0).toFixed(2)} L now. About ${p.slot.target} L expected by now, ${targets().water} L for the day.`)}<button class="btn cta" data-act="water" data-d="0.25">+250 ml</button>
+      <div class="h1sec"><button class="chip glasschip" data-act="water" data-d="0.5">+500 ml</button><button class="chip glasschip" data-act="waterSnooze">⏰ Snooze 30 min</button></div></div>`
     : `<div class="card wocard hero1 doneh">${heroTop(icon("check", 26, 2), "ALL SET", "You're all set", missed ? `${missed} earlier meal${missed === 1 ? "" : "s"} not logged yet.` : `Everything planned is logged.${wo && !l.workout.done ? "" : " Rest up and recover."}`)}${missed ? `<div class="h1sec one"><button class="chip glasschip" data-act="tab" data-v="eat">Open meals</button></div>` : ""}</div>`;
   if (!wo) h += `<div class="card"><h2>😌 Rest day <button class="chip" data-act="schedOpen">📅 Train today?</button></h2><div class="small">${(schedOf()[k] || {}).wo === null ? "You moved today's session. " : ""}8–10k steps + mobility. Recovery is when muscle grows.</div>
       <button class="btn full okb" style="margin-top:8px" data-act="flowStart" data-kind="rest">${icon("play", 14)} ${routineFor("rest", k).minutes}-min mobility routine${mobDone(k, "rest") ? " ✓" : ""}</button></div>`;
