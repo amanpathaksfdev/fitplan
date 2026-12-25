@@ -549,6 +549,9 @@ const actions = {
   capUse: el => { D().weekCap = Number(el.dataset.v); save(); render(); },
   capReset: () => { D().weekCap = null; save(); render(); },
   weekGo: el => { UI.moneyWk = Math.min(0, (UI.moneyWk || 0) + Number(el.dataset.v)); render(); },
+  fastToggle: () => { const pr = P().profile, wd = L.weekdayKey(UI.viewDate), on = new Set(pr.fastDays || []), was = on.has(wd);
+    was ? on.delete(wd) : on.add(wd); pr.fastDays = [...on]; PLAN[S.active] = buildPlan(pr); if (D().mealEdits) delete D().mealEdits[wd]; save(); render();
+    toast(was ? `${wd} is back to your normal plan` : `${wd} is now a fasting day: menu and grocery list updated`); },
   spendAll: () => { UI.allSpends = !UI.allSpends; render(); },
   gPeople: el => { groceryState().people = Number(el.dataset.v); save(); grocerySheet(); },
   gClear: () => { const g = groceryState(); g.checked = {}; g.at = null; D().spends = D().spends.filter(s => !(s.est && s.id.endsWith(":" + weekStartKey()))); save(); grocerySheet(); },

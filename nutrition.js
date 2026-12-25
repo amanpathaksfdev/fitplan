@@ -27,6 +27,9 @@
     veg: ["Mixed vegetables", 35, 2, 7, 0.2, 2.8, "vegan"], cucumber: ["Cucumber", 15, 0.7, 3.6, 0.1, 0.5, "vegan"], carrot: ["Carrot", 41, 0.9, 10, 0.2, 2.8, "vegan"],
     broccoli: ["Broccoli", 34, 2.8, 7, 0.4, 2.6, "vegan"], banana: ["Banana", 89, 1.1, 23, 0.3, 2.6, "vegan"], apple: ["Apple", 52, 0.3, 14, 0.2, 2.4, "vegan"],
     dates: ["Dates", 282, 2.5, 75, 0.4, 8, "vegan"], roastchana: ["Roasted chana", 370, 20, 58, 5.3, 17, "vegan"], makhana: ["Makhana", 350, 9.7, 77, 0.1, 14.5, "vegan"],
+    // fasting (vrat) staples
+    sabudana: ["Sabudana (sago)", 351, 0.2, 86.9, 0.2, 0.9, "vegan"], kuttu: ["Kuttu atta (buckwheat)", 343, 13.3, 71.5, 3.4, 10, "vegan"], samak: ["Samak rice (barnyard millet)", 340, 11, 65, 4, 10, "vegan"],
+    sweetpot: ["Sweet potato", 86, 1.6, 20, 0.1, 3, "vegan"], lauki: ["Lauki (bottle gourd)", 14, 0.6, 3.4, 0.1, 0.5, "vegan"], sendha: ["Sendha namak (rock salt)", 0, 0, 0, 0, 0, "vegan"],
     sugar: ["Sugar", 400, 0, 100, 0, 0, "vegan"], honey: ["Honey", 304, 0.3, 82, 0, 0, "vegan"],
   };
   const DIET_RANK = { vegan: 0, veg: 1, egg: 2, nonveg: 3 };
@@ -82,6 +85,30 @@
       method: ["Rinse poha, drain.", "Temper mustard, curry leaves, onion, peas, peanuts; add poha, haldi, salt, lemon."], time: 12 },
     upmasoya: { name: "Soya upma", ing: [["rava", 40], ["soya", 15], ["veg", 50], ["oil", 5]], u: ["bowl", "plate soya upma"],
       method: ["Roast rava. Temper, add veg and soaked soya granules.", "Add 2× hot water and rava, stir 3 min."], time: 15 },
+    // fasting (vrat): no grains or dal, no onion or garlic, sendha namak instead of regular salt
+    sabudanakhichdi: { name: "Sabudana khichdi", ing: [["sabudana", 60], ["potato", 80], ["peanut", 20], ["ghee", 5], ["sendha", 2]], u: ["bowl", "bowl sabudana khichdi"], time: 15,
+      method: ["Soak sabudana 4–6 hours until each pearl presses soft; drain well.", "Heat ghee, splutter jeera and green chilli, add diced potato and cook through.", "Add sabudana, crushed roasted peanuts and sendha namak; toss on low heat 3–4 min. Finish with lemon."] },
+    kuttucheela: { name: "Kuttu cheela", ing: [["kuttu", 40], ["potato", 30], ["ghee", 3], ["sendha", 1]], u: ["count", "kuttu cheela", "kuttu cheelas"], time: 12,
+      method: ["Mix kuttu atta, grated boiled potato, sendha namak and water into a pourable batter.", "Cook on a ghee-brushed tawa, 2 min a side."] },
+    kutturoti: { name: "Kuttu roti", ing: [["kuttu", 35], ["potato", 15], ["ghee", 2], ["sendha", 1]], u: ["count", "kuttu roti", "kuttu rotis"], time: 15,
+      method: ["Knead kuttu atta with mashed boiled potato, sendha namak and a little water.", "Press or roll between greased sheets and cook on a tawa with a little ghee."] },
+    samakrice: { name: "Samak rice", ing: [["samak", 50], ["potato", 40], ["peanut", 10], ["ghee", 4], ["sendha", 2]], u: ["bowl", "bowl samak rice"], time: 20,
+      method: ["Rinse samak and soak 15 min.", "Heat ghee, add jeera, potato and peanuts; add samak, 2× water and sendha namak.", "Cook covered 10 min until fluffy."] },
+    aloosabzi: { name: "Jeera aloo (vrat)", ing: [["potato", 150], ["ghee", 5], ["sendha", 2]], u: ["bowl", "bowl jeera aloo"], time: 15,
+      method: ["Boil, peel and cube the potatoes.", "Splutter jeera in ghee, add potato, sendha namak and black pepper; sauté until golden."] },
+    laukisabzi: { name: "Lauki sabzi (vrat)", ing: [["lauki", 200], ["tomato", 30], ["ghee", 5], ["sendha", 2]], u: ["bowl", "bowl lauki sabzi"], time: 20,
+      method: ["Peel and cube the lauki.", "Splutter jeera in ghee, add tomato, lauki, sendha namak and a splash of water; cook covered until soft."] },
+    shakarkandi: { name: "Shakarkandi chaat", ing: [["sweetpot", 150], ["sendha", 1], ["ghee", 2]], u: ["bowl", "bowl shakarkandi chaat"], time: 20,
+      method: ["Boil or roast sweet potato, peel and cube.", "Toss with sendha namak, black pepper, a little ghee and lemon."] },
+    vratraita: { name: "Cucumber raita (vrat)", ing: [["curd", 150], ["cucumber", 50], ["sendha", 1]], u: ["bowl", "bowl cucumber raita"], nocook: true,
+      method: ["Whisk curd with grated cucumber, sendha namak and roasted jeera."] },
+    vratpaneer: { name: "Paneer, ghee-sautéed (vrat)", ing: [["paneerlf", 100], ["ghee", 3], ["sendha", 1]], u: ["g", 100, "paneer cubes sautéed in ghee"], time: 8,
+      method: ["Cube the paneer.", "Sauté in ghee with sendha namak and black pepper until lightly golden."] },
+    makhanaroast: { name: "Roasted makhana (vrat)", ing: [["makhana", 30], ["ghee", 3], ["sendha", 0.5]], u: ["g", 30, "roasted makhana"], time: 6,
+      method: ["Dry-roast makhana on low heat until crisp.", "Toss with a little ghee, sendha namak and black pepper."] },
+    makhanakheer: { name: "Makhana kheer (vrat)", ing: [["makhana", 20], ["milk", 250], ["dates", 15]], u: ["bowl", "bowl makhana kheer"], time: 20,
+      method: ["Roast makhana, crush coarsely.", "Simmer in milk 10–12 min until creamy; sweeten with chopped dates."] },
+    vratpeanuts: { name: "Peanuts (vrat)", ing: [["peanut", 30], ["sendha", 0.5]], u: ["g", 30, "roasted peanuts with sendha namak"], nocook: true },
     proteinoats: { name: "Overnight protein oats", ing: [["oats", 40], ["milk", 200], ["whey", 30], ["chia", 5], ["banana", 50]], u: ["bowl", "jar overnight protein oats"],
       method: ["Mix oats, milk, whey, chia, banana in a jar.", "Refrigerate overnight."], nocook: true },
     oats: { name: "Overnight oats", ing: [["oats", 40], ["milk", 200], ["chia", 5], ["banana", 50]], u: ["bowl", "jar overnight oats"], method: ["Mix oats, milk, chia, banana; refrigerate overnight."], nocook: true },
@@ -164,6 +191,24 @@
   // ---------- meal templates: parts = [dishId, qty, role] (role: p = protein, c = carbs, x = fixed) ----------
   // where: home / out · budget: 1 low · 2 moderate · 3 high · whey: needs protein powder · d: diet override for eat-out items
   const T = [
+    // fasting (vrat) meals: used only on the days the person fasts
+    { s: "B", n: "Sabudana khichdi & peanuts (vrat)", parts: [["sabudanakhichdi", 1, "c"], ["vratpeanuts", 1, "p"]], where: "home", fast: true },
+    { s: "B", n: "Sabudana khichdi & milk (vrat)", parts: [["sabudanakhichdi", 1, "c"], ["milkglass", 1, "p"]], where: "home", fast: true },
+    { s: "B", n: "Kuttu cheela & curd (vrat)", parts: [["kuttucheela", 2, "c"], ["greekcup", 1, "p"]], where: "home", fast: true },
+    { s: "B", n: "Shakarkandi chaat & paneer (vrat)", parts: [["shakarkandi", 1, "c"], ["vratpaneer", 0.7, "p"]], where: "home", fast: true },
+    { s: "B", n: "Shakarkandi chaat & peanuts (vrat)", parts: [["shakarkandi", 1, "c"], ["vratpeanuts", 1, "p"]], where: "home", fast: true },
+    { s: "M", n: "Kuttu roti, jeera aloo & peanuts (vrat)", parts: [["kutturoti", 2, "c"], ["aloosabzi", 1, "x"], ["vratpeanuts", 1, "p"]], where: "home", fast: true },
+    { s: "S", n: "Roasted makhana & fruit (vrat)", parts: [["makhanaroast", 1, "p"], ["apple", 1, "c"]], where: "home", fast: true },
+    { s: "B", n: "Makhana kheer & banana (vrat)", parts: [["makhanakheer", 1, "p"], ["banana", 1, "c"]], where: "home", fast: true },
+    { s: "M", n: "Kuttu roti, jeera aloo & raita (vrat)", parts: [["kutturoti", 2, "c"], ["aloosabzi", 1, "x"], ["vratraita", 1, "p"]], where: "home", fast: true },
+    { s: "M", n: "Samak rice, paneer & raita (vrat)", parts: [["samakrice", 1, "c"], ["vratpaneer", 1, "p"], ["vratraita", 0.7, "x"]], where: "home", fast: true },
+    { s: "M", n: "Kuttu roti, lauki sabzi & curd (vrat)", parts: [["kutturoti", 2, "c"], ["laukisabzi", 1, "x"], ["curd", 1.5, "p"]], where: "home", fast: true },
+    { s: "M", n: "Sabudana khichdi & paneer (vrat)", parts: [["sabudanakhichdi", 1.2, "c"], ["vratpaneer", 0.8, "p"]], where: "home", fast: true },
+    { s: "M", n: "Samak rice, lauki sabzi & peanuts (vrat)", parts: [["samakrice", 1, "c"], ["laukisabzi", 1, "x"], ["vratpeanuts", 1, "p"]], where: "home", fast: true },
+    { s: "S", n: "Roasted makhana & milk (vrat)", parts: [["makhanaroast", 1, "c"], ["milkglass", 1, "p"]], where: "home", fast: true },
+    { s: "S", n: "Greek yogurt & fruit (vrat)", parts: [["greekcup", 1, "p"], ["apple", 0.6, "c"]], where: "home", fast: true },
+    { s: "S", n: "Peanuts & banana (vrat)", parts: [["vratpeanuts", 1, "p"], ["banana", 1, "c"]], where: "home", fast: true },
+    { s: "S", n: "Paneer cubes & apple (vrat)", parts: [["vratpaneer", 0.7, "p"], ["apple", 1, "c"]], where: "home", fast: true },
     // breakfast
     { s: "B", n: "Overnight protein oats", parts: [["proteinoats", 1, "x"]], where: "home", whey: true },
     { s: "B", n: "Moong dal chilla + paneer", parts: [["moongchilla", 2, "c"], ["paneercubes", 0.67, "p"], ["curd", 1, "x"]], where: "home" },
@@ -238,6 +283,13 @@
     { s: "P", n: "Soy milk + banana", parts: [["soymilkglass", 1, "p"], ["banana", 1, "c"]], where: "any" },
   ];
 
+  // Vegan fasting: the same menu cooked in oil instead of ghee (ghee is dairy)
+  T.filter(t => t.fast).forEach(t => {
+    const cl = id => { const d = DISHES[id]; if (!d || !d.ing.some(x => x[0] === "ghee")) return id; const nid = id + "_v";
+      if (!DISHES[nid]) { DISHES[nid] = { ...d, id: nid, ing: d.ing.map(([i, g]) => [i === "ghee" ? "oil" : i, g]), method: (d.method || []).map(s => s.replace(/ghee/g, "oil")) }; DISHES[nid].macros = recipeMacros(DISHES[nid]); DISHES[nid].diet = DISHES[nid].macros.diet; } return nid; };
+    const parts = t.parts.map(([id, q, r]) => [cl(id), q, r]);
+    if (parts.some((p, i) => p[0] !== t.parts[i][0])) T.push({ ...t, parts, vo: true });
+  });
   function partInfo(id, foods) {
     if (id.startsWith("f:")) {
       const f = (foods || []).find(x => x.name === id.slice(2));
@@ -267,13 +319,13 @@
     return { ...tot, desc: desc.join(" · "), recipes };
   }
   /** Scale protein parts toward the protein goal and carb parts toward the calorie goal, then round to real portions. */
-  function fitTemplate(t, kcalGoal, proteinGoal, foods) {
+  function fitTemplate(t, kcalGoal, proteinGoal, foods, fast = false) {
     const base = t.parts.map(p => p[1]), q = base.slice();
     const sum = (role, k) => t.parts.reduce((a, p, i) => a + (p[2] === role ? (partInfo(p[0], foods) || { macros: {} }).macros[k] * q[i] || 0 : 0), 0);
     const all = k => t.parts.reduce((a, p, i) => a + ((partInfo(p[0], foods) || { macros: {} }).macros[k] || 0) * q[i], 0);
     const pp = sum("p", "protein");
     if (pp > 0 && proteinGoal > 0) {
-      const fp = Math.min(1.6, Math.max(0.75, 1 + (proteinGoal - all("protein")) / pp));
+      const fp = fast ? Math.min(1.15, Math.max(0.6, 1 + (proteinGoal - all("protein")) / pp)) : Math.min(1.6, Math.max(0.75, 1 + (proteinGoal - all("protein")) / pp));
       t.parts.forEach((p, i) => { if (p[2] === "p") q[i] *= fp; });
     }
     const ck = sum("c", "kcal");
@@ -321,9 +373,13 @@
   }
 
   /** Candidate templates for a slot given the profile (diet, cooking, budget, protein powder, foods to avoid). */
-  function candidates(slot, where, prof, foods, density = 0) {
+  function candidates(slot, where, prof, foods, density = 0, fast = false) {
+    if (fast) {
+      const sl = slot === "P" ? "S" : slot, vegan = prof.diet === "vegan", ok = t => t.fast && t.s === sl && (!t.vo || vegan) && t.parts.every(p => { const info = partInfo(p[0], foods); return info && dietOk(info.macros.diet, prof.diet, "home"); });
+      return T.filter(ok);
+    }
     const budget = { low: 1, moderate: 2, high: 3 }[prof.budget] || 2, avoid = String(prof.avoid || "").toLowerCase().split(/[,;]+/).map(s => s.trim()).filter(Boolean);
-    return T.filter(t => t.s === slot && (t.where === "any" || t.where === where) && (t.budget || 1) <= budget
+    return T.filter(t => !t.fast && t.s === slot && (t.where === "any" || t.where === where) && (t.budget || 1) <= budget
       && (!t.whey || (t.whey === "plant" ? prof.protein === "plant" : prof.protein === "whey"))
       && t.parts.every(p => { const info = partInfo(p[0], foods); return info && dietOk(info.macros.diet, prof.diet, where); })
       && !(t.lowProtein && density > 0.06)
@@ -360,29 +416,29 @@
   function generateMealPlan(prof, targets, foods) {
     const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], out = {};
     WEEK.forEach((wd, di) => {
-      const gymDay = (prof.gymDays || []).includes(wd), sched = schedule(prof, gymDay);
+      const gymDay = (prof.gymDays || []).includes(wd), fast = (prof.fastDays || []).includes(wd), sched = schedule(prof, gymDay);
       const shares = sched.map(r => SHARE[r[2]]), total = shares.reduce((a, b) => a + b, 0);
       const density = targets.protein / targets.kcal, used = new Set();
       const meals = sched.map(([time, label, slot], si) => {
         const kind = slot === "L" || slot === "D" ? "M" : slot === "P0" ? "S" : slot;
         const where = prof.cooking === "out" && kind === "M" ? "out" : prof.cooking === "mixed" && slot === "L" ? "out"
           : prof.diet === "eggOutside" && slot === "P" ? "out" : "home";
-        let list = candidates(kind, where, prof, foods, density);
-        if (!list.length) list = candidates(kind, "home", prof, foods, density);
+        let list = candidates(kind, fast ? "home" : where, prof, foods, density, fast);
+        if (!list.length && !fast) list = candidates(kind, "home", prof, foods, density);
         if (!list.length) return null;
-        list = preferTemplates(list, kind, prof, density, foods);
+        if (!fast) list = preferTemplates(list, kind, prof, density, foods);
         let idx = (di * (si + 3) + si * 2 + (slot === "D" ? 3 : 0)) % list.length, t = list[idx];
         for (let tries = 0; used.has(t.n) && tries < list.length; tries++) t = list[++idx % list.length];
         used.add(t.n);
-        const share = SHARE[slot] / total, m = fitTemplate(t, targets.kcal * share, targets.protein * share, foods);
-        return { time, meal: `${label}${where === "out" ? " (outside)" : ""}`, name: t.n, t, slotKind: kind, where, goalKcal: Math.round(targets.kcal * share), goalProtein: Math.round(targets.protein * share), ...m };
+        const share = SHARE[slot] / total, m = fitTemplate(t, targets.kcal * share, targets.protein * share, foods, fast);
+        return { time, meal: `${label}${where === "out" && !fast ? " (outside)" : ""}`, name: t.n, t, slotKind: kind, where: fast ? "home" : where, ...(fast ? { fast: true } : {}), goalKcal: Math.round(targets.kcal * share), goalProtein: Math.round(targets.protein * share), ...m };
       }).filter(Boolean);
       balanceDay(meals, targets.kcal, foods, targets.protein);
       // Protein safety net: top up the snack with the best protein option if the day falls short.
       const dayP = meals.reduce((a, m) => a + m.protein, 0);
-      if (dayP < targets.proteinMin) {
+      if (dayP < targets.proteinMin && !fast) { // a fasting day naturally runs lower in protein, so no top-up
         const need = targets.proteinMin - dayP, snack = meals.find(m => /Snack/.test(m.meal)) || meals[meals.length - 1];
-        const boost = prof.protein === "whey" ? "whey" : prof.protein === "plant" ? "plantshake" : prof.diet === "vegan" ? "soyachaat" : dietOk("egg", prof.diet, "home") ? "boiledeggs" : "greekcup";
+        const boost = fast ? (prof.diet === "vegan" ? "vratpeanuts" : "greekcup") : prof.protein === "whey" ? "whey" : prof.protein === "plant" ? "plantshake" : prof.diet === "vegan" ? "soyachaat" : dietOk("egg", prof.diet, "home") ? "boiledeggs" : "greekcup";
         const d = DISHES[boost], qty = roundQty(d, Math.max(1, need / d.macros.protein));
         snack.t = { ...snack.t, parts: snack.t.parts.concat([[boost, qty, "p"]]) }; snack.q = snack.q.concat([qty]);
         Object.assign(snack, buildMeal(snack.t, snack.q, foods));
@@ -397,10 +453,10 @@
   /** Swap options for a planned meal: other meals for the same slot, scaled to the same calories and protein. */
   function alternatives(prof, targets, meal, foods, count = 5) {
     const density = targets.protein / targets.kcal;
-    let list = candidates(meal.slotKind, meal.where, prof, foods, density);
-    if (!list.length) list = candidates(meal.slotKind, "home", prof, foods, density);
+    let list = candidates(meal.slotKind, meal.where, prof, foods, density, !!meal.fast);
+    if (!list.length && !meal.fast) list = candidates(meal.slotKind, "home", prof, foods, density);
     return list.filter(t => t.n !== meal.name).map(t => {
-      const m = fitTemplate(t, meal.goalKcal, meal.goalProtein, foods);
+      const m = fitTemplate(t, meal.goalKcal, meal.goalProtein, foods, !!meal.fast);
       return { name: t.n, desc: m.desc, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, fiber: m.fiber, recipes: m.recipes,
                parts: t.parts.map((p, i) => [p[0], m.q[i]]), score: Math.abs(m.kcal - meal.goalKcal) / meal.goalKcal + Math.max(0, meal.goalProtein - m.protein) / Math.max(1, meal.goalProtein) };
     }).filter(a => Math.abs(a.kcal - meal.goalKcal) / meal.goalKcal <= 0.3 && a.protein >= meal.goalProtein * 0.6)
@@ -431,6 +487,8 @@
     onion: ["Vegetables", "g", 250], tomato: ["Vegetables", "g", 250], spinach: ["Vegetables", "g", 250], capsicum: ["Vegetables", "g", 250], peas: ["Vegetables", "g", 250],
     potato: ["Vegetables", "g", 250], veg: ["Vegetables", "g", 250, 0, "Mixed vegetables (beans, carrot, cauliflower…)"], cucumber: ["Vegetables", "g", 250],
     carrot: ["Vegetables", "g", 250], broccoli: ["Vegetables", "g", 250], banana: ["Fruit", "pcs", 1, 120, "Bananas"], apple: ["Fruit", "pcs", 1, 180, "Apples (or seasonal fruit)"],
+    sabudana: ["Grains & dals", "g", 250, 0, "Sabudana (for vrat)"], kuttu: ["Grains & dals", "g", 250, 0, "Kuttu atta (for vrat)"], samak: ["Grains & dals", "g", 250, 0, "Samak rice (for vrat)"],
+    sweetpot: ["Vegetables", "g", 250], lauki: ["Vegetables", "g", 250], sendha: ["Pantry", "g", 100, 0, "Sendha namak (rock salt), for vrat: no regular salt"],
     oil: ["Pantry", "ml", 50], ghee: ["Pantry", "g", 50], sugar: ["Pantry", "g", 100], honey: ["Pantry", "g", 100],
   };
   const SKIP = new Set(["whey", "plantp"]); // supplements are bought separately
@@ -440,7 +498,7 @@
     chanadal: 100, rajma: 150, chickpea: 130, sprouts: 130, soya: 160, paneerlf: 420, paneer: 380, tofu: 320, milk: 56, soymilk: 130, curd: 90, greek: 260,
     egg: 130, eggw: 200, chicken: 320, thigh: 260, mince: 340, fish: 300, oil: 160, ghee: 650, pb: 380, almond: 850, peanut: 150, chia: 600,
     onion: 40, tomato: 40, spinach: 60, capsicum: 80, peas: 120, potato: 35, veg: 70, cucumber: 40, carrot: 50, broccoli: 130, banana: 60, apple: 180,
-    dates: 380, roastchana: 170, makhana: 1000, sugar: 48, honey: 450,
+    dates: 380, roastchana: 170, makhana: 1000, sabudana: 90, kuttu: 140, samak: 160, sweetpot: 50, lauki: 40, sendha: 60, sugar: 48, honey: 450,
   };
   /** Cost (₹) of the ingredients actually eaten in a meal. parts: [[dishId | "i:ingredient" | "f:food", qty]]. rate(id) is ₹ per kg. Ready-made foods and supplements aren't priced. */
   function mealCost(parts, rate = id => PRICE[id] || 0) {
@@ -547,6 +605,7 @@
     return { sessions: out, nightly };
   }
 
-  const api = { PRICE, mealCost, groceryList, prepPlan, alternatives, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
+  const FAST_DISHES = (() => { const norm = new Set(T.filter(t => !t.fast).flatMap(t => t.parts.map(p => p[0]))); return new Set(T.filter(t => t.fast).flatMap(t => t.parts.map(p => p[0])).filter(id => DISHES[id] && !norm.has(id))); })();
+  const api = { FAST_DISHES, PRICE, mealCost, groceryList, prepPlan, alternatives, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Nutrition = api;
 })(typeof window !== "undefined" ? window : globalThis);

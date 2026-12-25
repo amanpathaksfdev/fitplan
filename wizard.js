@@ -53,7 +53,9 @@ function wizardBody() {
     case "Food": return `<h2>🍽️ Food</h2><label class="f">Diet</label><div class="chips">${DIETS.map(([v, n]) => wChip("diet", v, n)).join("")}</div>
       <label class="f" style="margin-top:10px">Who cooks?</label><div class="chips">${COOKING.map(([v, n]) => wChip("cooking", v, n)).join("")}</div>
       <label class="f" style="margin-top:10px">Budget</label><div class="chips">${[["low", "Low"], ["moderate", "Moderate"], ["high", "No limit"]].map(([v, n]) => wChip("budget", v, n)).join("")}</div>
-      <label class="f" style="margin-top:10px">Foods you don't eat (comma-separated)</label><input data-w="avoid" value="${esc(d.avoid || "")}" placeholder="e.g. mushroom, paneer">`;
+      <label class="f" style="margin-top:10px">Foods you don't eat (comma-separated)</label><input data-w="avoid" value="${esc(d.avoid || "")}" placeholder="e.g. mushroom, paneer">
+      <label class="f" style="margin-top:10px">Fasting days (optional)</label><div class="chips">${WEEKDAYS.map(w => wChip("fastDays", w, w, true)).join("")}</div>
+      <div class="tiny mut">Vrat menu on those days: sabudana, kuttu, samak rice, makhana, milk and paneer, cooked with sendha namak (no regular salt, onion or garlic). The grocery list follows.</div>`;
     case "Health": return `<h2>🩺 Health</h2><p class="small mut">This keeps suggestions safe. Tick anything that applies.</p>
       <div class="chips">${Object.entries(Profile.CONDITIONS).filter(([k]) => k !== "pcos" || d.sex === "female").map(([k, n]) => wChip("conditions", k, n, true)).join("")}</div>
       ${d.sex === "female" ? `<label class="f" style="margin-top:10px">For women</label><div class="chips">${wChip("pregnant", true, "Pregnant")}${wChip("breastfeeding", true, "Breastfeeding")}${wChip("planningPregnancy", true, "Planning a pregnancy")}</div>

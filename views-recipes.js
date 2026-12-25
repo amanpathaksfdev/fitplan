@@ -29,11 +29,25 @@ const ingName = id => ((Nutrition.INGREDIENTS[id] || [id])[0]);
 
 // ---------- list ----------
 const BREAKFAST = new Set(["poha", "upmasoya", "oats", "proteinoats", "veganoats", "omelette", "eggbhurji", "moongchilla", "besanchilla", "idli", "yogurtbowl", "paneersandwich", "pbtoast"]);
-const R_FILTERS = [["", "For you"], ["any", "Any diet"], ["protein", "💪 High protein"], ["quick", "⚡ ≤ 15 min"], ["breakfast", "🍳 Breakfast"], ["veg", "🥬 Veg"], ["egg", "🥚 Egg"], ["nonveg", "🍗 Non-veg"], ["mine", "⭐ Mine"]];
+const R_FILTERS = [["", "For you"], ["protein", "💪 High protein"], ["quick", "⚡ ≤ 15 min"], ["breakfast", "🍳 Breakfast"], ["veg", "🥬 Veg"], ["egg", "🥚 Egg"], ["nonveg", "🍗 Non-veg"], ["fast", "🪔 Fasting"], ["mine", "⭐ Mine"]];
 const recipeTime = r => { const d = RECIPE_DETAIL[r.id]; return d ? (d.prep < 60 ? d.prep : 0) + d.cook : r.time || 0; };
 const recipeEmoji = r => { const ids = (r.ing || []).map(x => x[0]).join(" "); return /chicken|thigh|mince/.test(ids) ? "🍗" : /fish/.test(ids) ? "🐟" : /egg/.test(ids) ? "🥚" : /paneer/.test(ids) ? "🧀" : /tofu|soya/.test(ids) ? "🌱" : /rajma|chickpea|moong|toor|masoor|sprouts/.test(ids) ? "🫘" : /oats|muesli|poha|rava|besan/.test(ids) ? "🥣" : /atta|rice|bread|idli/.test(ids) ? "🍚" : /whey|plantp|milk|greek|curd/.test(ids) ? "🥛" : "🍽️"; };
+/** Built-in recipes must suit the person's diet; fasting dishes appear only for people who fast. */
+function recipeFits(r) {
+  if (!r.builtIn) return true;
+  const pr = (P() && P().profile) || {}, diet = (r.macros && r.macros.diet) || r.diet || "veg";
+  if (pr.diet && !Nutrition.dietOk(diet, pr.diet, "home")) return false;
+  if (Nutrition.FAST_DISHES.has(r.id) || /_v$/.test(r.id)) {
+    if (!(pr.fastDays || []).length) return false;
+    if (/_v$/.test(r.id) && pr.diet !== "vegan") return false;
+  }
+  return true;
+}
+const recipeFilters = () => { const pr = (P() && P().profile) || {}, ok = d => !pr.diet || Nutrition.dietOk(d, pr.diet, "home");
+  return R_FILTERS.filter(([v]) => (v === "egg" ? ok("egg") : v === "nonveg" ? ok("nonveg") : v === "fast" ? (pr.fastDays || []).length > 0 : true)); };
 function recipeMatches(r) {
   const q = (UI.recipeQ || "").toLowerCase().trim(), f = UI.recipeF || "", diet = (r.macros && r.macros.diet) || r.diet || "veg";
+  if (!recipeFits(r)) return false;
   if (q && !(r.name.toLowerCase().includes(q) || (r.ing || []).some(([i]) => ingName(i).toLowerCase().includes(q)))) return false;
   if (f === "protein") return r.macros.protein >= 20;
   if (f === "quick") return recipeTime(r) <= 15;
@@ -42,9 +56,8 @@ function recipeMatches(r) {
   if (f === "egg") return diet === "egg";
   if (f === "nonveg") return diet === "nonveg";
   if (f === "mine") return !r.builtIn;
-  if (f === "any") return true;
-  const pr = (P() && P().profile) || {}; // "For you": only what fits your diet (eggs-outside people see egg dishes under "Egg")
-  return !r.builtIn || !pr.diet || Nutrition.dietOk(diet, pr.diet, "home");
+  if (f === "fast") return Nutrition.FAST_DISHES.has(r.id) || /_v$/.test(r.id);
+  return true;
 }
 const filteredRecipes = () => allRecipes().filter(r => r.ing && r.ing.length && recipeMatches(r)).sort((a, b) => (a.builtIn === b.builtIn ? b.macros.protein / Math.max(1, b.macros.kcal) - a.macros.protein / Math.max(1, a.macros.kcal) : a.builtIn ? 1 : -1));
 const PAGE = 12;
@@ -67,7 +80,7 @@ function recipesCard() {
   const list = filteredRecipes();
   return `<div class="card"><h2>📖 Recipes <button class="chip" data-act="recipeNew">＋ New</button></h2>
     <input id="recipe-q" placeholder="🔍 Search by dish or ingredient: paneer, oats, chicken…" value="${esc(UI.recipeQ || "")}" autocomplete="off">
-    <div class="chips scroller" style="margin:8px 0">${R_FILTERS.map(([v, n]) => `<button class="chip ${(UI.recipeF || "") === v ? "sel" : ""}" data-act="recipeFilter" data-v="${v}">${n}</button>`).join("")}</div>
+    <div class="chips scroller" style="margin:8px 0">${recipeFilters().map(([v, n]) => `<button class="chip ${(UI.recipeF || "") === v ? "sel" : ""}" data-act="recipeFilter" data-v="${v}">${n}</button>`).join("")}</div>
     <div class="tiny mut" id="recipe-count">${list.length} recipe${list.length === 1 ? "" : "s"}</div>
     <div id="recipe-list" class="rlist">${recipeCardsHtml(list, "recipeOpen") || '<div class="small mut">No recipes match.</div>'}</div></div>`;
 }
@@ -118,7 +131,7 @@ function prepSwapSheet(key, label) {
     <div class="row wrap" style="gap:6px;margin-bottom:6px"><span class="small">Batch size</span>${[2, 3, 4, 6, 8].map(n => `<button class="chip ${n === 4 ? "sel" : ""}" data-act="prepSwapServ" data-v="${n}">${n} servings</button>`).join("")}</div>
     <label class="small"><input type="checkbox" id="ps-groc" checked> Add its ingredients to my grocery list</label>
     <h3>Pick a recipe</h3><input id="recipe-q-pick" placeholder="🔍 Search recipes" autocomplete="off">
-    <div class="chips scroller" style="margin:8px 0">${R_FILTERS.filter(([v]) => v !== "breakfast").map(([v, n]) => `<button class="chip ${!v ? "sel" : ""}" data-act="recipeFilterPick" data-v="${v}">${n}</button>`).join("")}</div>
+    <div class="chips scroller" style="margin:8px 0">${recipeFilters().filter(([v]) => v !== "breakfast").map(([v, n]) => `<button class="chip ${!v ? "sel" : ""}" data-act="recipeFilterPick" data-v="${v}">${n}</button>`).join("")}</div>
     <div id="recipe-list-pick" class="rlist" style="max-height:38vh;overflow:auto">${recipeCardsHtml(filteredRecipes(), "prepPick")}</div>
     <h3>…or your own</h3><div class="row"><input id="ps-text" placeholder="e.g. Make 1 kg chicken biryani" style="flex:1"><input id="ps-min" type="number" inputmode="numeric" placeholder="min" style="width:70px"></div>
     <div class="row wrap" style="margin-top:8px"><button class="btn" data-act="prepCustom">Save my task</button>${label ? '<button class="btn ghost" data-act="prepSkipTask">Skip this task</button>' : ""}${prepSwaps()[key] ? '<button class="btn sec" data-act="prepUnswap">↺ Back to the plan</button>' : ""}</div>`);

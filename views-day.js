@@ -183,12 +183,18 @@ function heroCard(k) {
 const dateChip = k => (k === TODAY ? "" : `<div class="note info row between" style="align-items:center"><span>${isFuture(k) ? "🔒 Planned day · " : ""}Viewing ${esc(fmtDate(k))}</span> <button class="chip" data-act="today">Go to today</button></div>`);
 
 /** Meals › Meals: today's nutrition, the meal list and Add food. */
+/** Fasting (vrat) weekdays are set per profile; the plan and grocery list follow. */
+function fastDay(k) {
+  const wd = L.weekdayKey(k), on = ((P().profile || {}).fastDays || []).includes(wd);
+  return on ? `<div class="note info" style="margin:6px 0">🪔 <b>Fasting day.</b> Sendha namak (rock salt) instead of regular salt, no onion or garlic, no grains or dal. Protein runs lower today; milk, curd, paneer and peanuts carry it. <button class="chip" data-act="fastToggle">Not fasting</button></div>`
+    : `<div style="margin:2px 0 6px"><button class="chip" data-act="fastToggle">🪔 Make every ${esc(wd)} a fasting day</button></div>`;
+}
 function viewMeals() {
   const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), wo = workoutOn(k), fut = isFuture(k);
   const nextI = (Sched.ordered(dp.meals).find(({ m, i }) => (m.kcal || m.protein) && mealPending(l, i, m)) || {}).i;
   let h = dateChip(k) + (k === TODAY ? rhythmCards() : "") + `<div class="card"><h2>🥗 ${fut ? "Planned nutrition" : "Nutrition today"}</h2><div id="nutribox">${nutriBox(k)}</div></div>`;
   const skippedRows = Sched.ordered(dp.meals).filter(({ m, i }) => (m.kcal || m.protein) && mealSkipped(l, i)), sk = skippedRows.reduce((a, { m }) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein }), { kcal: 0, p: 0 });
-  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span> ${fut ? "" : `<button class="chip" data-act="portions">🥣 Portions</button> <button class="chip" data-act="addFoodOpen">＋ Add food</button>`}</h2>${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${skippedRows.length ? `<div class="note">⏭ Skipped: ${sk.kcal} kcal · ${sk.p} g protein not eaten. <button class="chip" data-act="addFoodOpen">＋ Add something</button></div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
+  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span> ${fut ? "" : `<button class="chip" data-act="portions">🥣 Portions</button> <button class="chip" data-act="addFoodOpen">＋ Add food</button>`}</h2>${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${fastDay(k)}${skippedRows.length ? `<div class="note">⏭ Skipped: ${sk.kcal} kcal · ${sk.p} g protein not eaten. <button class="chip" data-act="addFoodOpen">＋ Add something</button></div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
     if (!m.kcal && !m.protein) return m.added || /gym/i.test(m.meal) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b><div class="small mut">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div></div>` : "";
     const on = !!l.meals[i], sk = mealSkipped(l, i), at = (l.mealAt || {})[i], quiet = mealQuiet(m);
     if (fut) return `<div class="item meal plan"><span class="chk dis"></span><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}${m.moved ? ' <span class="badge">moved</span>' : ""}<div class="small">${esc(m.desc)}</div>
