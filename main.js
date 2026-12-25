@@ -1,6 +1,6 @@
 /* App start-up: runs after every other script has loaded. */
 // Keep reminders fresh while the app stays open on Today.
-setInterval(() => { if (UI.tab === "today" && UI.viewDate === TODAY) { const rb = document.getElementById("remindbox"); if (rb) { const t = document.createElement("div"); t.innerHTML = reminderBox(); decorate(t); Morph.into(rb, t.innerHTML); } } }, 60000);
+setInterval(() => { if (UI.tab === "today" && UI.viewDate === TODAY) { const rb = document.getElementById("remindbox"); if (rb) { const t = document.createElement("div"); t.innerHTML = reminderBox(); decorate(t); Morph.into(rb, t.innerHTML); const sm = document.getElementById("attn-sum"); if (sm) Morph.into(sm, attnSummary(TODAY)); } } }, 60000);
 if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => S.settings.theme === "auto" && applyTheme());
 
 S = demoMode ? makeDemo() : load();
@@ -10,7 +10,7 @@ const linkSteps = parseSteps(params.get("steps"));
 if (linkSteps != null) {
   setSteps(TODAY, linkSteps);
   setTimeout(() => toast(`👟 ${linkSteps.toLocaleString("en-IN")} steps saved for today`), 300);
-  params.delete("steps"); window.history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : ""));
+  params.delete("steps"); window.history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
 }
 if (params.get("theme")) S.settings.theme = params.get("theme");
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -18,6 +18,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 if (!demoMode) Object.keys(S.profiles).forEach(n => { if (S.profiles[n].profile) PLAN[n] = buildPlan(S.profiles[n].profile); });
 if (S.settings.me && PLAN[S.settings.me]) S.active = S.settings.me;
 if (!PLAN[S.active]) S.active = Object.keys(PLAN)[0] || S.active;
+Router.init();
 render();
 // First launch (or a profile without answers): the setup wizard is the first screen.
 if (!demoMode && !PLAN[S.active]) openWizard(S.settings.me || Object.keys(S.profiles).find(n => !S.profiles[n].profile) || null);

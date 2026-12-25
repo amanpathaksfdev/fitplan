@@ -38,7 +38,7 @@ function viewBody() {
   let h = goalMode() === "cut" && ma.length && nowW <= goalW
     ? `<div class="note good">🎯 <b>Goal weight reached (${goalW} kg)!</b> Switch to <b>Maintain</b>, or a <b>Lean bulk</b> to build muscle. <div class="row" style="margin-top:6px"><button class="btn sm" data-act="setGoal" data-v="maintain">Maintain</button><button class="btn sm okb" data-act="setGoal" data-v="bulk">Lean bulk</button></div></div>` : "";
   h += `<div class="card"><h2>⚖️ Weight <span class="badge ${adv.level === "good" ? "good" : adv.level === "warn" ? "warn" : ""}">${rate == null ? "collecting data" : (rate > 0 ? "+" : "") + rate.toFixed(2) + " kg/wk"}</span></h2>
-    <input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="${fmtDate(k)} morning weight (kg)" style="margin-bottom:10px">
+    <label class="f">Morning weight on ${fmtDate(k)} (kg)</label><input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="e.g. 72.4" style="margin-bottom:10px">
     <div class="grid3" style="margin-bottom:10px">${kpi("Start", startW.toFixed(1), "kg")}${kpi("Now (7-day avg)", nowW.toFixed(1), `${nowW - startW >= 0 ? "+" : ""}${(nowW - startW).toFixed(1)} kg`)}${kpi("Goal", goalW, goalMode() === "cut" ? `${Math.max(0, nowW - goalW).toFixed(1)} kg to go` : { maintain: "maintaining", bulk: "lean bulk" }[goalMode()])}</div>
     ${lineChart({ from, to, series: [{ points: [{ date: S.start, value: p.bwStart }, { date: end, value: p.goal }], color: "#a5a9c8", dash: "6 5", width: 2 },
       { points: pts, color: "#b5adff", line: false, dots: true }, { points: ma, color: "#5b4bf5" }], hlines: [{ value: goalW, color: "#12b886", label: `goal ${goalW} kg` }] })}
@@ -128,7 +128,7 @@ function viewStats() {
   h += `<div class="grid2" style="margin-bottom:12px">${kpi("Streak", `${st} day${st === 1 ? "" : "s"}`, (scoreFor(k) || 0) >= 70 ? "daily score ≥ 70%" : "≥ 70% days · today in progress")}
     ${kpi("Avg score (7 days)", sc7.length ? Math.round(sc7.reduce((a, b) => a + b, 0) / sc7.length) + "%" : "—", `${sc7.length} days logged`)}
     ${kpi("Workouts this week", `${doneW} / ${planned}`, wi.w >= 1 ? wi.label : "program week")}${kpi("PRs", prs.length, `${allDone} workouts logged`)}</div>`;
-  h += challengeCard() + badgesCard() + strengthLevelsCard() + recoveryTrendCard(k) + volumeCard(k);
+  h += challengeCard() + muscleRecoveryCard(k) + badgesCard() + strengthLevelsCard() + recoveryTrendCard(k) + volumeCard(k);
   h += `<div class="card"><h2>🔥 Calories (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].kcal })), band: [t.kcalLo, t.kcalHi] })}<div class="tiny mut">Green band = your target range (${t.kcalLo}–${t.kcalHi} kcal).</div></div>`;
   h += `<div class="card"><h2>🥚 Protein (14 days)</h2>${barChart({ items: last14.map((d, i) => ({ label: L.parseKey(d).getDate(), value: tot[i].protein })), band: [t.proteinMin, t.protein, 1.4] })}<div class="tiny mut">Green = at or above your ${t.proteinMin} g minimum.</div></div>`;
   const heat = Array.from({ length: 28 }, (_, i) => L.addDays(k, i - 27));

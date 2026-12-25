@@ -78,47 +78,68 @@ function greeting(k, wo) {
   return `<div class="greet"><div><div class="gd">${esc(weekInfo(k).label)}${weekInfo(k).phLabel ? ` · ${esc(weekInfo(k).phLabel)}` : ""}</div><div class="gh">${hi}, ${esc(S.active)}</div><div class="gn">${nudge}</div></div>
     <div class="streak ${st ? "" : "zero"}">${icon("flame", 22, 2.2)}<b>${st}</b><span>day${st === 1 ? "" : "s"}</span></div></div>`;
 }
+/** What needs doing on this day, shown as one collapsible row instead of a stack of nudge cards. */
+function attnItems(k) {
+  const it = [], rd = Recovery.readiness(getLog(k).recovery || {});
+  if (k === TODAY) {
+    const now = new Date(), od = L.reminders(reminderItems(TODAY), now.getHours() * 60 + now.getMinutes()).overdue;
+    if (od.length) it.push(`${od.length} reminder${od.length === 1 ? "" : "s"} due`);
+    if (Backup.due()) it.push("Weekly backup");
+    if (prepNudge(k)) it.push("Prep day");
+    if (!rd) it.push("Recovery check-in");
+  }
+  if (deloadState(k).suggest) it.push("Deload week?");
+  return it;
+}
+function attnSummary(k) {
+  const it = attnItems(k), rd = Recovery.readiness(getLog(k).recovery || {});
+  return it.length ? `<span>⚠️ Needs attention</span><span class="badge warn">${it.length}</span><i>${esc(it.slice(0, 3).join(" · "))}</i>`
+    : `<span>✓ All caught up</span>${rd ? `<span class="badge ${rd.level}">🔋 ${esc(rd.label)}</span>` : ""}<i>Reminders, recovery</i>`;
+}
+function addFoodSheet() {
+  const recent = D().recentFoods.length ? D().recentFoods : ["Boiled egg", "Whey protein", "Banana", "Roti / phulka", "Dal tadka / yellow dal", "Chai with sugar"];
+  openSheet(`<div class="row between"><h2 style="margin:0">➕ Add food</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <input id="food-q" placeholder="🔍 Search 230+ foods: paneer, roti, egg, biryani…" autocomplete="off" style="margin-top:8px"><div class="results" id="food-results"></div>
+    <div class="tiny mut" style="margin:8px 0 4px">Recent</div><div class="chips">${recent.map(n => `<button class="chip" data-act="addFood" data-name="${esc(n)}" data-m="1">+ ${esc(n)}</button>`).join("")}</div>
+    <details style="margin-top:10px"><summary>Add your own food</summary><div class="row" style="margin-top:6px"><input id="xf-name" placeholder="Food"><input id="xf-kcal" type="number" inputmode="numeric" placeholder="kcal" style="flex:0 0 76px"><input id="xf-p" type="number" inputmode="numeric" placeholder="prot g" style="flex:0 0 76px"></div>
+      <div class="row between" style="margin-top:6px"><label class="small"><input type="checkbox" id="xf-save"> Save to my foods</label><button class="btn" data-act="addExtra">Add</button></div></details>
+    <button class="btn full" style="margin-top:12px" data-act="closeSheet">Done</button>`);
+  const q = document.getElementById("food-q"); if (q) q.focus();
+}
+
 function viewToday() {
   const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), t = targets(), wo = workoutOn(k);
   const supps = L.supplementItems(dp), vd = L.vitaminD(D().vitD, k), vdToday = D().vitD.includes(k);
-  const recent = D().recentFoods.length ? D().recentFoods : ["Boiled egg", "Whey protein", "Banana", "Roti / phulka", "Dal tadka / yellow dal", "Chai with sugar"];
   let h = k === TODAY ? greeting(k, wo) : "";
   h += dateBar(k);
   h += `<div class="card heroCard" id="scorebox">${scoreBox(k)}</div>`;
-  if (k === TODAY) h += backupNudge() + `<div class="card" id="remindbox">${reminderBox()}</div>` + prepNudge(k);
-  h += `<div class="card" id="recbox">${recoveryCard(k)}</div>` + deloadCard(k) + muscleRecoveryCard(k);
   if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">${k === TODAY ? "TODAY'S" : esc(fmtDate(k)).toUpperCase() + " ·"} WORKOUT · ${esc(gymAtOn(k))}${sourceWd(k) !== L.weekdayKey(k) ? ` · MOVED FROM ${sourceWd(k).toUpperCase()}` : ""}</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${l.workout.done ? '<span class="badge good">Done ✓</span>' : `<button class="btn cta" data-act="focusOpen">${icon("play", 14)} Start</button>`}<button class="chip glasschip" data-act="schedOpen">📅 Change</button></div></div>
       <div class="thumbs">${wo.exercises.slice(0, 6).map(e => demo(e, "thumb")).join("")}</div>
       <div class="row" style="margin-top:10px;gap:8px"><button class="btn sm glass" data-act="flowStart" data-kind="warm">🔥 Warm-up ${routineFor("warm", k).minutes} min${mobDone(k, "warm") ? " ✓" : ""}</button><button class="btn sm glass" data-act="flowStart" data-kind="post">🧘 Stretch ${routineFor("post", k).minutes} min${mobDone(k, "post") ? " ✓" : ""}</button></div></div>`;
   else h += `<div class="card"><h2>😌 Rest day <button class="chip" data-act="schedOpen">📅 Train today?</button></h2><div class="small">${(schedOf()[k] || {}).wo === null ? "You moved today's session. " : ""}8–10k steps + mobility. Recovery is when muscle grows.</div>
       <button class="btn full okb" style="margin-top:8px" data-act="flowStart" data-kind="rest">${icon("play", 14)} ${routineFor("rest", k).minutes}-min mobility routine${mobDone(k, "rest") ? " ✓" : ""}</button></div>`;
-  h += `<div class="card"><h2>⚡ Quick log</h2><div class="grid2">
-    <div><label class="f">Water (target ${t.water} L)</label><div class="stepper"><button data-act="water" data-d="-0.25">−</button><span class="v">${(l.water || 0).toFixed(2)} L</span><button data-act="water" data-d="0.25">+</button></div></div>
-    <div><label class="f">Steps (target ${Number(t.steps).toLocaleString("en-IN")})</label><div class="row" style="gap:4px"><input type="number" inputmode="numeric" data-field="steps" value="${l.steps || ""}" placeholder="0"><button class="btn sec sm" style="flex:none" data-act="pasteSteps" title="Paste steps copied by your Health shortcut">📋</button></div></div>
-    <div><label class="f">Sleep last night (h)</label><input type="number" inputmode="decimal" step="0.25" data-field="sleep" value="${l.sleep || ""}" placeholder="${t.sleep}"></div>
-    <div><label class="f">Morning weight (kg)</label><input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="kg"></div></div></div>`;
-  h += `<div class="card" id="nutribox">${nutriBox(k)}</div>`;
-  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span></h2>${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
+  h += `<details class="card acc attn" data-acc="attn"${UI.open.attn ? " open" : ""}><summary id="attn-sum">${attnSummary(k)}</summary><div class="accb">${k === TODAY ? `<div class="card" id="remindbox">${reminderBox()}</div>` + backupNudge() + prepNudge(k) : ""}${deloadCard(k)}<div class="card" id="recbox">${recoveryCard(k)}</div></div></details>`;
+  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span> <button class="chip" data-act="addFoodOpen">＋ Add food</button></h2>${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
     if (!m.kcal && !m.protein) return m.added || /gym/i.test(m.meal) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b><div class="small mut">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div></div>` : "";
     const on = !!l.meals[i];
     return `<div class="item ${on ? "done" : ""}" data-act="meal" data-i="${i}">${chk(on)}<div class="t">${esc(m.time)}</div>
       <div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}<div class="small">${esc(m.desc)}</div><div class="chips" style="margin-top:4px"><button class="chip" data-act="mealDetail" data-day="${L.weekdayKey(k)}" data-i="${i}">⇄ Swap · 📖 Recipe</button></div></div><div class="kc">${m.kcal} kcal<br>${m.protein} g P</div></div>`;
-  }).join("")}</div>`;
-  h += `<div class="card"><h2>➕ Add food</h2><input id="food-q" placeholder="🔍 Search 230+ foods: paneer, roti, egg, biryani…" autocomplete="off">
-    <div class="results" id="food-results"></div>
-    <div class="tiny mut" style="margin:8px 0 4px">Recent</div><div class="chips">${recent.map(n => `<button class="chip" data-act="addFood" data-name="${esc(n)}" data-m="1">+ ${esc(n)}</button>`).join("")}</div>
-    <details><summary>Add your own food</summary><div class="row" style="margin-top:6px"><input id="xf-name" placeholder="Food"><input id="xf-kcal" type="number" inputmode="numeric" placeholder="kcal" style="flex:0 0 76px"><input id="xf-p" type="number" inputmode="numeric" placeholder="prot g" style="flex:0 0 76px"></div>
-      <div class="row between" style="margin-top:6px"><label class="small"><input type="checkbox" id="xf-save"> Save to my foods</label><button class="btn" data-act="addExtra">Add</button></div></details>
-    ${(l.extra || []).map((f, i) => `<div class="item"><div class="body small">${esc(f.name)}</div><div class="kc">${f.kcal} kcal · ${f.protein} g</div><button class="chip" data-act="delExtra" data-i="${i}">✕</button></div>`).join("")}</div>`;
-  h += `<div class="card"><h2>💊 Supplements</h2>${supps.length ? supps.map(s => {
+  }).join("")}${(l.extra || []).map((f, i) => `<div class="item"><div class="body small">${esc(f.name)} <span class="badge">added</span></div><div class="kc">${f.kcal} kcal · ${f.protein} g</div><button class="chip" data-act="delExtra" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></div>`).join("")}</div>`;
+  h += acc("quick", "⚡ Log water, steps, sleep, weight", `<div class="grid2">
+    <div><label class="f">Water (target ${t.water} L)</label><div class="stepper"><button data-act="water" data-d="-0.25">−</button><span class="v">${(l.water || 0).toFixed(2)} L</span><button data-act="water" data-d="0.25">+</button></div></div>
+    <div><label class="f">Steps (target ${Number(t.steps).toLocaleString("en-IN")})</label><div class="row" style="gap:4px"><input type="number" inputmode="numeric" data-field="steps" value="${l.steps || ""}" placeholder="0"><button class="btn sec sm" style="flex:none" data-act="pasteSteps" title="Paste steps copied by your Health shortcut">📋</button></div></div>
+    <div><label class="f">Sleep last night (h)</label><input type="number" inputmode="decimal" step="0.25" data-field="sleep" value="${l.sleep || ""}" placeholder="${t.sleep}"></div>
+    <div><label class="f">Morning weight (kg)</label><input type="number" inputmode="decimal" step="0.1" data-field="weight" value="${l.weight || ""}" placeholder="kg"></div></div>`);
+  h += acc("nutri", "🥗 Nutrition today", `<div id="nutribox">${nutriBox(k)}</div>`);
+  h += acc("supp", "💊 Supplements", `${supps.length ? supps.map(s => {
     const on = !!l.supps[s.key];
     return `<div class="item ${on ? "done" : ""}" data-act="supp" data-key="${esc(s.key)}">${chk(on)}<div class="t">${esc(s.time)}</div><div class="body supp">${esc(s.label)}</div></div>`;
   }).join("") : `<div class="mut small">No supplements scheduled.</div>`}
     <div class="note ${vd.due && !vdToday ? "warn" : "info"}" style="margin:10px 0 0"><b>Vitamin D3 60K:</b> ${vd.phase} · ${vdToday ? "✓ taken today" : vd.due ? "<b>due today</b>" : `next on ${fmtDate(vd.next)}`}${vd.retest ? ` · ${vd.retest}` : ""}
-      <div style="margin-top:6px"><button class="btn sec sm" data-act="vitd">${vdToday ? "Undo today's dose" : "I took D3 60K today"}</button></div></div></div>`;
+      <div style="margin-top:6px"><button class="btn sec sm" data-act="vitd">${vdToday ? "Undo today's dose" : "I took D3 60K today"}</button></div></div>`);
   h += groupCard();
-  h += `<div class="card"><h2>📝 Notes</h2><textarea data-field="notes" rows="2" placeholder="Energy, hunger, soreness…">${esc(l.notes || "")}</textarea></div>`;
+  h += acc("notes", "📝 Notes", `<textarea data-field="notes" rows="2" placeholder="Energy, hunger, soreness…">${esc(l.notes || "")}</textarea>`);
   return h;
 }
 

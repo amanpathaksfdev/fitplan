@@ -11,7 +11,7 @@ const MEAS = [["waist", "Waist (at navel)"], ["neck", "Neck"], ["chest", "Chest"
 const TARGET_FIELDS = [["kcal", "Calories target"], ["kcalLo", "Calories min"], ["kcalHi", "Calories max"], ["protein", "Protein target (g)"],
   ["proteinMin", "Protein minimum (g)"], ["water", "Water (L)"], ["steps", "Steps"], ["sleep", "Sleep (h)"]];
 
-const UI = { tab: params.get("tab") || "today", viewDate: params.get("date") || TODAY, trainDay: null, eatDay: null, statEx: null,
+const UI = { tab: "today", open: {}, last: {}, viewDate: params.get("date") || TODAY, trainDay: null, eatDay: null, statEx: null,
   editMeal: null, report: "", photoPose: "Front", cmpA: null, cmpB: null, celebrated: new Set(), photoUrls: [] };
 
 // ---------- state ----------
@@ -157,6 +157,8 @@ function ring(p) {
 }
 const bar = (v, target, o = {}) => `<div class="bar"><i class="${o.over && v > o.over ? "over" : v >= (o.okAt || target) ? "ok" : ""}" style="width:${Math.min(100, (v / target) * 100)}%"></i></div>`;
 const kpi = (k, v, s) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+/** Collapsible card; open/closed is remembered in UI.open[id]. */
+const acc = (id, title, body, hint = "") => `<details class="card acc" data-acc="${id}"${UI.open[id] ? " open" : ""}><summary><span>${title}</span>${hint ? `<i>${hint}</i>` : ""}</summary><div class="accb">${body}</div></details>`;
 const chk = (on, pr) => `<span class="chk ${on ? "on" : ""} ${pr ? "pr" : ""}">${pr ? "🏆" : on ? "✓" : ""}</span>`;
 
 // ---------- theme, sound, feedback ----------

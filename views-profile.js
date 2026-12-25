@@ -1,4 +1,4 @@
-/* Profile page: photo and personal details, achievements and PRs, health reports (CBC and more) with history, and data/backups. */
+/* Me pages: profile (photo, details, records), health reports (CBC and more) with history, and data/backups. */
 const BLOOD = ["", "A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 const PERSONAL = [["dob", "Date of birth", "date"], ["blood", "Blood group", "blood"], ["allergies", "Allergies", "text", "e.g. peanuts, penicillin"], ["meds", "Regular medicines", "text", "name + dose"],
   ["notes", "Medical notes", "text", "e.g. past injuries, surgeries"], ["doctor", "Doctor", "text", "name"], ["doctorPhone", "Doctor's phone", "tel"], ["emergency", "Emergency contact", "text", "name · relation"], ["emergencyPhone", "Emergency phone", "tel"]];
@@ -99,4 +99,5 @@ function loadSnaps() {
   if (!el) return;
   Backup.list().then(list => { el.innerHTML = list.length ? list.map(x => `<div class="row between" style="padding:4px 0"><span>${esc(fmtDate(x.date))} <span class="tiny">(${esc(x.reason)})</span></span><button class="chip" data-act="snapRestore" data-v="${x.date}">Restore</button></div>`).join("") : "None yet. The first one is taken automatically this week."; });
 }
-function viewProfile() { return profileHero() + achievementsCard() + reportsCard() + personalCard() + dataCard() + syncCard(); }
+function viewProfile() { return profileHero() + achievementsCard() + personalCard() + `<button class="btn sec full" data-act="settings">⚙️ Settings</button>`; }
+function viewData() { return dataCard() + syncCard(); }

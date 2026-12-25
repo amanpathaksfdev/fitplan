@@ -4,10 +4,10 @@ function tickRow(el, on) { el.classList.toggle("done", !!on); el.querySelector("
 function openSheet(html) {
   const el = document.getElementById("sheet"), inn = el.querySelector(".sheet:not(.wizsheet) > .in");
   if (inn) { const t = document.createElement("div"); t.innerHTML = html; decorate(t); Morph.into(inn, t.innerHTML); } // already open: update in place, no slide-in again
-  else { el.innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; decorate(el); }
+  else { el.innerHTML = `<div class="sheet" data-act="closeSheet"><div class="in" data-stop>${html}</div></div>`; decorate(el); Router.sheetOpened(); }
   Fig.mount(el);
 }
-function closeSheet() { document.getElementById("sheet").innerHTML = ""; }
+function closeSheet() { document.getElementById("sheet").innerHTML = ""; Router.sheetClosed(); }
 
 function settingsSheet() {
   const t = targets(), plan = P().targets;
@@ -29,8 +29,8 @@ function settingsSheet() {
     <button class="btn" data-act="ics">📅 Add reminders to calendar</button>
     <h3>Step sync</h3><p class="small mut">Apple Health and Google Fit don't let web apps read your steps directly. Use the 2-tap shortcut instead.</p>
     <button class="btn sec" data-act="stepHelp">👟 How to sync steps</button>
-    <h3>Backups & moving to a new phone</h3><p class="small mut">Weekly backups, restore and automatic snapshots are on your Profile page.</p>
-    <button class="btn sec" data-act="tab" data-v="profile">💾 Open Data & backups</button>
+    <h3>Backups & moving to a new phone</h3><p class="small mut">Weekly backups, restore and automatic snapshots are under Me › Data.</p>
+    <button class="btn sec" data-act="tab" data-v="data">💾 Open Data & backups</button>
     <h3>Navigation</h3><label class="small"><input type="checkbox" data-setting="bottomNav" ${S.settings.nav === "bottom" ? "checked" : ""}> Show the bottom tab bar (on by default; the side menu ☰ is always there)</label>
     <h3>Try it out</h3><div class="row wrap"><button class="btn ghost" data-act="demoLoad">Load demo data</button><button class="btn danger" data-act="reset">Reset ${esc(S.active)}'s data</button></div>
     <h3>Install on your phone</h3><p class="small mut"><b>Android (Chrome):</b> ⋮ → <i>Install app</i>. <b>iPhone (Safari):</b> Share → <i>Add to Home Screen</i>.</p>
@@ -79,7 +79,7 @@ function mealSheet(day, i) {
   openSheet(`<h2 style="margin-top:0">✎ ${esc(day)} · ${esc(m.time)}</h2><label class="f">Meal</label><input id="me-meal" value="${esc(m.meal)}">
     <label class="f" style="margin-top:8px">What you eat</label><textarea id="me-desc" rows="3">${esc(m.desc)}</textarea>
     <div class="grid2" style="margin-top:8px"><div><label class="f">kcal</label><input id="me-kcal" type="number" inputmode="numeric" value="${m.kcal}"></div><div><label class="f">Protein (g)</label><input id="me-p" type="number" inputmode="numeric" value="${m.protein}"></div></div>
-    <p class="tiny mut">Tip: search the food list on the Today tab to find calories and protein for your swap.</p>
+    <p class="tiny mut">Tip: search the food list on the Today tab (Add food) to find calories and protein for your swap.</p>
     <div class="row"><button class="btn" data-act="saveMeal">Save</button>${m.edited ? '<button class="btn ghost" data-act="resetMeal">Back to plan</button>' : ""}<button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
 }
 
@@ -132,22 +132,25 @@ function renderChrome() {
   Morph.into(document.getElementById("who"), demoMode
     ? Object.keys(PLAN).map(n => `<button class="${n === S.active ? "on" : ""}" data-act="who" data-v="${n}">${n}</button>`).join("")
     : S.active && PLAN[S.active] ? `<button class="on avbtn" data-act="tab" data-v="profile">${avatarHtml(22)} ${esc(S.active)}</button>` : "");
-  const tabs = NAV_TABS.filter(t => !["profile", "mobility", "posing"].includes(t[0]));
-  Morph.into(document.getElementById("nav"), tabs.map(([id, ic, lb]) => `<button class="${id === UI.tab ? "on" : ""}" data-act="tab" data-v="${id}"><span class="ic">${icon(ic, 22, id === UI.tab ? 2.3 : 1.9)}</span>${lb}</button>`).join(""));
+  UI.last[groupOf(UI.tab).id] = UI.tab;
+  Morph.into(document.getElementById("nav"), NAV_GROUPS.map(g => { const on = g === groupOf(UI.tab); return `<button class="${on ? "on" : ""}" data-act="tab" data-v="${groupTarget(g)}"${on ? ' aria-current="page"' : ""}><span class="ic">${icon(g.ic, 22, on ? 2.3 : 1.9)}</span>${g.lb}</button>`; }).join(""));
   document.body.classList.toggle("bottomnav", S.settings.nav === "bottom");
   const mb = document.querySelector("header .menu"); if (mb) mb.style.visibility = S.active && PLAN[S.active] ? "" : "hidden";
   renderDrawer();
 }
+const VIEWS = { today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing, budget: viewBudget, data: viewData };
 function render() {
   applyTheme(); renderChrome();
   if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
-  if (UI.tab === "money") UI.tab = "health";
+  if (UI.tab === "money") UI.tab = "budget";
+  if (!VIEWS[UI.tab]) UI.tab = "today";
+  Router.sync(); UI.last[groupOf(UI.tab).id] = UI.tab;
   const main = document.getElementById("main");
-  const html = ({ today: viewToday, train: viewTrain, eat: viewEat, body: viewBody, health: viewHealth, stats: viewStats, profile: viewProfile, mobility: viewMobility, posing: viewPosing }[UI.tab] || viewToday)();
+  const html = segBar() + VIEWS[UI.tab]();
   const tmp = document.createElement("div"); tmp.innerHTML = html; decorate(tmp);
   if (UI.lastTab !== UI.tab || !main.firstElementChild) { main.innerHTML = tmp.innerHTML; main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); UI.lastTab = UI.tab; } // new tab: fresh, with the entrance
   else { main.classList.remove("enter"); Morph.into(main, tmp.innerHTML); } // same tab: patch only what changed
-  if (UI.tab === "profile") loadSnaps();
+  if (UI.tab === "data") loadSnaps();
   if (UI.tab === "posing") loadPosePhotos();
   Fig.mount(main); hookLazy(main);
   if (UI.tab === "body") loadPhotos();
@@ -227,7 +230,7 @@ const actions = {
     D().recipes = (D().recipes || []).filter(x => x.id !== r.id).concat([r]); save(); closeSheet(); render(); toast("Recipe saved. It's in food search too");
   },
 
-  qWeigh: () => { UI.tab = "today"; render(); const w = document.querySelector('[data-field="weight"]'); if (w) { w.scrollIntoView({ block: "center" }); w.focus(); } },
+  qWeigh: () => { UI.tab = "today"; UI.open.quick = true; render(); const w = document.querySelector('[data-field="weight"]'); if (w) { w.scrollIntoView({ block: "center" }); w.focus(); } },
   demo: el => demoSheet(el.dataset.ex),
   libraryOpen: () => librarySheet({ mode: "browse", q: "", muscle: "", equip: "" }),
   libMuscle: el => { UI.lib.muscle = UI.lib.muscle === el.dataset.v ? "" : el.dataset.v; librarySheet(); },
@@ -319,7 +322,7 @@ const actions = {
   meal: el => { const l = mutLog(UI.viewDate); l.meals[el.dataset.i] = !l.meals[el.dataset.i]; save(); render(); },
   supp: el => { const l = mutLog(UI.viewDate); l.supps[el.dataset.key] = !l.supps[el.dataset.key]; save(); render(); },
   doneRem: el => {
-    if (el.dataset.kind === "weigh") { UI.tab = "today"; render(); const w = document.querySelector('[data-field="weight"]'); if (w) w.focus(); return; }
+    if (el.dataset.kind === "weigh") { UI.tab = "today"; UI.open.quick = true; render(); const w = document.querySelector('[data-field="weight"]'); if (w) w.focus(); return; }
     if (el.dataset.kind === "water") { const l = mutLog(UI.viewDate); l.water = Math.round(((l.water || 0) + 0.25) * 100) / 100; save(); render(); toast(`💧 ${l.water.toFixed(2)} L today`); return; }
     if (el.dataset.kind === "steps") { actions.pasteSteps(); return; }
     if (el.dataset.kind === "night") { const l = mutLog(UI.viewDate); l.night = Object.assign(l.night || {}, { [el.dataset.i]: true }); save(); render(); toast("🌙 Done. Tomorrow's sorted"); return; }
@@ -330,7 +333,7 @@ const actions = {
     save(); render();
   },
   pasteSteps: () => {
-    const fail = () => { toast("Couldn't read a step count. Type it in the Steps box."); const i = document.querySelector('[data-field="steps"]'); if (i) i.focus(); };
+    const fail = () => { toast("Couldn't read a step count. Type it in the Steps box."); UI.open.quick = true; render(); const i = document.querySelector('[data-field="steps"]'); if (i) i.focus(); };
     if (!navigator.clipboard || !navigator.clipboard.readText) return fail();
     navigator.clipboard.readText().then(txt => {
       const n = parseSteps(txt);
@@ -339,6 +342,7 @@ const actions = {
     }).catch(fail);
   },
   stepHelp: () => openSheet(stepHelpHtml()),
+  addFoodOpen: addFoodSheet,
   addFood: el => {
     const f = recipeFoods().concat(D().customFoods, FOODS).find(x => x.name === el.dataset.name);
     if (!f) return toast("Food not found");
@@ -349,7 +353,7 @@ const actions = {
     if (!name || kcal == null) return toast("Add a food name and its calories");
     const f = { name, serving: "1 serving", kcal, protein: p };
     if (document.getElementById("xf-save").checked) D().customFoods = D().customFoods.filter(x => x.name !== name).concat([f]);
-    addFoodToLog(f, 1); save(); render();
+    addFoodToLog(f, 1); save(); render(); ["xf-name", "xf-kcal", "xf-p"].forEach(i => { const x = document.getElementById(i); if (x) x.value = ""; }); toast(`Added ${f.name}`);
   },
   delExtra: el => { mutLog(UI.viewDate).extra.splice(Number(el.dataset.i), 1); save(); render(); },
   delMyFood: el => { D().customFoods.splice(Number(el.dataset.i), 1); save(); render(); },
@@ -549,3 +553,5 @@ document.addEventListener("change", e => {
   if (el.dataset.personal) { const p = D().personal = D().personal || {}; p[el.dataset.personal] = el.value.trim(); save(); toast("Saved"); }
 });
 
+// Remember which accordions are open (the details element fires "toggle" without bubbling).
+document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.acc) UI.open[d.dataset.acc] = d.open; }, true);

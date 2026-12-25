@@ -165,9 +165,9 @@ function shareWeekText(k) {
 }
 function groupCard() {
   const quick = ["🏋️ Leaving for the gym in 15 min", `⏰ Gym at ${gymAtOn(TODAY)} today?`, "💪 Workout done!", "🥚 Protein target hit", "🛒 Doing the weekly shop", "😴 Rest day for me today"];
-  return `<div class="card"><h2>👥 Group (WhatsApp)</h2><div class="tiny mut" style="margin-bottom:6px">Tap a message: WhatsApp opens with it ready. Pick your FitPlan group and send.</div>
+  return acc("group", "👥 Group (WhatsApp)", `<div class="tiny mut" style="margin-bottom:6px">Tap a message: WhatsApp opens with it ready. Pick your FitPlan group and send.</div>
     <div class="chips">${quick.map(q => `<a class="chip" href="${waLink(q)}" target="_blank" rel="noopener">${esc(q)}</a>`).join("")}</div>
-    <div class="row" style="margin-top:8px"><input id="grp-msg" placeholder="Your own message…"><button class="btn" style="flex:none" data-act="grpSend">Send</button></div></div>`;
+    <div class="row" style="margin-top:8px"><input id="grp-msg" placeholder="Your own message…"><button class="btn" style="flex:none" data-act="grpSend">Send</button></div>`);
 }
 // ---------- daily check-in ----------
 function checkinData(k) {
