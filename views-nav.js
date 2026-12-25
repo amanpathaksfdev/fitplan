@@ -2,7 +2,7 @@
 /* Side menu: a hideable drawer on phones (☰ or swipe from the left edge), docked on wide screens. Add new pages to NAV_GROUPS / NAV_TOOLS. */
 const NAV_GROUPS = [
   { id: "today", ic: "today", lb: "Today", views: [["today", "Today", "today"]] },
-  { id: "eat", ic: "food", lb: "Meals", views: [["eat", "Meals", "food"], ["week", "Plan", "food"], ["recipes", "Recipes", "food"], ["supps", "Supplements", "health"]] },
+  { id: "eat", ic: "food", lb: "Meals", views: [["eat", "Meals", "food"], ["week", "Plan", "food"], ["recipes", "Recipes", "food"], ["supps", "Supps", "health"]] },
   { id: "train", ic: "train", lb: "Train", views: [["train", "Workout", "train"], ["mobility", "Mobility", "stretch"]] },
   { id: "perf", ic: "stats", lb: "Performance", views: [["stats", "Stats", "stats"], ["body", "Progress", "body"]] },
   { id: "me", ic: "user", lb: "Me", views: [["profile", "Profile", "user"], ["posing", "Posing", "pose"], ["health", "Health", "health"], ["budget", "Budget", "₹"], ["data", "Data", "💾"]] },
@@ -17,11 +17,11 @@ function segBar() {
   return `<div class="seg${g.views.length > 3 ? " many" : ""}" role="tablist" aria-label="${g.lb}">${g.views.map(([id, lb]) => `<button class="${id === UI.tab ? "on" : ""}" role="tab" aria-selected="${id === UI.tab}" data-act="tab" data-v="${id}">${lb}</button>`).join("")}</div>`;
 }
 const TIPS = {
-  today: "Your day at a glance. The big card is the one thing to do next. Tap the ring buttons to log water, steps or weight.",
-  eat: "Tap a meal to tick it off. ⇄ Swap gives other options. Plan shows the week, Supplements your daily list.",
-  train: "Today's plan, one exercise at a time: warm-up, muscle activation, lifting, cool-down. Customize swaps exercises. Skip or move reschedules.",
-  perf: "Your trends. Open a section to see its charts, or tap Progress for body photos and measurements.",
-  me: "Your profile and records. Posing is for photos, Data holds your backups.",
+  today: "The big card is your next step. Tap the buttons under the rings to log.",
+  eat: "Tap a meal to tick it off. Swap gives other options.",
+  train: "Warm-up, activation, lifting, cool-down. One exercise at a time.",
+  perf: "Trends in Stats. Photos and measurements are under Progress.",
+  me: "Profile and records. Backups live under Data.",
 };
 function tipBar() {
   const g = groupOf(UI.tab), tips = S.settings.tips || {};

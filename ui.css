@@ -468,3 +468,16 @@ input[type=date], input[type=time] { -webkit-appearance: none; appearance: none;
 .hero1 .h1t, .hero1 .h1tx .small { overflow-wrap: anywhere; text-wrap: balance; }
 .hero1 .h1tx .small { color: rgba(255, 255, 255, .92); }
 .hero1 .h1ic .ico { color: #fff; }
+
+/* v33: audit fixes */
+.tip { padding: 8px 12px; font-size: 12.5px; line-height: 1.35; margin-bottom: 8px; } .tip > span { font-size: 16px; } .tip .chip { padding: 4px 10px; font-size: 12px; }
+.badge, .chip.glasschip { white-space: nowrap; }
+.wocard .exnames { margin-top: 8px; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, .88); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mchips { display: flex; gap: 6px; margin-top: 10px; } .mchips .chip { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: 13px; justify-content: center; text-align: center; }
+.item.meal .ateat { display: flex; align-items: center; gap: 6px; }
+.macover { color: var(--warn); font-weight: 700; }
+.overtxt { color: var(--bad); font-weight: 700; }
+details.acc.attn { box-shadow: none; border: 1px solid var(--line); background: transparent; }
+details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
+.chip.mini { padding: 1px 7px; font-size: 12px; vertical-align: middle; margin-left: 4px; }
+.mchips { gap: 8px; } .mchips .chip { font-size: 12.5px; padding: 8px 4px; }
