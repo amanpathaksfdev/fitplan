@@ -9,6 +9,21 @@ function groceryState() {
   if (g.at && L.addDays(g.at, 6) < TODAY) { g.checked = {}; g.at = null; g.extra = []; } // ticks and recipe extras are for one shopping week
   return g;
 }
+const groceryInfo = () => (D().groceryInfo = D().groceryInfo || {});
+function groceryMeta(k) { const m = groceryInfo()[k]; return m ? [m.brand, m.qty ? `${m.qty} ${m.unit || ""}`.trim() : "", m.price !== "" && m.price != null ? "₹" + Number(m.price).toLocaleString("en-IN") : ""].filter(Boolean).map(esc).join(" · ") : ""; }
+function groceryItemSheet(k) {
+  const it = groceryList().flatMap(c => c.items.map(x => ({ ...x, category: c.category }))).find(x => x.key === k); if (!it) return grocerySheet();
+  const m = groceryInfo()[k] || {}, list = GROC_BRANDS[it.category] || [...new Set(Object.values(GROC_BRANDS).flat())].sort();
+  UI.gKey = k;
+  openSheet(`<div class="row between"><h2 style="margin:0">🛒 ${esc(it.name)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
+    <div class="small mut" style="margin:4px 0">On your list: ${esc(it.text)}</div>
+    <label class="f" style="margin-top:8px">Brand</label>${brandPick("gi-brand", m.brand, list)}
+    <div class="grid2" style="margin-top:8px"><div><label class="f">Quantity bought</label><input id="gi-qty" type="number" inputmode="decimal" min="0" value="${esc(m.qty == null ? "" : m.qty)}" placeholder="e.g. 1"></div>
+      <div><label class="f">Unit</label><select id="gi-unit">${["kg", "g", "L", "ml", "pack", "dozen", "pcs"].map(u => `<option ${(m.unit || "pack") === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
+    <label class="f" style="margin-top:8px">Price paid (₹)</label><input id="gi-price" type="number" inputmode="decimal" min="0" value="${esc(m.price == null ? "" : m.price)}" placeholder="e.g. 62">
+    <div class="tiny mut" style="margin-top:6px">Remembered for next week, so you only type it once.</div>
+    <button class="btn full okb" style="margin-top:12px" data-act="gInfoSave">Save</button>${groceryInfo()[k] ? '<button class="btn full danger" style="margin-top:6px" data-act="gInfoClear">Clear details</button>' : ""}`);
+}
 function groceryList() {
   const extra = (groceryState().extra || []).flatMap(x => x.ing.map(([i, g]) => ["i:" + i, g * x.serv]));
   return Nutrition.groceryList(WEEK.map(wd => dayPlanFor(wd)).concat(extra.length ? [{ meals: [{ abs: true, parts: extra }] }] : []), FOODS.concat(recipeFoods()), groceryState().people);
@@ -27,8 +42,9 @@ function grocerySheet() {
     ${outMeals ? `<div class="tiny mut">${outMeals} eat-out meals this week aren't on the list.</div>` : ""}
     ${(g.extra || []).length ? `<div class="small" style="margin-top:6px"><b>Also from recipes:</b> ${g.extra.map((x, i) => `<span class="chip">${esc(x.name)} ×${x.serv} <button class="chip" style="padding:0 6px" data-act="groceryExtraDel" data-i="${i}">✕</button></span>`).join(" ")}</div>` : ""}
     ${edits ? `<div class="note" style="margin-top:6px">✎ ${edits} meal${edits > 1 ? "s were" : " was"} edited by hand, so ${edits > 1 ? "their" : "its"} ingredients aren't counted. Add them yourself, or use a swap instead.</div>` : ""}
-    ${list.length ? list.map(c => `<h3>${esc(c.category)}</h3>${c.items.map(x => `<div class="item tick ${g.checked[x.key] ? "done" : ""}" data-act="gTick" data-k="${esc(x.key)}"><span class="box">${g.checked[x.key] ? "✅" : "⬜"}</span><div class="body"><b>${esc(x.name)}</b></div><div class="kc">${esc(x.text)}</div></div>`).join("")}`).join("")
+    ${list.length ? list.map(c => `<h3>${esc(c.category)}</h3>${c.items.map(x => `<div class="item tick ${g.checked[x.key] ? "done" : ""}" data-act="gTick" data-k="${esc(x.key)}"><span class="box">${g.checked[x.key] ? "✅" : "⬜"}</span><div class="body"><b>${esc(x.name)}</b>${groceryMeta(x.key) ? `<div class="gmeta">${groceryMeta(x.key)}</div>` : ""}</div><div class="kc">${esc(x.text)}</div><button class="gedit" data-act="gInfo" data-k="${esc(x.key)}" aria-label="Brand and price for ${esc(x.name)}">${groceryInfo()[x.key] ? "✎" : "＋"}</button></div>`).join("")}`).join("")
       : '<div class="note info">Nothing to buy: every meal this week is eaten out.</div>'}
+    ${(() => { const inf = groceryInfo(), pr = all.map(x => inf[x.key]).filter(m => m && m.price !== "" && m.price != null), t = pr.reduce((a, m) => a + Number(m.price), 0); return pr.length ? `<div class="gtotal"><b>₹${t.toLocaleString("en-IN")}</b> <span class="mut">priced so far · ${pr.length} of ${all.length} items</span></div>` : '<div class="tiny mut" style="margin-top:6px">Tap ＋ on an item to add its brand, quantity and price.</div>'; })()}
     <div class="tiny mut" style="margin-top:8px">Not included: spices, salt, ginger-garlic, lemon and coriander (stock up monthly), plus supplements (see Meals › Supplements).</div>
     <div class="row wrap" style="margin-top:10px"><a class="btn okb" href="${waLink(groceryText(list, left && left < all.length))}" target="_blank" rel="noopener">Share on WhatsApp</a>
       <button class="btn ghost" data-act="gCopy">Copy</button>${Object.keys(g.checked).length ? '<button class="btn sec" data-act="gClear">Untick all</button>' : ""}</div>`);

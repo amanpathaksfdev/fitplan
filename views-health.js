@@ -11,31 +11,49 @@ function profileCard() {
     ${(c.notes || []).map(n => `<div class="note ${n.level === "bad" ? "warn" : n.level === "warn" ? "" : "info"}" style="margin-top:8px">${esc(n.text)}</div>`).join("")}</div>`;
 }
 
+const BR_PROT = ["Avvatar", "Dymatize", "Optimum Nutrition (ON)", "MuscleBlaze", "MyProtein", "AS-IT-IS", "HealthKart", "Wellcore", "GNC", "Fit Spark"];
+const BR_VIT = ["HealthKart (HK Vitals)", "Carbamide Forte", "Pure Nutrition", "Himalaya", "Centrum", "Inlife", "TrueBasics", "GNC", "Nordic Naturals", "Cipla", "Sun Pharma", "Mankind", "Abbott"];
+const SUPP_BRANDS = { whey: BR_PROT, plant: BR_PROT, creatine: BR_PROT, vitd: BR_VIT, b12: BR_VIT, omega: BR_VIT, algae: BR_VIT, multi: BR_VIT, magnesium: BR_VIT };
+const GROC_BRANDS = { Protein: ["Licious", "FreshToHome", "Suguna", "Local butcher / shop", "Amul", "Epigamia", "Sundrop"], Dairy: ["Amul", "Mother Dairy", "Nandini", "Milky Mist", "Epigamia", "Heritage", "Local dairy"],
+  "Grains & dals": ["Aashirvaad", "Tata Sampann", "Fortune", "24 Mantra Organic", "India Gate", "Daawat", "Patanjali", "Local shop"], Pantry: ["Fortune", "Saffola", "Dhara", "Amul", "Tata", "Patanjali", "Nestlé", "Local shop"],
+  Vegetables: ["Local vendor", "BigBasket", "Blinkit", "Zepto", "Reliance Fresh"], Fruit: ["Local vendor", "BigBasket", "Blinkit", "Zepto", "Reliance Fresh"], "Snacks & nuts": ["Happilo", "Tata Soulfull", "Nutraj", "Yoga Bar", "RiteBite", "Local shop"] };
+const brandOf = (c, list) => (c && c.brand && !list.includes(c.brand) ? { sel: "__o", other: c.brand } : { sel: (c && c.brand) || "", other: "" });
+/** Brand dropdown with an "Other…" choice that reveals a text box. Read it back with brandVal(id). */
+function brandPick(id, cur, list) {
+  const b = brandOf({ brand: cur }, list);
+  return `<select id="${id}" data-brandsel="${id}"><option value="">Choose a brand</option>${list.map(x => `<option ${b.sel === x ? "selected" : ""}>${esc(x)}</option>`).join("")}<option value="__o" ${b.sel === "__o" ? "selected" : ""}>Other…</option></select>
+    <input id="${id}-o" class="${b.sel === "__o" ? "" : "hide"}" style="margin-top:6px" value="${esc(b.other)}" placeholder="Type the brand name">`;
+}
+function brandVal(id) { const s = document.getElementById(id); if (!s) return ""; if (s.value !== "__o") return s.value; const o = document.getElementById(id + "-o"); return o ? o.value.trim() : ""; }
+
 const SUPP_UNITS = ["tablets", "capsules", "scoops", "ml", "g", "sachets"], SUPP_SLOTS = ["breakfast", "lunch", "dinner", "pre", "post", "bed"];
 function suppCard() {
-  const pr = P().profile || {}, using = pr.supps || [], mine = pr.customSupps || [], n = using.length + mine.length;
+  const pr = P().profile || {}, using = pr.supps || [], mine = pr.customSupps || [], info = pr.suppInfo || {};
   const meta = c => [c.brand, c.qty ? `${c.qty} ${c.unit || ""}`.trim() : "", c.price !== "" && c.price != null ? "₹" + Number(c.price).toLocaleString("en-IN") : ""].filter(Boolean).map(esc).join(" · ");
-  return `<div class="card"><h2>💊 My supplements <button class="chip" data-act="suppEdit" data-i="-1">＋ Add</button></h2>
-    ${n ? using.map(id => { const d = Health.SUPPS.find(x => x.id === id) || {}, m = meta((pr.suppInfo || {})[id] || {});
-      return `<div class="item" data-act="suppEdit" data-id="${id}"><div class="body"><b>${esc(d.name || id)}</b><div class="tiny mut">${esc(d.dose || "")}${m ? " · " + m : ""}</div></div><span class="mut">›</span></div>`; }).join("")
-      + mine.map((c, i) => `<div class="item" data-act="suppEdit" data-i="${i}"><div class="body"><b>${esc(c.name)}</b><div class="tiny mut">${esc(c.slot)}${meta(c) ? " · " + meta(c) : ""}</div></div><span class="mut">›</span></div>`).join("")
-      : `<div class="small mut">Nothing yet. Tap <b>＋ Add</b> to add what you take.</div>`}</div>`;
+  const ess = Health.SUPPS.filter(x => !x.rx);
+  return `<div class="card"><h2>💊 My supplements <button class="chip" data-act="suppEdit" data-i="-1">＋ Add other</button></h2>
+    <div class="tiny mut" style="margin:-4px 0 6px">Tick what you take. Tap a row to add the brand, price and quantity.</div>
+    ${ess.map(d => { const on = using.includes(d.id), m = meta(info[d.id] || {});
+      return `<div class="item ${on ? "" : "dim"}"><button class="suppchk" data-act="suppToggle" data-id="${d.id}" aria-label="${on ? "Stop" : "Take"} ${esc(d.name)}">${chk(on)}</button>
+        <div class="body" data-act="suppEdit" data-id="${d.id}"><b>${esc(d.name)}</b><div class="tiny mut">${m || (on ? "Tap to add brand, price & quantity" : "Not taking")}</div></div><span class="mut" data-act="suppEdit" data-id="${d.id}">›</span></div>`; }).join("")}
+    ${mine.length ? "<h3>Other</h3>" + mine.map((c, i) => `<div class="item" data-act="suppEdit" data-i="${i}"><div class="body"><b>${esc(c.name)}</b><div class="tiny mut">${esc(c.slot)}${meta(c) ? " · " + meta(c) : ""}</div></div><span class="mut">›</span></div>`).join("") : ""}</div>`;
 }
-/** Add or edit a supplement: a custom one by index i, or one chosen at setup by id. */
+/** Add or edit a supplement: a custom one by index i, or an essential by id. */
 function suppSheet(i, id) {
   const pr = P().profile, std = id ? Health.SUPPS.find(x => x.id === id) : null, c = std ? ((pr.suppInfo || {})[id] || {}) : i >= 0 ? (pr.customSupps || [])[i] : null;
-  const v = (f, d = "") => esc(c && c[f] != null ? c[f] : d), isNew = !std && !c;
+  const v = (f, d = "") => esc(c && c[f] != null ? c[f] : d), isNew = !std && !c, taking = std && (pr.supps || []).includes(id);
+  const brands = std ? (SUPP_BRANDS[id] || BR_VIT) : [...new Set([...BR_PROT, ...BR_VIT])].sort();
   UI.suppIdx = i; UI.suppId = id || null;
-  openSheet(`<div class="row between"><h2 style="margin:0">💊 ${isNew ? "Add supplement" : "Supplement details"}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    <label class="f" style="margin-top:8px">Name</label>${std ? `<div class="small"><b>${esc(std.name)}</b> · <span class="mut">${esc(std.dose || "")}</span></div>` : `<input id="sp-name" value="${v("name")}" placeholder="e.g. Vitamin D3">`}
-    <label class="f" style="margin-top:8px">Brand (optional)</label><input id="sp-brand" value="${v("brand")}" placeholder="optional">
+  openSheet(`<div class="row between"><h2 style="margin:0">💊 ${isNew ? "Add supplement" : esc(std ? std.name : "Supplement details")}</h2><button class="chip" data-act="closeSheet">✕</button></div>
+    ${std ? "" : `<label class="f" style="margin-top:8px">Name</label><input id="sp-name" value="${v("name")}" placeholder="e.g. Ashwagandha">`}
+    <label class="f" style="margin-top:8px">Brand</label>${brandPick("sp-brand", c && c.brand, brands)}
     ${std ? "" : `<label class="f" style="margin-top:8px">When do you take it</label><select id="sp-slot">${SUPP_SLOTS.map(s => `<option ${c && c.slot === s ? "selected" : ""}>${s}</option>`).join("")}</select>`}
-    <div class="grid2" style="margin-top:8px"><div><label class="f">Quantity in pack</label><input id="sp-qty" type="number" inputmode="decimal" min="0" value="${v("qty")}" placeholder="optional"></div>
-      <div><label class="f">Unit</label><select id="sp-unit">${SUPP_UNITS.map(u => `<option ${c && c.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
-    <div class="grid2" style="margin-top:8px"><div><label class="f">Price paid (₹)</label><input id="sp-price" type="number" inputmode="decimal" min="0" value="${v("price")}" placeholder="optional"></div>
+    <div class="grid2" style="margin-top:8px"><div><label class="f">Quantity in pack</label><input id="sp-qty" type="number" inputmode="decimal" min="0" value="${v("qty")}" placeholder="e.g. 60"></div>
+      <div><label class="f">Unit</label><select id="sp-unit">${SUPP_UNITS.map(u => `<option ${(c && c.unit ? c.unit : std && ["whey", "plant", "creatine"].includes(id) ? "scoops" : "") === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
+    <div class="grid2" style="margin-top:8px"><div><label class="f">Price paid (₹)</label><input id="sp-price" type="number" inputmode="decimal" min="0" value="${v("price")}" placeholder="e.g. 1499"></div>
       <div><label class="f">Taken per day</label><input id="sp-perday" type="number" inputmode="decimal" min="0" value="${v("perDay")}" placeholder="1"></div></div>
     <div class="tiny mut" style="margin-top:6px">With a price, the Budget tab works out the monthly cost. Without a quantity, the price counts as one month.</div>
-    <button class="btn full okb" style="margin-top:12px" data-act="suppSave">${isNew ? "Add supplement" : "Save"}</button>${isNew ? "" : `<button class="btn full danger" style="margin-top:6px" data-act="suppRemove">Remove</button>`}`);
+    <button class="btn full okb" style="margin-top:12px" data-act="suppSave">${isNew ? "Add supplement" : std && !taking ? "Save & mark as taking" : "Save"}</button>${isNew ? "" : `<button class="btn full danger" style="margin-top:6px" data-act="suppRemove">${std ? "Stop taking" : "Remove"}</button>`}`);
 }
 
 function testsCard() {

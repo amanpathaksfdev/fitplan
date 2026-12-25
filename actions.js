@@ -213,8 +213,8 @@ const actions = {
   suppEdit: el => suppSheet(el.dataset.id ? -1 : Number(el.dataset.i), el.dataset.id),
   suppSave: () => {
     const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, pr = D().profile, sid = UI.suppId;
-    const f = { brand: g("sp-brand"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price"), perDay: g("sp-perday") };
-    if (sid) { (pr.suppInfo = pr.suppInfo || {})[sid] = f; }
+    const f = { brand: brandVal("sp-brand"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price"), perDay: g("sp-perday") };
+    if (sid) { (pr.suppInfo = pr.suppInfo || {})[sid] = f; if (!(pr.supps = pr.supps || []).includes(sid)) { pr.supps.push(sid); if (["whey", "plant"].includes(sid)) D().mealEdits = {}; } }
     else {
       const name = g("sp-name"); if (!name) return toast("Enter a name");
       const list = pr.customSupps = pr.customSupps || [], i = UI.suppIdx, old = i >= 0 ? list[i] : null, rec = { id: old ? old.id : "c" + Date.now(), name, slot: g("sp-slot"), ...f };
@@ -224,7 +224,7 @@ const actions = {
   },
   suppRemove: () => {
     const pr = D().profile;
-    if (UI.suppId) { actions.suppToggle({ dataset: { id: UI.suppId } }); delete (pr.suppInfo || {})[UI.suppId]; closeSheet(); return toast("Removed"); }
+    if (UI.suppId) { if ((pr.supps || []).includes(UI.suppId)) actions.suppToggle({ dataset: { id: UI.suppId } }); delete (pr.suppInfo || {})[UI.suppId]; save(); closeSheet(); render(); return toast("Removed"); }
     pr.customSupps.splice(UI.suppIdx, 1); PLAN[S.active] = buildPlan(pr); save(); closeSheet(); render(); toast("Removed");
   },  recipeOpen: el => { UI.recipeServ = 1; recipeSheet(el.dataset.id); },
   recipeFilter: el => { UI.recipeF = el.dataset.v; document.querySelectorAll('[data-act="recipeFilter"]').forEach(b => b.classList.toggle("sel", b.dataset.v === el.dataset.v)); refreshRecipeList(); },
@@ -493,6 +493,10 @@ const actions = {
   openPrep: () => prepSheet(),
   gTick: el => { const g = groceryState(), k = el.dataset.k; if (g.checked[k]) delete g.checked[k]; else { g.checked[k] = true; g.at = g.at || TODAY; } save(); tickRow(el, g.checked[k]);
     const left = groceryList().flatMap(c => c.items).filter(x => !g.checked[x.key]).length, n = document.getElementById("g-left"); if (n) n.textContent = left; if (!left) { confetti(); toast("All shopping done 🎉"); } },
+  gInfo: el => groceryItemSheet(el.dataset.k),
+  gInfoSave: () => { const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, f = { brand: brandVal("gi-brand"), qty: g("gi-qty"), unit: g("gi-unit"), price: g("gi-price") };
+    if (f.brand || f.qty !== "" || f.price !== "") groceryInfo()[UI.gKey] = f; else delete groceryInfo()[UI.gKey]; save(); grocerySheet(); toast("Saved"); },
+  gInfoClear: () => { delete groceryInfo()[UI.gKey]; save(); grocerySheet(); },
   gPeople: el => { groceryState().people = Number(el.dataset.v); save(); grocerySheet(); },
   gClear: () => { const g = groceryState(); g.checked = {}; g.at = null; save(); grocerySheet(); },
   gCopy: () => { const list = groceryList(); navigator.clipboard.writeText(groceryText(list, false)).then(() => toast("List copied"), () => toast("Couldn't copy")); },
@@ -561,6 +565,7 @@ document.addEventListener("input", e => {
 
 document.addEventListener("change", e => {
   const el = e.target;
+  if (el.dataset.brandsel) { const o = document.getElementById(el.id + "-o"); if (o) { o.classList.toggle("hide", el.value !== "__o"); if (el.value === "__o") o.focus(); } return; }
   if (el.dataset.w === "gymAt") { if (el.value) { UI.wiz.d.gymAt = el.value; UI.wiz.d.gymTime = Sched.bucketOf(el.value); } renderWizard(); return; }
   if (el.dataset.sched === "at") { if (el.value) schedSetAt(el.value); return; }
   if (el.dataset.w) { const f = el.dataset.w; UI.wiz.d[f] = f === "name" || f === "avoid" ? el.value : num(el.value); if (f !== "name" && f !== "avoid") document.getElementById("wizbody").innerHTML = wizardBody(); return; }

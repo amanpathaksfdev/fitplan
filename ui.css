@@ -481,3 +481,18 @@ details.acc.attn { box-shadow: none; border: 1px solid var(--line); background: 
 details.acc.attn > summary { padding-top: 10px; padding-bottom: 10px; }
 .chip.mini { padding: 1px 7px; font-size: 12px; vertical-align: middle; margin-left: 4px; }
 .mchips { gap: 8px; } .mchips .chip { font-size: 12.5px; padding: 8px 4px; }
+/* v34: supplements & grocery details */
+.item.dim .body b { opacity: .7; }
+.suppchk { background: none; border: 0; padding: 4px 8px 4px 0; cursor: pointer; display: flex; align-items: center; min-height: 44px; min-width: 44px; }
+.item .body[data-act] { cursor: pointer; }
+.gmeta { color: var(--mut); font-size: 12px; margin-top: 1px; }
+.gedit { flex: 0 0 auto; background: none; border: 1px solid var(--line); color: var(--mut); border-radius: 999px; min-width: 36px; min-height: 32px; font-size: 13px; padding: 0 8px; cursor: pointer; margin-left: 6px; }
+.gtotal { margin-top: 8px; font-size: 13px; }
+.item.tick, .item:has(.suppchk) { align-items: center; }
+.item:has(.suppchk) > .mut { align-self: center; }
+/* v34: workout card mobility tiles */
+.mchips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mchips .mtile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; white-space: normal; line-height: 1.2; border-radius: 14px; min-height: 64px; }
+.mtile .me { font-size: 18px; } .mtile b { font-size: 13px; font-weight: 700; } .mtile i { font-style: normal; font-size: 11.5px; opacity: .85; }
+.wocard .row .btn.glass { flex: 1 1 0; white-space: nowrap; justify-content: center; }
+.mtile i { color: #fff; }
