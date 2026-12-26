@@ -19,22 +19,27 @@
   const forSlot = slot => ITEMS.filter(x => x.slots.includes(slot));
   const MACROS = ["kcal", "protein", "carbs", "fat", "fiber"];
   const num = v => (Number(v) > 0 ? Number(v) : 0);
-  const scoopText = e => { const it = item(e.id), n = num(e.n), g = num(e.g) || it.g; return `${n === 1 ? "1 scoop" : n + " scoops"} (${Math.round(n * g * 10) / 10} g)`; };
-  const label = e => (isMeal(e) ? e.name : `${item(e.id).name.replace(/ \(.*\)$/, "")} ${scoopText(e)}`);
-  /** What one entry adds: macros for the row, and the caffeine in it. */
-  function macrosOf(e) {
+  /** info = the person's saved product for this powder ({ protein: g per serving, serve: g per scoop }), from the label. */
+  const scoopG = (it, e, info) => num(e.g) || num(info && info.serve) || it.g;
+  const scoopText = (e, info) => { const it = item(e.id), n = num(e.n), g = scoopG(it, e, info); return `${n === 1 ? "1 scoop" : n + " scoops"} (${Math.round(n * g * 10) / 10} g)`; };
+  const label = (e, info) => (isMeal(e) ? e.name : `${item(e.id).name.replace(/ \(.*\)$/, "")} ${scoopText(e, info)}`);
+  /** Protein in one scoop of the saved product, or 0 when the label values are not saved. Only protein powders carry this. */
+  const labelProtein = (it, info) => (it.per.protein && num(info && info.protein) > 0 ? num(info.protein) : 0);
+  /** What one entry adds: macros for the row, and the caffeine in it. A saved label protein rescales the powder's other macros with it. */
+  function macrosOf(e, info) {
     if (isMeal(e)) { const o = {}; MACROS.forEach(k => { o[k] = num(e[k]); }); o.caffeine = 0; return o; }
-    const it = item(e.id), grams = num(e.n) * (num(e.g) || it.g), out = {};
-    MACROS.forEach(k => { out[k] = (it.per[k] || 0) * grams; });
+    const it = item(e.id), grams = num(e.n) * scoopG(it, e, info), out = {}, lp = labelProtein(it, info);
+    const scale = lp ? lp / (num(info.serve) || it.g) / it.per.protein : 1;
+    MACROS.forEach(k => { out[k] = (it.per[k] || 0) * grams * (k === "fiber" ? 1 : scale); });
     out.caffeine = Math.round((it.caf || 0) * grams);
     return out;
   }
   /** The meal row with a slot's scoops added: food-like items join the macros and description, the rest go to the supplement checklist. */
-  function applyStack(m, list) {
+  function applyStack(m, list, infos) {
     const es = (list || []).filter(known);
     if (!es.length) return m;
     const add = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }, food = [], supp = [];
-    es.forEach(e => { const x = macrosOf(e); MACROS.forEach(k => { add[k] += x[k]; }); (isMeal(e) || item(e.id).food ? food : supp).push(label(e)); });
+    es.forEach(e => { const inf = infos && infos[e.id], x = macrosOf(e, inf); MACROS.forEach(k => { add[k] += x[k]; }); (isMeal(e) || item(e.id).food ? food : supp).push(label(e, inf)); });
     const ids = es.map(e => e.id);
     const old = String(m.supp || "").split(" · ").filter(s => s && !(ids.includes("creatine") && /creatine/i.test(s)));
     const out = { ...m, supp: old.concat(supp).join(" · "), gymStack: true };
@@ -43,6 +48,35 @@
     return out;
   }
   const caffeineMg = list => (list || []).reduce((a, e) => a + (known(e) ? macrosOf(e).caffeine : 0), 0);
+  const POWDERS = ["whey", "plant"];
+
+  /** Timing and evidence for the supplements people pick in setup (the ones the gym catalogue above does not cover). */
+  const SUPP_NOTES = {
+    multi: "With a meal that has some fat, so vitamins A, D, E and K absorb. Mostly insurance in a calorie deficit; little extra benefit if your diet is varied (NIH ODS).",
+    vitd: "Fat-soluble, so take it with your biggest meal. A weekly 60,000 IU dose is taken on one day, not daily. Dose by blood test (NIH ODS; Endocrine Society 2011).",
+    b12: "Time of day does not matter, so tie it to breakfast. 500–1,000 mcg by mouth corrects low B12, even when absorption is a little reduced (NIH ODS; Cochrane 2018).",
+    omega: "Take with a meal that has some fat, which raises absorption versus an empty stomach. About 1 g EPA+DHA a day is the usual dose (NIH ODS).",
+    algae: "Take with a meal that has some fat. 400–600 mg DHA from algae matches the omega-3 you would get from fish (NIH ODS).",
+    magnesium: "200–350 mg at bedtime. Benefit for sleep is modest and mostly seen where intake is low. Above 350 mg a day from supplements can loosen the stomach (NIH ODS).",
+    iron: "Only on a doctor's advice. Keep it 2 h away from tea, coffee and calcium, and take it with a vitamin C food. Too much iron is harmful (NIH ODS).",
+    folate: "400 mcg daily, started at least a month before trying for a baby. Time of day does not matter (CDC).",
+    calcium: "No more than about 500 mg at a time, and not with iron. Calcium carbonate needs a meal to absorb (NIH ODS).",
+    shilajit: "Optional, small studies only. Check uric acid first and buy only lab-tested, purified resin.",
+    ashwagandha: "300–600 mg a day. Small trials show less stress and better sleep in 8 weeks, so take it with dinner. Stop and see a doctor if you have thyroid or liver problems or are pregnant.",
+    electrolytes: "Only worth it in long or very sweaty sessions. Sip during training; ordinary sessions need just water (ACSM 2016).",
+  };
+  const suppNote = id => SUPP_NOTES[id] || "Take at the time you chose. Check the label and ask your doctor if you are unsure.";
+  /** Supplements that fight each other when taken in the same slot. items = [{ id, slot }]; returns warning texts. */
+  function suppClash(items) {
+    const at = {}; (items || []).forEach(x => { (at[x.slot] = at[x.slot] || []).push(x.id); });
+    const out = [];
+    Object.keys(at).forEach(s => {
+      const ids = at[s];
+      if (ids.includes("iron") && ids.includes("calcium")) out.push("Iron and calcium compete for absorption. Move one to a different meal.");
+      if (ids.includes("iron") && ids.includes("multi")) out.push("A multivitamin's calcium and zinc can block iron. Take them at different meals.");
+    });
+    return out;
+  }
   /** Row indexes in a gym day's meals: the row just before training, the pre-gym snack (food), and the post-gym row. -1 when absent. */
   function rows(meals) {
     const ok = (m, re) => m && !m.hidden && re.test(m.meal), find = re => meals.findIndex(m => ok(m, re));
@@ -91,6 +125,6 @@
     return out.sort((a, b) => a.score - b.score);
   }
 
-  const api = { ITEMS, item, isMeal, rows, forSlot, macrosOf, applyStack, label, scoopText, caffeineMg, caffeineNote, sessionLoad, preTarget, rankPre };
+  const api = { POWDERS, SUPP_NOTES, suppNote, suppClash, labelProtein, ITEMS, item, isMeal, rows, forSlot, macrosOf, applyStack, label, scoopText, caffeineMg, caffeineNote, sessionLoad, preTarget, rankPre };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Gym = api;
 })(typeof window !== "undefined" ? window : globalThis);

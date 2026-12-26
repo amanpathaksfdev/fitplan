@@ -32,7 +32,8 @@ function foodBudget(prof) {
 /** Budget rows for the supplements the person takes: only those where they entered a price. Nothing is pre-filled. */
 function suppBudget(prof) {
   const info = id => (prof.customSupps || []).find(c => c.id === id) || (prof.suppInfo || {})[id] || {};
-  const all = (prof.supps || []).map(id => { const s = Health.SUPPS.find(x => x.id === id); return s && { id, name: s.name, take: s.dose }; }).filter(Boolean)
+  const gymIds = typeof Gym !== "undefined" ? Gym.ITEMS.map(x => x.id).filter(id => !(prof.supps || []).includes(id) && Number(info(id).price) > 0) : [];
+  const all = (prof.supps || []).concat(gymIds).map(id => { const s = Health.SUPPS.find(x => x.id === id) || (typeof Gym !== "undefined" && Gym.item(id)); return s && { id, name: s.name, take: s.dose || "" }; }).filter(Boolean)
     .concat((prof.customSupps || []).map(c => ({ id: c.id, name: c.name, take: c.slot })));
   return all.map(s => {
     const i = info(s.id), price = Number(i.price), qty = Number(i.qty) > 0 ? Number(i.qty) : 0, doses = Number(i.perDay) > 0 ? Number(i.perDay) : 1, per = i.per || (s.id === "vitd" ? "week" : "day"), perDay = per === "week" ? doses / 7 : doses;
@@ -44,7 +45,8 @@ function suppBudget(prof) {
 /** Puts each supplement on the right meal row (adding pre-gym / bedtime rows when needed). */
 function placeSupplements(meals, prof, gymDay, wd) {
   const supps = (prof.supps || []).concat((prof.customSupps || []).map(c => c.id)), label = id => SUPP_LABEL[id] || ((prof.customSupps || []).find(c => c.id === id) || {}).name || id;
-  const slotOf = id => (Health.SUPPS.find(s => s.id === id) || (prof.customSupps || []).find(c => c.id === id) || {}).slot || "breakfast";
+  const mine = id => ((prof.suppInfo || {})[id] || {}).slot;
+  const slotOf = id => (Health.SUPPS.find(s => s.id === id) || {}).slot === "weekly" ? "weekly" : mine(id) || (Health.SUPPS.find(s => s.id === id) || (prof.customSupps || []).find(c => c.id === id) || {}).slot || "breakfast";
   const find = re => meals.find(m => re.test(m.meal));
   const late = prof.gymTime === "late";
   supps.forEach(id => {

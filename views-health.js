@@ -43,6 +43,7 @@ function suppNeedCard(skippable) {
     <div class="chips">${list.map(u => `<button class="chip needchip" data-act="suppEdit" ${u.i >= 0 ? `data-i="${u.i}"` : `data-id="${esc(u.id)}"`}>● ${esc(u.name)}</button>`).join("")}</div></div>`;
 }
 const SUPP_DISCLAIMER = '<div class="tiny mut suppdisc">⚠️ FitPlan is not medical advice. Supplement suggestions, doses and the vitamin D course are general information only. Check with your doctor before starting, changing or stopping any supplement, especially with a health condition, medicines, pregnancy or a planned blood test.</div>';
+const SUPP_UNIT_OF = { whey: "scoops", plant: "scoops", creatine: "scoops", citrulline: "scoops", bcaa: "scoops", preworkout: "scoops", multi: "tablets", b12: "tablets", magnesium: "tablets", ashwagandha: "capsules", algae: "capsules", omega: "softgels", vitd: "softgels", shilajit: "g", electrolytes: "sachets", iron: "tablets", folate: "tablets", calcium: "tablets" };
 const SUPP_UNITS = ["tablets", "capsules", "softgels", "scoops", "ml", "g", "sachets"], SUPP_SLOTS = ["breakfast", "lunch", "dinner", "pre", "post", "bed"];
 function suppCard() {
   const pr = P().profile || {}, using = pr.supps || [], mine = pr.customSupps || [], info = pr.suppInfo || {};
@@ -60,16 +61,19 @@ function suppSheet(i, id) {
   const pr = P().profile, std = id ? Health.SUPPS.find(x => x.id === id) : null, c = std ? ((pr.suppInfo || {})[id] || {}) : i >= 0 ? (pr.customSupps || [])[i] : null;
   const v = (f, d = "") => esc(c && c[f] != null ? c[f] : d), isNew = !std && !c, taking = std && (pr.supps || []).includes(id);
   const brands = std ? (SUPP_BRANDS[id] || BR_VIT) : [...new Set([...BR_PROT, ...BR_VIT])].sort();
-  UI.suppIdx = i; UI.suppId = id || null;
+  UI.suppIdx = i; UI.suppId = id || null; UI.suppWarned = false;
   openSheet(`<div class="row between"><h2 style="margin:0">💊 ${isNew ? "Add supplement" : esc(std ? std.name : "Supplement details")}</h2><button class="chip" data-act="closeSheet">✕</button></div>
     ${std ? "" : `<label class="f" style="margin-top:8px">Name</label><input id="sp-name" value="${v("name")}" placeholder="e.g. Ashwagandha">`}
     <label class="f" style="margin-top:8px">Brand</label>${brandPick("sp-brand", c && c.brand, brands)}
     ${std ? "" : `<label class="f" style="margin-top:8px">When do you take it</label><select id="sp-slot">${SUPP_SLOTS.map(s => `<option ${c && c.slot === s ? "selected" : ""}>${s}</option>`).join("")}</select>`}
-    <div class="grid2" style="margin-top:8px"><div><label class="f">Quantity in pack</label><input id="sp-qty" type="number" inputmode="decimal" min="0" value="${v("qty")}" placeholder="e.g. 60"></div>
-      <div><label class="f">Unit</label><select id="sp-unit">${SUPP_UNITS.map(u => `<option ${(c && c.unit ? c.unit : std && ["whey", "plant", "creatine"].includes(id) ? "scoops" : "") === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
+    <div class="grid2" style="margin-top:8px"><div><label class="f">How many in the pack</label><input id="sp-qty" type="number" inputmode="decimal" min="0" value="${v("qty")}" placeholder="e.g. 60"></div>
+      <div><label class="f">Unit</label><select id="sp-unit">${SUPP_UNITS.map(u => `<option ${(c && c.unit ? c.unit : (SUPP_UNIT_OF[id] || "")) === u ? "selected" : ""}>${u}</option>`).join("")}</select></div></div>
     <div class="grid2" style="margin-top:8px"><div><label class="f">Price paid (₹)</label><input id="sp-price" type="number" inputmode="decimal" min="0" value="${v("price")}" placeholder="e.g. 1499"></div>
       <div><label class="f">How often</label><div class="row" style="gap:6px"><input id="sp-perday" type="number" inputmode="decimal" min="0" value="${v("perDay")}" placeholder="1" style="min-width:0"><select id="sp-per">${[["day", "/ day"], ["week", "/ week"]].map(([k, l]) => `<option value="${k}" ${(c && c.per ? c.per : id === "vitd" ? "week" : "day") === k ? "selected" : ""}>${l}</option>`).join("")}</select></div></div></div>
-    <div class="tiny mut" style="margin-top:6px">With a price, the Budget tab works out the monthly cost. Without a quantity, the price counts as one month.${id === "vitd" ? " Vitamin D3 60K is usually 1 per week." : ""}</div>
+    ${["whey", "plant"].includes(id) ? `<div class="grid2" style="margin-top:8px"><div><label class="f">Protein per scoop (g)</label><input id="sp-prot" type="number" inputmode="decimal" min="0" value="${v("protein")}" placeholder="from the label"></div>
+      <div><label class="f">Scoop size (g)</label><input id="sp-serve" type="number" inputmode="decimal" min="0" value="${v("serve")}" placeholder="from the label"></div></div>` : ""}
+    <div style="margin-top:8px"><label class="f">Pack opened on</label><input id="sp-opened" type="date" max="${TODAY}" value="${esc(((D().purchases || {})[id || (c && c.id)]) || (isNew || !c || !c.price ? TODAY : ""))}"></div>
+    <div class="tiny mut" style="margin-top:6px">Pick the unit that matches the pack: scoops for powders, tablets, capsules or softgels for pills, sachets for ORS. The date starts your restock countdown. With a price, the Budget tab works out the monthly cost. Without a quantity, the price counts as one month.${id === "vitd" ? " Vitamin D3 60K is usually 1 per week." : ""}</div>
     ${SUPP_DISCLAIMER}
     <button class="btn full okb" style="margin-top:12px" data-act="suppSave">${isNew ? "Add supplement" : std && !taking ? "Save & mark as taking" : "Save"}</button>${isNew ? "" : `<button class="btn full danger" style="margin-top:6px" data-act="suppRemove">${std ? "Stop taking" : "Remove"}</button>`}`);
 }

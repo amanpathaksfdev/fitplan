@@ -320,11 +320,16 @@ const actions = {
   suppSave: () => {
     const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, pr = D().profile, sid = UI.suppId;
     const f = { brand: brandVal("sp-brand"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price"), perDay: g("sp-perday"), per: g("sp-per") || "day" };
-    if (sid) { (pr.suppInfo = pr.suppInfo || {})[sid] = f; if (!(pr.supps = pr.supps || []).includes(sid)) { pr.supps.push(sid); if (["whey", "plant"].includes(sid)) D().mealEdits = {}; } }
+    const first = sid ? !(pr.suppInfo || {})[sid] && !(pr.supps || []).includes(sid) : UI.suppIdx < 0;
+    if (first && !(Number(f.qty) > 0 && Number(f.price) > 0) && !UI.suppWarned) { UI.suppWarned = true; return toast("Add the pack size and price so Budget and Restock work. Tap Save again to skip."); }
+    UI.suppWarned = false;
+    const opened = g("sp-opened"), keep = id => { if (opened) (D().purchases = D().purchases || {})[id] = opened; };
+    if (sid) { keep(sid); if (document.getElementById("sp-prot")) { f.protein = g("sp-prot"); f.serve = g("sp-serve"); } (pr.suppInfo = pr.suppInfo || {})[sid] = { ...(pr.suppInfo[sid] || {}), ...f }; if (!(pr.supps = pr.supps || []).includes(sid)) { pr.supps.push(sid); if (["whey", "plant"].includes(sid)) D().mealEdits = {}; } }
     else {
       const name = g("sp-name"); if (!name) return toast("Enter a name");
       const list = pr.customSupps = pr.customSupps || [], i = UI.suppIdx, old = i >= 0 ? list[i] : null, rec = { id: old ? old.id : "c" + Date.now(), name, slot: g("sp-slot"), ...f };
       if (old) list[i] = rec; else list.push(rec);
+      keep(rec.id);
     }
     PLAN[S.active] = buildPlan(pr); save(); closeSheet(); render(); toast("Saved");
   },

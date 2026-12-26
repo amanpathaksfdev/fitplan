@@ -82,8 +82,9 @@ function withGymStack(meals, gym) {
   if (!gym || !st || !(st.pre || []).concat(st.post || []).length) return meals;
   const r = Gym.rows(meals), cr = (st.pre || []).concat(st.post || []).some(e => e.id === "creatine" && e.n > 0);
   const out = cr ? meals.map(m => (/creatine/i.test(m.supp || "") ? { ...m, supp: m.supp.split(" · ").filter(s => !/creatine/i.test(s)).join(" · ") } : m)) : meals.slice();
-  if (r.pre >= 0) out[r.pre] = Gym.applyStack(out[r.pre], st.pre);
-  if (r.post >= 0) out[r.post] = Gym.applyStack(out[r.post], st.post);
+  const inf = (P() && P().profile && P().profile.suppInfo) || {};
+  if (r.pre >= 0) out[r.pre] = Gym.applyStack(out[r.pre], st.pre, inf);
+  if (r.post >= 0) out[r.post] = Gym.applyStack(out[r.post], st.post, inf);
   return out;
 }
 /** Your own meal times win over the schedule: D().mealTimes[weekday][row] (every such weekday) and D().mealMove[date][row] (one day). */

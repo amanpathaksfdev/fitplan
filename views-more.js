@@ -96,7 +96,7 @@ function loadPhotos() {
 function proteinValueCard() {
   const inf = (typeof groceryInfo === "function" ? groceryInfo() : {}), ING = Nutrition.INGREDIENTS, pr = P().profile || {};
   const foods = Protein.foods(Object.entries(inf).filter(([k]) => ING[k]).map(([k, m]) => ({ key: k, name: ING[k][0], brand: m.brand, price: m.price, qty: m.qty, unit: m.unit, per100: ING[k][2] })));
-  const powders = Protein.powders(["whey", "plant"].filter(id => (pr.suppInfo || {})[id]).map(id => { const m = pr.suppInfo[id]; return { key: id, name: id === "whey" ? "Whey protein" : "Plant protein", brand: m.brand, price: m.price, qty: m.qty, unit: m.unit, perServing: 24 }; }));
+  const powders = Protein.powders(["whey", "plant"].filter(id => (pr.suppInfo || {})[id]).map(id => { const m = pr.suppInfo[id]; return { key: id, name: id === "whey" ? "Whey protein" : "Plant protein", brand: m.brand, price: m.price, qty: m.qty, unit: m.unit, perServing: Number(m.protein) > 0 ? Number(m.protein) : 24 }; }));
   const rows = Protein.rank(foods, powders);
   if (!rows.length) return `<div class="card"><h2>💪 Protein value</h2><div class="small mut">See what 25 g of protein costs from each thing you buy. Add a price and quantity to your groceries (Meals › Grocery list) or whey (Meals › Supps), then compare here.</div></div>`;
   const max = rows[rows.length - 1].per25;

@@ -27,11 +27,44 @@ function fuelPlan(k) {
 }
 const topRow = (x, n) => `<div class="item"><div class="body"><b>${foodIcon(x.c.name)}${esc(x.c.name)}</b><div class="tiny mut">${esc(x.c.serving || "")} · ${Math.round(x.c.kcal)} kcal · ${x.tags.map(esc).join(" · ")}</div></div><button class="btn sm okb" data-act="fuelPick" data-k="${n}">Add</button></div>`;
 
+const gymInfo = id => ((P().profile || {}).suppInfo || {})[id] || {};
+const SLOT_NAME = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", pre: "Before gym", post: "After gym", bed: "Bedtime" };
+/** Brand, label protein (powders), pack size and price of a gym supplement: a summary once saved, the form until then. Same record as Supps, so the Budget and Restock tracker pick it up. */
+function gymProduct(it, info) {
+  const id = it.id, powder = Gym.POWDERS.includes(id), ok = info.brand && (!powder || Number(info.protein) > 0), unit = info.unit || "scoops";
+  const bits = [powder ? `${info.protein} g protein per ${info.serve || it.g} g scoop` : "", info.qty ? `${info.qty} ${unit}` : "", Number(info.price) > 0 ? "₹" + Number(info.price).toLocaleString("en-IN") : ""].filter(Boolean).map(esc);
+  if (ok && UI.gymEditProd !== id) return `<div class="tiny" style="margin-top:4px">🏷 ${esc(info.brand)}${bits.length ? " · " + bits.join(" · ") : ""}${Number(info.price) > 0 ? "" : " " + needTag} <button class="chip mini" data-act="gymProd" data-id="${id}">Edit</button></div>`;
+  const opened = (D().purchases || {})[id] || TODAY;
+  return `<div class="note info" style="margin-top:6px"><div class="small"><b>Which ${esc(it.name.replace(/ \(.*\)$/, "").toLowerCase())} do you use?</b></div><div class="tiny mut" style="margin:2px 0 6px">Asked once. Copy from the pack so counts and costs are exact. It also goes to your Budget and Restock.</div>
+    ${brandPick("gb-brand-" + id, info.brand, SUPP_BRANDS[id] || BR_PROT)}
+    ${powder ? `<div class="grid2" style="margin-top:6px"><div><label class="f">Protein per scoop (g)</label><input id="gb-prot-${id}" type="number" inputmode="decimal" min="1" max="100" value="${esc(info.protein || "")}" placeholder="e.g. 24"></div>
+      <div><label class="f">Scoop size (g)</label><input id="gb-serve-${id}" type="number" inputmode="decimal" min="1" max="100" value="${esc(info.serve || "")}" placeholder="e.g. ${it.g}"></div></div>` : ""}
+    <div class="grid2" style="margin-top:6px"><div><label class="f">Scoops in the pack</label><input id="gb-qty-${id}" type="number" inputmode="decimal" min="0" value="${esc(info.qty || "")}" placeholder="e.g. 60"></div>
+      <div><label class="f">Price paid (₹)</label><input id="gb-price-${id}" type="number" inputmode="decimal" min="0" value="${esc(info.price || "")}" placeholder="e.g. 2499"></div></div>
+    <label class="f" style="margin-top:6px">Pack opened on</label><input id="gb-open-${id}" type="date" value="${esc(opened)}" max="${TODAY}">
+    <button class="btn sm okb" style="margin-top:8px" data-act="gymProdSave" data-id="${id}">Save</button></div>`;
+}
+/** The supplements from setup (and ones added later) with the time each is taken and why, so they sit in one place with the gym stack. */
+function gymDaily(k, dp) {
+  const pr = P().profile || {}, taking = pr.supps || [], custom = pr.customSupps || [], gymIds = Gym.ITEMS.map(x => x.id);
+  const list = taking.filter(id => !gymIds.includes(id) && !Gym.POWDERS.includes(id)).map(id => Health.SUPPS.find(s => s.id === id)).filter(Boolean)
+    .map(s => ({ id: s.id, name: s.name, slot: s.slot === "weekly" ? "weekly" : gymInfo(s.id).slot || s.slot, label: SUPP_LABEL[s.id] || s.name, note: Gym.suppNote(s.id) }))
+    .concat(custom.map((c, i) => ({ id: c.id, name: c.name, slot: c.slot, label: c.name, note: "Your own. Take it at the time you chose and follow the label.", i })));
+  const timeOf = s => { const m = dp.meals.find(x => (x.supp || "").split(" · ").includes(s.label)); return m ? m.time : ""; };
+  const clash = Gym.suppClash(list.map(s => ({ id: s.id, slot: s.slot })));
+  const add = Health.SUPPS.filter(s => !s.rx && !taking.includes(s.id) && !gymIds.includes(s.id) && !Gym.POWDERS.includes(s.id));
+  return `<div class="small" style="margin:14px 0 4px"><b>Your other supplements</b> <span class="tiny mut">picked in setup</span></div>
+    ${list.length ? list.map(s => `<div class="item"><div class="body"><b>${esc(s.name)}</b> <span class="tiny" style="color:var(--ok)">${s.slot === "weekly" ? "Sundays · with dinner" : (timeOf(s) ? timeOf(s) + " · " : "") + esc(SLOT_NAME[s.slot] || s.slot)}</span><div class="tiny mut">${esc(s.note)}</div></div>
+      ${s.slot === "weekly" ? "" : `<select data-sslot="${esc(s.id)}" aria-label="When to take ${esc(s.name)}" style="width:104px;font-size:13px">${Object.keys(SLOT_NAME).map(x => `<option value="${x}" ${s.slot === x ? "selected" : ""}>${SLOT_NAME[x]}</option>`).join("")}</select>`}</div>`).join("") : `<div class="tiny mut">None yet. Add a multivitamin or others below.</div>`}
+    ${clash.map(c => `<div class="note warn" style="margin-top:6px">${esc(c)}</div>`).join("")}
+    ${add.length ? `<details style="margin-top:6px"><summary class="tiny mut">Add from the list</summary><div class="chips" style="margin-top:6px">${add.map(s => `<button class="chip" data-act="suppEdit" data-id="${esc(s.id)}">＋ ${esc(s.name.replace(/ \(.*\)$/, ""))}</button>`).join("")}</div></details>` : ""}`;
+}
+
 function gymEntryRow(role, it, e) {
-  const m = e ? Gym.macrosOf(e) : null, bits = e ? [m.kcal >= 5 ? `+${Math.round(m.kcal)} kcal` : "", m.protein >= 1 ? `+${Math.round(m.protein)} g protein` : "", m.caffeine ? `${m.caffeine} mg caffeine` : ""].filter(Boolean) : [];
+  const info = gymInfo(it.id), m = e ? Gym.macrosOf(e, info) : null, bits = e ? [m.kcal >= 5 ? `+${Math.round(m.kcal)} kcal` : "", m.protein >= 1 ? `+${Math.round(m.protein)} g protein` : "", m.caffeine ? `${m.caffeine} mg caffeine` : ""].filter(Boolean) : [];
   return `<div class="item gymsup"><div class="body"><b>${esc(it.name)}</b><div class="tiny mut">${esc(it.ev)}</div>
-    ${e ? `<div class="tiny"><b>${esc(Gym.scoopText(e))}</b>${bits.length ? " · " + bits.join(" · ") : ""}</div><label class="tiny mut">Scoop size <input type="number" inputmode="decimal" min="1" max="100" step="0.5" data-gsz="${role}|${it.id}" value="${e.g || it.g}" style="width:62px;padding:4px 6px;font-size:14px"> g</label>` : ""}</div>
-    <div class="stepper"><button data-act="gymQty" data-r="${role}" data-id="${it.id}" data-d="-0.5" aria-label="Less">−</button><span class="v">${e ? e.n : 0}</span><button data-act="gymQty" data-r="${role}" data-id="${it.id}" data-d="0.5" aria-label="More">+</button></div></div>`;
+    ${e ? `<div class="tiny"><b>${esc(Gym.scoopText(e, info))}</b>${bits.length ? " · " + bits.join(" · ") : ""}</div><label class="tiny mut">Scoop size <input type="number" inputmode="decimal" min="1" max="100" step="0.5" data-gsz="${role}|${it.id}" value="${e.g || info.serve || it.g}" style="width:62px;padding:4px 6px;font-size:14px"> g</label>` : ""}</div>
+    <div class="stepper"><button data-act="gymQty" data-r="${role}" data-id="${it.id}" data-d="-0.5" aria-label="Less">−</button><span class="v">${e ? e.n : 0}</span><button data-act="gymQty" data-r="${role}" data-id="${it.id}" data-d="0.5" aria-label="More">+</button></div></div>${e ? gymProduct(it, info) : ""}`;
 }
 
 function gymSheet(role) {
@@ -55,7 +88,8 @@ function gymSheet(role) {
   }
   body += `<div class="small" style="margin:12px 0 4px"><b>Supplements ${role === "pre" ? "before" : "after"} the session</b></div>${Gym.forSlot(role).map(it => gymEntryRow(role, it, st.find(e => e.id === it.id))).join("")}
     ${caf ? `<div class="note warn" style="margin-top:8px">${esc(caf)}</div>` : ""}
-    <button class="btn sec full" style="margin-top:8px" data-act="gymOther">＋ Another supplement</button>
+    ${gymDaily(k, dp)}
+    <button class="btn sec full" style="margin-top:8px" data-act="gymOther">＋ Add your own supplement</button>
     <div class="tiny mut" style="margin-top:8px">Scoops count in the meal's calories and protein, and tick off in Supps. They apply to every training day.</div>`;
   openSheet(`<div class="row between"><div><div class="tiny mut">${esc(wo.title)} · ${esc(gymAtOn(k))} · ${esc(m.time)}</div><h2 style="margin:2px 0">${role === "pre" ? "⚡ Before your session" : "💪 After your session"}</h2></div><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>${body}`);
 }
@@ -64,6 +98,17 @@ function gymChanged() { save(); render(); gymSheet(UI.gymRole); }
 Object.assign(actions, {
   gymOpen: el => gymSheet(el.dataset.r),
   gymOther: () => suppSheet(-1),
+  gymProd: el => { UI.gymEditProd = el.dataset.id; gymSheet(UI.gymRole); },
+  gymProdSave: el => {
+    const id = el.dataset.id, g = x => { const n = document.getElementById(x + id); return n ? n.value.trim() : ""; }, powder = Gym.POWDERS.includes(id), prot = Number(g("gb-prot-")), serve = Number(g("gb-serve-"));
+    if (powder && !(prot > 0 && prot <= 100)) return toast("Enter the protein per scoop from the label");
+    const brand = brandVal("gb-brand-" + id);
+    if (!brand) return toast("Choose the brand");
+    const pr = D().profile, info = (pr.suppInfo = pr.suppInfo || {}), old = info[id] || {}, open = g("gb-open-");
+    info[id] = { ...old, brand, unit: old.unit || "scoops", qty: g("gb-qty-"), price: g("gb-price-"), perDay: old.perDay || "", per: old.per || "day", ...(powder ? { protein: prot, serve: serve > 0 ? serve : "" } : {}) };
+    if (open) (D().purchases = D().purchases || {})[id] = open;
+    PLAN[S.active] = buildPlan(pr); UI.gymEditProd = null; save(); render(); gymSheet(UI.gymRole); toast("Saved");
+  },
   gymQty: el => {
     const role = el.dataset.r, list = gymStack()[role], it = Gym.item(el.dataset.id);
     let e = list.find(x => x.id === it.id);
@@ -86,6 +131,12 @@ Object.assign(actions, {
   fuelClear: () => { gymStack().pre = gymStack().pre.filter(x => !Gym.isMeal(x)); UI.gymRole = "pre"; gymChanged(); },
 });
 document.addEventListener("change", e => {
+  const sid = e.target.dataset && e.target.dataset.sslot;
+  if (sid) {
+    const pr = D().profile, c = (pr.customSupps || []).find(x => x.id === sid);
+    if (c) c.slot = e.target.value; else ((pr.suppInfo = pr.suppInfo || {})[sid] = pr.suppInfo[sid] || {}).slot = e.target.value;
+    PLAN[S.active] = buildPlan(pr); gymChanged(); return toast(`${SLOT_NAME[e.target.value]}`);
+  }
   const key = e.target.dataset && e.target.dataset.gsz;
   if (!key) return;
   const [role, id] = key.split("|"), x = gymStack()[role].find(s => s.id === id), g = Number(e.target.value);
