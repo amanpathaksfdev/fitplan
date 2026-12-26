@@ -9,9 +9,8 @@ function viewWeek() {
     ${kpi("Fat", (ct.fat || 0) + " g", "")}${kpi("Fiber", (ct.fiber || 0) + " g", "")}${kpi("Water", ct.water + " L", "")}</div></div>`;
   h += moneyStrip(dk) + `<div class="card"><h2>🍽️ Meal plan</h2><div class="chips" style="margin-bottom:8px">${WEEK.map(d => `<button class="chip ${d === dk ? "sel" : ""}" data-act="eatDay" data-v="${d}">${d}</button>`).join("")}</div>
     <div class="small mut">${esc(dp.title)} · ${esc(dp.tag)} · planned ${total.kcal} kcal / ${total.p} g protein${dayMealCost(dk) ? ` · ≈ ${inr(dayMealCost(dk))}` : ""} · tap a meal for its recipe and swaps</div>
-    ${dp.meals.map((m, i) => (m.kcal || m.protein) ? `<div class="item" data-act="mealDetail" data-day="${dk}" data-i="${i}"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}
-      <div class="small">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}${recipeChips(m)}</div><div class="kc">${m.kcal} kcal<br>P ${m.protein} · C ${m.carbs || 0} · F ${m.fat || 0}${costChip(m)}</div>
-      <button class="chip" data-act="editMeal" data-day="${dk}" data-i="${i}">✎</button></div>` : "").join("")}</div>`;
+    ${dp.meals.map((m, i) => (m.kcal || m.protein) ? `<div class="item" data-act="mealDetail" data-day="${dk}" data-i="${i}"><div class="t">${esc(m.time)}</div><div class="body"><div class="row between wkh"><b>${esc(m.meal)}${m.edited ? ' <span class="badge">edited</span>' : ""}</b><button class="chip mini" data-act="editMeal" data-day="${dk}" data-i="${i}" aria-label="Edit by hand">✎</button></div>
+      <div class="small">${esc(m.desc)}</div><div class="tiny wkm"><b>${m.kcal} kcal</b> · P ${m.protein} · C ${m.carbs || 0} · F ${m.fat || 0}${mealCostShown(m) > 0 ? ` · ≈ ${inr(mealCostShown(m))}` : ""}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}${recipeChips(m)}</div></div>` : "").join("")}</div>`;
   const days = Array.from({ length: 7 }, (_, i) => L.addDays(UI.viewDate, i - 6));
   const rows = days.map(k => ({ k, tot: D().logs[k] ? L.dayTotals(dayPlan(k), D().logs[k]) : null }));
   const logged = rows.filter(r => r.tot && (r.tot.kcal || r.tot.protein));

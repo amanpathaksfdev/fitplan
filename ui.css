@@ -675,3 +675,8 @@ body.bottomnav:has(#timer .tbar) .toast { bottom: 240px; }
 .chips .chip { max-width: 100%; }
 #gapbox .chip { white-space: normal; text-align: left; }
 .item.xtra .t { white-space: nowrap; }
+/* v72: plan rows: macros under the text, edit pencil beside the name */
+.wkh { align-items: flex-start; gap: 6px; } .wkh .chip.mini { flex: none; margin: -2px 0 0; padding: 4px 9px; }
+.wkm { color: var(--mut); margin-top: 2px; }
+.item .body .chips .chip[data-act=recipeOpen] { font-size: 12px; padding: 5px 10px; text-align: left; line-height: 1.2; }
+.wkm b { font-size: inherit; }

@@ -438,6 +438,7 @@ const actions = {
   tab: el => { UI.tab = el.dataset.v; UI.trainDay = null; drawer(false); closeSheet(); render(); window.scrollTo(0, 0); },
   menu: () => drawer(!drawerIsOpen()),
   menuClose: () => drawer(false),
+  reloadApp: () => { const r = navigator.serviceWorker && navigator.serviceWorker.getRegistration ? navigator.serviceWorker.getRegistration() : Promise.resolve(); r.then(g => (g ? g.update() : null)).catch(() => {}).finally(() => location.reload()); },
   navTool: el => { drawer(false); actions[el.dataset.v](el); },
   saveBackup: () => Backup.saveToPhone(true).catch(e => toast("Backup failed: " + e.message)),
   backupLater: () => { S.settings.backupSnooze = TODAY; save(); render(); },
