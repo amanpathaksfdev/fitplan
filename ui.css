@@ -683,3 +683,4 @@ body.bottomnav:has(#timer .tbar) .toast { bottom: 240px; }
 
 .supps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chip.suppchip { font-size: 12px; padding: 4px 10px; text-align: left; line-height: 1.25; max-width: 100%; }
+.chip.suppchip.plan { background: #fff4e5; color: #b45309; border: 1px dashed #f59e0b; }

@@ -311,7 +311,7 @@ const actions = {
   wClose: () => { UI.wiz = null; closeSheet(); render(); },
   suppToggle: el => {
     const pr = D().profile, a = pr.supps = pr.supps || [], i = a.indexOf(el.dataset.id), powder = ["whey", "plant"].includes(el.dataset.id);
-    if (i >= 0) a.splice(i, 1); else a.push(el.dataset.id);
+    if (i >= 0) a.splice(i, 1); else { a.push(el.dataset.id); ((pr.suppInfo = pr.suppInfo || {})[el.dataset.id] = pr.suppInfo[el.dataset.id] || {}).have = true; }
     PLAN[S.active] = buildPlan(pr); if (powder) { D().mealEdits = {}; toast("Meal plan updated for the protein powder change"); }
     save(); render();
   },
@@ -326,7 +326,7 @@ const actions = {
     if (first && !(Number(f.qty) > 0 && Number(f.price) > 0) && !UI.suppWarned) { UI.suppWarned = true; return toast("Add the pack size and price so Budget and Restock work. Tap Save again to skip."); }
     UI.suppWarned = false;
     const opened = g("sp-opened"), keep = id => { if (opened) (D().purchases = D().purchases || {})[id] = opened; };
-    if (sid) { keep(sid); if (document.getElementById("sp-prot")) { f.protein = g("sp-prot"); f.serve = g("sp-serve"); } (pr.suppInfo = pr.suppInfo || {})[sid] = { ...(pr.suppInfo[sid] || {}), ...f }; if (!(pr.supps = pr.supps || []).includes(sid)) { pr.supps.push(sid); if (["whey", "plant"].includes(sid)) D().mealEdits = {}; } }
+    if (sid) { keep(sid); if (document.getElementById("sp-prot")) { f.protein = g("sp-prot"); f.serve = g("sp-serve"); } (pr.suppInfo = pr.suppInfo || {})[sid] = { ...(pr.suppInfo[sid] || {}), ...f, have: true }; if (!(pr.supps = pr.supps || []).includes(sid)) { pr.supps.push(sid); if (["whey", "plant"].includes(sid)) D().mealEdits = {}; } }
     else {
       const name = g("sp-name"); if (!name) return toast("Enter a name");
       const list = pr.customSupps = pr.customSupps || [], i = UI.suppIdx, old = i >= 0 ? list[i] : null, rec = { id: old ? old.id : "c" + Date.now(), name, slot: g("sp-slot"), ...f };

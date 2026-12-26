@@ -78,12 +78,15 @@
     b12: "If your level is low, confirm it with a test and recheck after about 3 months.",
   };
   /** Supplements worth considering for this person, strongest evidence first, at most 3. prof = wizard profile; skip = ids they dismissed. Nothing is suggested in pregnancy or breastfeeding. */
-  function suggestSupps(prof, skip) {
+  function suggestSupps(prof, skip, ctx) {
     const p = prof || {}, has = new Set((p.supps || []).concat((p.customSupps || []).map(c => c.id)).concat(skip || [])), out = [];
+    const fishOil = (p.supps || []).includes("omega"), algae = (p.supps || []).includes("algae");
+    if (fishOil || algae) { has.add("omega"); has.add("algae"); }
     if (p.pregnant || p.breastfeeding || p.planningPregnancy) return out;
     const cond = p.conditions || [], kidney = cond.includes("kidney") || cond.includes("liver"), veg = ["veg", "egg", "eggOutside", "vegan"].includes(p.diet), vegan = p.diet === "vegan";
     const add = (id, pri, why) => { if (!has.has(id)) out.push({ id, pri, why }); };
     if (veg) add("b12", vegan ? 0 : 1, vegan ? "Plant foods have almost no B12, so most vegans run low. Low B12 causes tiredness and nerve problems (NIH ODS)." : "Vegetarians are often low in B12 even with dairy and eggs. Worth a test, and a small daily dose if borderline (NIH ODS).");
+    if (fishOil && !algae && ctx && ctx.fastDay && !(skip || []).includes("algae")) out.push({ id: "algae", pri: 1, why: "Fish oil is not vegetarian, so on a fasting day algae omega-3 is the swap. It gives the same DHA (NIH ODS)." });
     if (veg) add("algae", vegan ? 1 : 2, "Without fish you get almost no EPA/DHA omega-3. Algae oil gives the same DHA (NIH ODS).");
     if (!kidney) add("creatine", 2, `The best-proven supplement for strength and lean mass, 3–5 g a day${veg ? "; vegetarians tend to gain more because food gives them little creatine" : ""} (ISSN 2017).`);
     add("vitd", 2, "Low vitamin D is common in Indian adults who work indoors. Test first, then dose by the result (NIH ODS).");

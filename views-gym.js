@@ -64,7 +64,7 @@ function gymDaily(k, dp, role) {
   const clash = Gym.suppClash(list.map(s => ({ id: s.id, slot: s.slot })));
   const here = role === "pre" ? gr.pre : gr.post;
   const add = Health.SUPPS.filter(s => !s.rx && !taking.includes(s.id) && !gymIds.includes(s.id) && !Gym.POWDERS.includes(s.id));
-  const item = s => `<div class="item"><div class="body"><b>${esc(s.name)}</b>${s.slot === "weekly" ? ' <span class="tiny" style="color:var(--ok)">Sundays</span>' : ""}<div class="tiny mut">${esc(s.note)}</div>
+  const item = s => `<div class="item"><div class="body"><b>${esc(s.name)}</b>${suppOwned(s.id) ? "" : ' <span class="tiny" style="color:var(--bad)">not bought yet</span>'}${s.slot === "weekly" ? ' <span class="tiny" style="color:var(--ok)">Sundays</span>' : ""}<div class="tiny mut">${esc(s.note)}</div>
       ${s.best && s.slot !== s.best && s.slot !== "weekly" && SLOT_NAME[s.best] ? `<button class="chip mini" style="margin-top:4px" data-act="suppBest" data-id="${esc(s.id)}">↺ Best time: ${esc(SLOT_NAME[s.best])}</button>` : ""}</div>
       ${s.slot === "weekly" ? "" : `<select data-sslot="${esc(s.id)}" aria-label="When to take ${esc(s.name)}" style="width:104px;font-size:13px">${Object.keys(SLOT_NAME).map(x => `<option value="${x}" ${s.slot === x ? "selected" : ""}>${SLOT_NAME[x]}</option>`).join("")}</select>`}</div>`;
   return `<div class="small" style="margin:14px 0 2px"><b>Your supplements through the day</b> <span class="tiny mut">in order around meals</span></div>
@@ -162,17 +162,31 @@ document.addEventListener("change", e => {
 
 /** The supplements due on a meal row, as tick-able chips (read-only on future days). */
 function suppLine(m, l, fut) {
-  const items = L.supplementItems({ meals: [m] });
-  if (!items.length) return "";
-  return `<div class="supps">${items.map(s => { const on = !!l.supps[s.key]; return fut ? `<span class="chip suppchip">💊 ${esc(s.label)}</span>` : `<button class="chip suppchip ${on ? "sel" : ""}" data-act="supp" data-key="${esc(s.key)}">${on ? "✓" : "💊"} ${esc(s.label)}</button>`; }).join("")}</div>`;
+  const items = L.supplementItems({ meals: [m] }), planned = fut ? [] : m.suppPlanned || [];
+  if (!items.length && !planned.length) return "";
+  return `<div class="supps">${planned.map(s => `<button class="chip suppchip plan" data-act="suppHave" data-id="${esc(s.id)}">🛒 ${esc(s.label)} · not bought</button>`).join("")}${items.map(s => { const on = !!l.supps[s.key]; return fut ? `<span class="chip suppchip">💊 ${esc(s.label)}</span>` : `<button class="chip suppchip ${on ? "sel" : ""}" data-act="supp" data-key="${esc(s.key)}">${on ? "✓" : "💊"} ${esc(s.label)}</button>`; }).join("")}</div>`;
 }
 /** Meals tab: prices still missing, then supplements worth adding for this person with the reason. */
 function suppSuggestCard(k) {
-  const pr = P().profile || {}, need = isFuture(k) ? "" : suppNeedCard(true), list = Gym.suggestSupps(pr, D().suppSkip).filter(x => Health.SUPPS.find(s => s.id === x.id));
+  const pr = P().profile || {}, need = isFuture(k) ? "" : suppNeedCard(true), list = Gym.suggestSupps(pr, D().suppSkip, { fastDay: (pr.fastDays || []).includes(L.weekdayKey(k)) }).filter(x => Health.SUPPS.find(s => s.id === x.id));
   if (!list.length) return need;
   return need + `<div class="card"><h2>💊 Worth considering</h2><div class="tiny mut" style="margin:-4px 0 6px">Picked from your diet, goal and training. General information, not medical advice.</div>
     ${list.map(x => { const d = Health.SUPPS.find(s => s.id === x.id);
       return `<div class="item"><div class="body"><b>${esc(d.name)}</b> <span class="tiny" style="color:var(--ok)">${esc(d.slot === "weekly" ? "Sundays with dinner" : SLOT_WITH[d.slot] || "")}</span><div class="tiny mut">${esc(x.why)}</div>
         <div class="chips" style="margin-top:6px"><button class="chip sel" data-act="suppEdit" data-id="${esc(d.id)}">＋ Add</button><button class="chip" data-act="suppSkip" data-id="${esc(d.id)}">Not for me</button></div></div></div>`; }).join("")}</div>`;
 }
-Object.assign(actions, { suppSkip: el => { (D().suppSkip = D().suppSkip || []).push(el.dataset.id); save(); render(); } });
+/** Tap on a "not bought" chip: confirm you have it, add the pack, or drop it from the plan. */
+function suppHaveSheet(id) {
+  const d = Health.SUPPS.find(s => s.id === id);
+  if (!d) return;
+  openSheet(`<div class="row between"><h2 style="margin:0">🛒 ${esc(d.name)}</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <div class="small" style="margin-top:8px">You picked this in setup, but there is no pack for it yet. It stays off your checklist and score until you have it.</div>
+    <button class="btn full okb" style="margin-top:12px" data-act="suppHaveYes" data-id="${esc(id)}">I have it, start reminding me</button>
+    <button class="btn full sec" style="margin-top:6px" data-act="suppEdit" data-id="${esc(id)}">Add brand, price and pack</button>
+    <button class="btn full danger" style="margin-top:6px" data-act="suppHaveNo" data-id="${esc(id)}">Not buying it, remove from my plan</button>`);
+}
+Object.assign(actions, {
+  suppHave: el => suppHaveSheet(el.dataset.id),
+  suppHaveYes: el => { const pr = D().profile; ((pr.suppInfo = pr.suppInfo || {})[el.dataset.id] = pr.suppInfo[el.dataset.id] || {}).have = true; save(); closeSheet(); render(); toast("Added to your checklist"); },
+  suppHaveNo: el => { closeSheet(); actions.suppToggle({ dataset: { id: el.dataset.id } }); toast("Removed from your plan"); },
+  suppSkip: el => { (D().suppSkip = D().suppSkip || []).push(el.dataset.id); save(); render(); } });

@@ -71,7 +71,22 @@ const woFor = k => (UI.trainDay ? workoutFor(UI.trainDay) : workoutOn(k));
 const isFuture = k => k > TODAY;
 const gymAtOn = k => ((D().sched || {})[k] || {}).at || Sched.gymAt(P().profile);
 /** A date's meals: the weekday's plan, re-timed around that day's real session (or none). */
-const dayPlan = k => {
+const dayPlan = k => { const dp = dayPlanAll(k); return { ...dp, meals: dp.meals.map(withOwned) }; };
+let suppIdOf = null;
+/** True when the person has this supplement: they added it themselves, ticked it in Supps, saved its pack details, or logged a price, pack or purchase. A setup pick alone is only a plan. */
+function suppOwned(id) {
+  const pr = P().profile || {}, i = (pr.suppInfo || {})[id];
+  return (pr.customSupps || []).some(c => c.id === id) || !!(i && (i.have || i.brand || Number(i.price) > 0 || Number(i.qty) > 0)) || !!(D().purchases || {})[id];
+}
+/** Supplements picked but not bought yet leave the day's checklist, score and reminders; they wait in suppPlanned as a "get it" chip. */
+function withOwned(m) {
+  if (!m.supp) return m;
+  suppIdOf = suppIdOf || Object.fromEntries(Object.entries(SUPP_LABEL).map(([id, lb]) => [lb, id]));
+  const keep = [], planned = [];
+  m.supp.split(" · ").forEach(s => { const id = suppIdOf[s.trim()]; if (id && !suppOwned(id)) planned.push({ id, label: s.trim() }); else keep.push(s); });
+  return planned.length ? { ...m, supp: keep.join(" · "), suppPlanned: planned } : m;
+}
+const dayPlanAll = k => {
   const wd = L.weekdayKey(k), base = dayPlanFor(wd), wo = workoutOn(k);
   const dp = !wo && !base.gym ? withMoves(k, wd, base, base.meals.length) : withMoves(k, wd, { ...base, gym: !!wo, tag: wo ? wo.title : "Rest", meals: withGymStack(Sched.retime(base.meals, { gym: !!wo, at: gymAtOn(k), planGym: base.gym }), !!wo) }, base.meals.length);
   return k > TODAY ? dp : { ...dp, meals: Sched.follow(dp.meals, getLog(k)) };
