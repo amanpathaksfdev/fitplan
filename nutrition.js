@@ -255,7 +255,7 @@
       method: ["Layer yogurt, chopped apple, crushed almonds and chia."] },
     sproutstikki: { name: "Sprouts tikki", ing: [["sprouts", 80], ["potato", 30], ["besan", 10], ["oil", 4]], u: ["fixed", "Sprouts tikki (2)"], time: 20,
       method: ["Mash sprouts with boiled potato, besan, chaat masala and chilli.", "Shape into 2 tikkis and shallow-fry or air-fry until crisp."] },
-    wheylassi: { name: "Protein lassi", ing: [["curd", 150], ["whey", 25]], u: ["bowl", "glass protein lassi"], nocook: true,
+    wheylassi: { name: "Protein lassi", ing: [["curd", 100], ["whey", 25]], u: ["bowl", "glass protein lassi"], nocook: true,
       method: ["Blend curd, whey and cold water; add a pinch of roasted jeera."] },
     // snacks & add-ons
     whey: { name: "Whey shake", ing: [["whey", 30]], u: ["count", "scoop whey (in water)", "scoops whey (in water)"], nocook: true },
@@ -372,6 +372,23 @@
     { s: "B", n: "Egg bhurji + toast", parts: [["eggbhurji", 1, "p"], ["bread", 2, "c"]], where: "home" },
     { s: "B", n: "Tofu bhurji + toast", parts: [["tofubhurji", 1, "p"], ["bread", 2, "c"]], where: "home" },
     { s: "B", n: "Soy-milk oats + peanut butter toast", parts: [["veganoats", 1, "c"], ["pbtoast", 0.5, "p"]], where: "home" },
+    { s: "B", n: "Egg muffins + toast", parts: [["eggmuffins", 1, "p"], ["bread", 2, "c"]], where: "home" },
+    { s: "B", n: "Egg-white omelette + toast", parts: [["eggwhiteomelette", 1, "p"], ["bread", 2, "c"]], where: "home" },
+    { s: "B", n: "Egg bhurji toast + fruit", parts: [["eggtoast", 1, "x"], ["apple", 1, "c"]], where: "home" },
+    { s: "B", n: "Spinach egg scramble + toast", parts: [["eggspinach", 1, "p"], ["bread", 2, "c"]], where: "home" },
+    { s: "B", n: "Banana-oat pancakes + Greek yogurt", parts: [["bananapancakes", 1, "c"], ["greekcup", 1, "p"]], where: "home" },
+    { s: "B", n: "Banana smoothie + boiled eggs", parts: [["bananasmoothie", 1, "c"], ["boiledeggs", 2, "p"]], where: "home" },
+    { s: "B", n: "Grilled chicken sandwich + fruit", parts: [["chickensandwich", 1, "p"], ["apple", 1, "c"]], where: "home" },
+    { s: "B", n: "Veg masala oats + curd", parts: [["masalaoats", 1, "c"], ["greekcup", 1, "p"]], where: "home" },
+    { s: "B", n: "Veg masala oats + tofu bhurji", parts: [["masalaoats", 1, "c"], ["tofubhurji", 0.67, "p"]], where: "home" },
+    { s: "B", n: "Quinoa upma + curd", parts: [["quinoaupma", 1, "c"], ["greekcup", 1, "p"]], where: "home" },
+    { s: "B", n: "Quinoa upma + soy milk", parts: [["quinoaupma", 1, "c"], ["soymilkglass", 1, "p"]], where: "home" },
+    { s: "B", n: "Rava upma + Greek yogurt", parts: [["ravaupma", 1, "c"], ["greekcup", 1, "p"]], where: "home" },
+    { s: "B", n: "Paneer paratha + curd", parts: [["paneerparatha", 1, "p"], ["curd", 1, "x"]], where: "home" },
+    { s: "B", n: "Paneer-stuffed chilla + curd", parts: [["paneerchilla", 2, "p"], ["curd", 1, "x"]], where: "home" },
+    { s: "B", n: "Soy-banana smoothie + peanut-butter toast", parts: [["soyasmoothie", 1, "p"], ["pbtoast", 1, "c"]], where: "home", whey: "plant" },
+    { s: "B", n: "Rava upma + tofu bhurji", parts: [["ravaupma", 1, "c"], ["tofubhurji", 0.67, "p"]], where: "home" },
+    { s: "B", n: "Quinoa upma + tofu bhurji", parts: [["quinoaupma", 1, "c"], ["tofubhurji", 0.67, "p"]], where: "home" },
     // lunch / dinner (home)
     { s: "M", n: "Paneer bhurji, roti & dal", parts: [["paneerbhurji", 1, "p"], ["roti", 2, "c"], ["dal", 1, "x"], ["salad", 1, "x"]], where: "home" },
     { s: "M", n: "Matar paneer & roti", parts: [["matarpaneer", 1, "p"], ["roti", 2, "c"], ["salad", 1, "x"]], where: "home" },
@@ -395,6 +412,37 @@
     { s: "M", n: "Tandoori chicken & roti", parts: [["tandoorichicken", 1, "p"], ["roti", 1, "c"], ["salad", 1, "x"]], where: "home" },
     { s: "M", n: "Fish curry & rice", parts: [["fishcurry", 1, "p"], ["rice", 1, "c"], ["salad", 1, "x"]], where: "home", budget: 2 },
     { s: "M", n: "Grilled fish, roti & dal", parts: [["fishtikka", 1, "p"], ["roti", 1, "c"], ["dal", 1, "x"]], where: "home", budget: 2 },
+    { s: "M", n: "Paneer roll & lentil soup", parts: [["paneerroll", 1.5, "p"], ["lentilsoup", 1, "x"]], where: "home" },
+    { s: "M", n: "Palak dal, roti & paneer cubes", parts: [["palakdal", 1, "x"], ["roti", 2, "c"], ["paneercubes", 1, "p"]], where: "home" },
+    { s: "M", n: "Chana dal, roti & Greek yogurt", parts: [["chanadal", 1, "x"], ["roti", 2, "c"], ["greekcup", 1, "p"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Lauki chana dal, roti & paneer", parts: [["laukichana", 1, "x"], ["roti", 2, "c"], ["paneercubes", 1, "p"]], where: "home" },
+    { s: "M", n: "Rajma-quinoa bowl & paneer cubes", parts: [["rajmaquinoa", 1, "x"], ["paneercubes", 1, "p"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Rajma-quinoa bowl & tofu chaat", parts: [["rajmaquinoa", 1, "x"], ["tofuchaat", 1, "p"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Tofu stir-fry & rice", parts: [["tofustirfry", 1, "p"], ["rice", 1, "c"]], where: "home" },
+    { s: "M", n: "Paneer pulao & raita", parts: [["paneerpulao", 1, "p"], ["raita", 1, "x"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Soya pulao & raita", parts: [["soyapulao", 1, "p"], ["raita", 1, "x"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Soya pulao & sabzi", parts: [["soyapulao", 1, "p"], ["sabzi", 1, "x"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Paneer tikka salad bowl & roti", parts: [["paneertikkabowl", 1, "p"], ["roti", 2, "c"]], where: "home" },
+    { s: "M", n: "Paneer moong khichdi & salad", parts: [["paneerkhichdi", 1.5, "p"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Egg fried rice & salad", parts: [["eggfriedrice", 1, "p"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Egg salad, roti & dal", parts: [["eggsalad", 1, "p"], ["roti", 2, "c"], ["dal", 1, "x"]], where: "home" },
+    { s: "M", n: "Egg roll & lentil soup", parts: [["eggroll", 1, "p"], ["lentilsoup", 1, "x"]], where: "home" },
+    { s: "M", n: "Spinach egg scramble, roti & dal", parts: [["eggspinach", 1, "p"], ["roti", 2, "c"], ["dal", 1, "x"]], where: "home" },
+    { s: "M", n: "Chicken pulao & raita", parts: [["chickenpulao", 1, "p"], ["raita", 1, "x"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Chicken salad bowl & roti", parts: [["chickensalad", 1, "p"], ["roti", 2, "c"]], where: "home" },
+    { s: "M", n: "Chicken wrap & salad", parts: [["chickenwrap", 1, "p"], ["salad", 1, "x"], ["curd", 1, "x"]], where: "home" },
+    { s: "M", n: "Chicken sukka & roti", parts: [["chickensukka", 1, "p"], ["roti", 2, "c"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Chicken khichdi & curd", parts: [["chickenkhichdi", 1.2, "p"], ["curd", 1, "x"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Tawa fish fry, roti & dal", parts: [["fishfry", 1, "p"], ["roti", 1, "c"], ["dal", 1, "x"]], where: "home", budget: 2 },
+    { s: "M", n: "Fish & veg stew with rice", parts: [["fishstew", 1, "p"], ["rice", 1, "c"]], where: "home", budget: 2 },
+    { s: "M", n: "Chana dal, roti & tofu chaat", parts: [["chanadal", 1, "x"], ["roti", 2, "c"], ["tofuchaat", 1, "p"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Palak dal, roti & tofu bhurji", parts: [["palakdal", 1, "x"], ["roti", 2, "c"], ["tofubhurji", 0.67, "p"]], where: "home" },
+    { s: "M", n: "Lauki chana dal, roti & soya chaat", parts: [["laukichana", 1, "x"], ["roti", 2, "c"], ["soyachaat", 1.6, "p"]], where: "home" },
+    { s: "M", n: "Veg pulao & soya chaat", parts: [["vegpulao", 1, "c"], ["soyachaat", 1.6, "p"], ["sabzi", 1, "x"]], where: "home" },
+    { s: "M", n: "Lentil soup, roti & tofu tikka", parts: [["lentilsoup", 1, "x"], ["roti", 1, "c"], ["tofutikka", 1, "p"]], where: "home" },
+    { s: "M", n: "Chickpea-quinoa salad & tofu tikka", parts: [["chickpeasalad", 1, "x"], ["tofutikka", 1, "p"], ["roti", 1, "c"]], where: "home" },
+    { s: "M", n: "Rajma chawal & soya chaat", parts: [["rajma", 1, "x"], ["rice", 1, "c"], ["soyachaat", 1.6, "p"], ["salad", 1, "x"]], where: "home" },
+    { s: "M", n: "Chole, roti & tofu chaat", parts: [["chole", 1, "x"], ["roti", 2, "c"], ["tofuchaat", 1, "p"]], where: "home" },
     // eat-out (food database items: ["f:Name", servings, role])
     { s: "M", n: "Canteen thali (lighter)", parts: [["f:Roti / phulka", 2, "c"], ["f:Dal tadka / yellow dal", 1, "x"], ["f:Paneer tikka", 0.5, "p"], ["f:Curd / dahi", 1, "x"], ["f:Green salad", 1, "x"]], where: "out" },
     { s: "M", n: "Paneer tikka & tandoori roti (dhaba)", parts: [["f:Paneer tikka", 0.7, "p"], ["f:Tandoori roti", 2, "c"], ["f:Dal tadka / yellow dal", 1, "x"], ["f:Green salad", 1, "x"]], where: "out" },
@@ -419,6 +467,15 @@
     { s: "S", n: "Soy milk & almonds", parts: [["soymilkglass", 1, "p"], ["almonds", 1, "c"]], where: "any" },
     { s: "S", n: "Protein bar", parts: [["f:Yoga Bar 20 g Protein Bar", 1, "p"]], where: "any", budget: 3 },
     { s: "S", n: "Amul high-protein buttermilk", parts: [["f:Amul High Protein Buttermilk", 1, "p"], ["f:Banana", 1, "c"]], where: "any", budget: 2 },
+    { s: "S", n: "Sprouts tikki & chaas", parts: [["sproutstikki", 1, "p"], ["chaas", 1, "x"]], where: "home" },
+    { s: "S", n: "Tofu chaat", parts: [["tofuchaat", 1, "p"]], where: "home" },
+    { s: "S", n: "Paneer-sprouts salad", parts: [["paneersproutssalad", 1, "p"]], where: "home" },
+    { s: "S", n: "Greek yogurt parfait", parts: [["greekparfait", 1, "p"]], where: "home", budget: 2 },
+    { s: "S", n: "Trail mix & milk", parts: [["trailmix", 1, "c"], ["milkglass", 1, "p"]], where: "any" },
+    { s: "S", n: "Egg & cucumber salad", parts: [["eggsalad", 1, "p"]], where: "home" },
+    { s: "S", n: "Chicken & veg soup", parts: [["chickensoup", 1, "p"]], where: "home" },
+    { s: "S", n: "Banana peanut-butter smoothie", parts: [["bananasmoothie", 1, "p"]], where: "home" },
+    { s: "S", n: "Protein lassi", parts: [["wheylassi", 1, "p"]], where: "home", whey: true },
     // post-gym
     { s: "P", n: "Whey shake + banana", parts: [["whey", 1, "p"], ["banana", 1, "c"]], where: "any", whey: true },
     { s: "P", n: "Plant protein + banana", parts: [["plantshake", 1, "p"], ["banana", 1, "c"]], where: "any", whey: "plant" },
@@ -563,12 +620,14 @@
    * 7-day meal plan. prof: { diet, cooking, budget, protein ('whey'|'plant'|'none'), avoid, gymTime, gymDays:[...] }
    * targets: { kcal, protein }. Returns { Mon: { meals: [...] }, ... } with macros per meal.
    */
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  const STAPLE = new Set(["roti", "rice", "brownrice", "bread", "dal", "salad", "sabzi", "curd", "raita", "greekcup", "milkglass", "soymilkglass", "chaas", "apple", "banana", "dates", "boiledeggs", "paneercubes", "whey", "plantshake", "peanuts", "almonds", "pbtoast"]);
   function generateMealPlan(prof, targets, foods) {
     const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], out = {};
     WEEK.forEach((wd, di) => {
       const gymDay = (prof.gymDays || []).includes(wd), fast = (prof.fastDays || []).includes(wd), sched = schedule(prof, gymDay);
       const shares = sched.map(r => SHARE[r[2]]), total = shares.reduce((a, b) => a + b, 0);
-      const density = targets.protein / targets.kcal, used = new Set();
+      const density = targets.protein / targets.kcal, used = new Set(), usedDish = new Set(), clash = t => t.parts.some(p => p[2] !== "c" && usedDish.has(p[0]));
       const meals = sched.map(([time, label, slot], si) => {
         const kind = slot === "L" || slot === "D" ? "M" : slot === "P0" ? "S" : slot;
         const where = prof.cooking === "out" && kind === "M" ? "out" : prof.cooking === "mixed" && slot === "L" ? "out"
@@ -577,9 +636,10 @@
         if (!list.length && !fast) list = candidates(kind, "home", prof, foods, density);
         if (!list.length) return null;
         if (!fast) list = preferTemplates(list, kind, prof, density, foods);
-        let idx = (di * (si + 3) + si * 2 + (slot === "D" ? 3 : 0)) % list.length, t = list[idx];
-        for (let tries = 0; used.has(t.n) && tries < list.length; tries++) t = list[++idx % list.length];
-        used.add(t.n);
+        let stride = si + 3; while (list.length > 1 && gcd(stride, list.length) > 1) stride++; // a stride coprime with the list length cycles every option across the week
+        let idx = (di * stride + si * 2 + (slot === "D" ? 3 : 0)) % list.length, t = list[idx];
+        for (let tries = 0; (used.has(t.n) || clash(t)) && tries < list.length; tries++) t = list[++idx % list.length];
+        used.add(t.n); t.parts.forEach(p => { if (p[2] !== "c" && !STAPLE.has(p[0])) usedDish.add(p[0]); });
         const share = SHARE[slot] / total, m = fitTemplate(t, targets.kcal * share, targets.protein * share, foods, fast);
         return { time, meal: `${label}${where === "out" && !fast ? " (outside)" : ""}`, name: t.n, t, slotKind: kind, where: fast ? "home" : where, ...(fast ? { fast: true } : {}), goalKcal: Math.round(targets.kcal * share), goalProtein: Math.round(targets.protein * share), ...m };
       }).filter(Boolean);
