@@ -697,6 +697,31 @@
     });
     return out.sort((a, b) => a.score - b.score).slice(0, count);
   }
+  /** A hand-built meal from chosen parts [[dishId | "f:food", qty]]: totals, a readable description and the cooked-dish ids. Unknown parts are dropped. */
+  function customMeal(parts, foods) {
+    const ok = (parts || []).filter(([id, q]) => q > 0 && partInfo(String(id), foods));
+    const m = buildMeal({ parts: ok }, ok.map(p => p[1]), foods);
+    return { ...m, parts: ok.map(([id, q]) => [id, q]) };
+  }
+  /** Smallest sensible step when nudging a part's quantity: whole pieces for counted dishes, halves otherwise. */
+  const partStep = id => { const d = DISHES[id]; return d && d.u[0] === "count" ? 1 : 0.5; };
+  /** Dishes and foods matching a search, for building a meal by hand. Respects diet, avoid list and fasting days. One serving each. */
+  function searchParts(prof, meal, foods, q, count = 8) {
+    const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const where = (meal && meal.where) || "home", fast = !!(meal && meal.fast), hit = s => words.every(w => s.toLowerCase().includes(w));
+    const avoid = String((prof && prof.avoid) || "").toLowerCase().split(/[,;]+/).map(s => s.trim()).filter(Boolean), diet = prof && prof.diet, out = [];
+    Object.values(DISHES).forEach(d => {
+      if (!hit(d.name) || !dietOk(d.diet || "vegan", diet, where) || (fast && !FAST_DISHES.has(d.id)) || avoid.some(a => d.name.toLowerCase().includes(a))) return;
+      out.push({ id: d.id, name: d.name, sub: describe(d, 1), kcal: Math.round(d.macros.kcal), protein: Math.round(d.macros.protein * 10) / 10, cook: !!(d.method && d.method.length) });
+    });
+    (foods || []).forEach(f => {
+      if (!hit(`${f.name} ${f.tags || ""}`) || !dietOk(f.diet || "vegan", diet, where) || (fast && !fastFoodOk(f)) || avoid.some(a => f.name.toLowerCase().includes(a))) return;
+      out.push({ id: "f:" + f.name, name: f.name, sub: f.serving || "1 serving", kcal: Math.round(f.kcal), protein: f.protein, cook: false });
+    });
+    const rank = r => (r.name.toLowerCase().startsWith(words[0]) ? 0 : 1);
+    return out.sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length).slice(0, count);
+  }
   /** Recipe cards for a meal: each cooked dish with ingredients scaled to the planned portion. */
   function mealRecipes(parts) {
     return (parts || []).map(([id, q]) => {
@@ -843,6 +868,6 @@
   }
 
   const FAST_DISHES = (() => { const norm = new Set(T.filter(t => !t.fast).flatMap(t => t.parts.map(p => p[0]))); return new Set(T.filter(t => t.fast).flatMap(t => t.parts.map(p => p[0])).filter(id => DISHES[id] && !norm.has(id))); })();
-  const api = { FAST_DISHES, PRICE, mealCost, groceryList, prepPlan, alternatives, searchMeals, fastFoodOk, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
+  const api = { FAST_DISHES, PRICE, mealCost, groceryList, prepPlan, alternatives, searchMeals, customMeal, partStep, searchParts, fastFoodOk, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Nutrition = api;
 })(typeof window !== "undefined" ? window : globalThis);

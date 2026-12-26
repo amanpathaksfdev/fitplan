@@ -152,7 +152,7 @@ function mealDetailSheet(wd, i) {
   UI.mealCtx = { wd, i }; UI.mealHits = [];
   const cost = mealCostOf(m.parts || []);
   openSheet(`<div class="row between"><span class="tiny mut">${esc(wd)} · ${esc(m.time)} · ${esc(m.meal)}</span><button class="chip" data-act="closeSheet">✕</button></div>
-    <h2 style="margin:6px 0">${esc(m.name || m.meal)}${m.edited ? ' <span class="badge">swapped</span>' : ""}</h2>
+    <h2 style="margin:6px 0">${esc(m.name || m.meal)}${m.edited ? ` <span class="badge">${m.custom ? "your own" : "swapped"}</span>` : ""}</h2>
     <div class="grid3">${kpi("Calories", m.kcal, "kcal")}${kpi("Protein", m.protein + " g", "")}${kpi("Carbs", (m.carbs || 0) + " g", "")}${kpi("Fat", (m.fat || 0) + " g", "")}${kpi("Fiber", (m.fiber || 0) + " g", "")}${kpi("Goal", m.goalKcal || "–", m.goalProtein ? `${m.goalProtein} g protein` : "")}</div>
     <h3>On the plate</h3><div class="small">${esc(m.desc)}${cost > 0 ? ` <span class="gest" style="display:inline">· ≈ ${inr(cost)} to make</span>` : ""}</div>${m.supp ? `<div class="supp" style="margin-top:4px">💊 ${esc(m.supp)}</div>` : ""}
     ${recipeCards(m.parts) || (out ? `<div class="note info" style="margin-top:8px">🍽️ <b>Ordering tip:</b> ask for less oil, no butter or cream, tandoori roti instead of naan, and extra salad. Eat the protein first.</div>` : "")}
@@ -161,5 +161,5 @@ function mealDetailSheet(wd, i) {
     ${alts.length ? alts.map((a, k) => swapRow(a, "mealSwap", k, cost)).join("") : '<div class="small mut">No close swaps for this slot. Search below.</div>'}
     <input id="ms-q" placeholder="${m.fast ? "🔍 Search fasting food: makhana, paneer, fruit…" : "🔍 Search any meal or food: paneer, dosa, chicken…"}" autocomplete="off" style="margin-top:8px">
     <div class="tiny mut" style="margin:2px 0 4px">Results are portioned automatically to this meal's calories and protein.</div><div id="ms-hits"></div>
-    <div class="row wrap" style="margin-top:10px"><button class="btn ghost" data-act="editMeal" data-day="${wd}" data-i="${i}">✎ Edit manually</button>${m.edited ? '<button class="btn sec" data-act="mealReset">↺ Back to plan</button>' : ""}</div>`);
+    <div class="row wrap" style="margin-top:10px"><button class="btn" data-act="buildMeal" data-day="${wd}" data-i="${i}">🍳 Build your own</button><button class="btn ghost" data-act="editMeal" data-day="${wd}" data-i="${i}">✎ Edit manually</button>${m.edited ? '<button class="btn sec" data-act="mealReset">↺ Back to plan</button>' : ""}</div>`);
 }

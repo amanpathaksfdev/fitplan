@@ -104,6 +104,39 @@ function mealSheet(day, i) {
     <div class="row"><button class="btn" data-act="saveMeal">Save</button>${m.edited ? '<button class="btn ghost" data-act="resetMeal">Back to plan</button>' : ""}<button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
 }
 
+const bdFoods = () => FOODS.concat(recipeFoods());
+const bdTitle = id => (String(id).startsWith("f:") ? id.slice(2) : (Nutrition.DISHES[id] || {}).name || id);
+const bdKey = id => (UI.build.parts.findIndex(p => p[0] === id));
+function bdList() {
+  const b = UI.build, m = dayPlanFor(b.day).meals[b.i], foods = bdFoods(), c = Nutrition.customMeal(b.parts, foods), gk = m.goalKcal || 0, d = Math.round(c.kcal) - gk;
+  const rows = b.parts.map(([id, q], k) => {
+    const one = Nutrition.customMeal([[id, q]], foods);
+    return `<div class="item"><div class="body"><b>${esc(bdTitle(id))}</b><div class="tiny mut">${esc(one.desc)} · ${Math.round(one.kcal)} kcal · P ${one.protein}</div></div>
+      <div class="addm"><button class="chip" data-act="bdQty" data-k="${k}" data-d="-1" aria-label="Less">−</button><button class="chip" data-act="bdQty" data-k="${k}" data-d="1" aria-label="More">+</button><button class="chip" data-act="bdDel" data-k="${k}" aria-label="Remove">✕</button></div></div>`;
+  }).join("");
+  return `${rows || '<div class="small mut" style="padding:6px 0">Nothing yet. Search below and tap Add on each thing you want in this meal.</div>'}
+    <div class="grid3" style="margin-top:8px">${kpi("Calories", Math.round(c.kcal), "kcal")}${kpi("Protein", c.protein + " g", "")}${kpi("Carbs", c.carbs + " g", "")}${kpi("Fat", c.fat + " g", "")}${kpi("Fiber", c.fiber + " g", "")}${kpi("Goal", gk || "–", m.goalProtein ? `${m.goalProtein} g protein` : "")}</div>
+    ${gk && b.parts.length ? `<div class="tiny mut" style="margin-top:4px">${Math.abs(d) < gk * 0.08 ? "Right on this meal's calorie goal." : d > 0 ? `${d} kcal over this meal's goal.` : `${-d} kcal under this meal's goal.`}</div>` : ""}`;
+}
+function bdHits(q) {
+  const b = UI.build, m = dayPlanFor(b.day).meals[b.i];
+  if (!q.trim()) return "";
+  const list = Nutrition.searchParts(P().profile || {}, m, bdFoods(), q, 8);
+  return list.length ? list.map(r => `<div class="item"><div class="body"><b>${esc(r.name)}</b><div class="tiny mut">${esc(r.sub)} · ${r.kcal} kcal · P ${r.protein}</div></div>
+      <div class="addm"><button class="chip" data-act="bdAdd" data-id="${esc(r.id)}">+ Add</button></div></div>`).join("") : `<div class="small mut" style="padding:6px 0">No match${m.fast ? " among fasting foods" : ""}. Try another word.</div>`;
+}
+function buildSheet(day, i) {
+  const m = dayPlanFor(day).meals[i];
+  UI.build = { day, i, parts: (m.parts || []).map(p => [p[0], p[1]]).filter(p => Nutrition.customMeal([p], bdFoods()).parts.length) };
+  openSheet(`<div class="row between"><span class="tiny mut">${esc(day)} · ${esc(m.time)} · ${esc(m.meal)}</span><button class="chip" data-act="closeSheet">✕</button></div>
+    <h2 style="margin:6px 0">🍳 Build your own</h2>
+    <div class="small mut" style="margin-bottom:6px">${UI.build.parts.length ? "Starts from the planned meal. Change portions, remove things, or add recipes and foods." : "Add recipes and foods to make this meal your own."}</div>
+    <label class="f">Name</label><input id="bd-name" value="${esc(m.edited ? m.name || "" : "")}" placeholder="My ${esc(m.meal.toLowerCase())}" maxlength="40">
+    <h3>In this meal</h3><div id="bd-list">${bdList()}</div>
+    <input id="bd-q" placeholder="${m.fast ? "🔍 Add a fasting recipe or food…" : "🔍 Add a recipe or food: dal, roti, paneer, banana…"}" autocomplete="off" style="margin-top:8px"><div id="bd-hits"></div>
+    <div class="row wrap" style="margin-top:10px"><button class="btn" data-act="bdSave">Save meal</button>${m.edited ? '<button class="btn ghost" data-act="resetMeal2">Back to plan</button>' : ""}<button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
+}
+
 function reportSheet() {
   UI.report = reportText();
   openSheet(`<h2 style="margin-top:0">📤 Weekly report</h2><canvas id="recap" class="recap" width="1080" height="1350" aria-label="Weekly recap card"></canvas><pre>${esc(UI.report)}</pre>
@@ -630,6 +663,27 @@ const actions = {
     [["me-c", "carbs"], ["me-f", "fat"], ["me-fi", "fiber"]].forEach(([id, key]) => { const e = document.getElementById(id); e.value = Math.round(((num(e.value) || 0) + (f[key] || 0) * x) * 10) / 10; });
   },
   mealFoodClear: () => { ["me-desc", "me-kcal", "me-p", "me-c", "me-f", "me-fi"].forEach(id => { document.getElementById(id).value = ""; }); },
+  buildMeal: el => buildSheet(el.dataset.day, Number(el.dataset.i)),
+  bdAdd: el => {
+    const id = el.dataset.id, k = bdKey(id);
+    if (k >= 0) UI.build.parts[k][1] += Nutrition.partStep(id); else UI.build.parts.push([id, 1]);
+    document.getElementById("bd-list").innerHTML = bdList(); toast(`Added ${bdTitle(id)}`);
+  },
+  bdQty: el => {
+    const p = UI.build.parts[Number(el.dataset.k)];
+    if (!p) return;
+    const st = Nutrition.partStep(p[0]); p[1] = Math.max(st, Math.round((p[1] + Number(el.dataset.d) * st) * 100) / 100);
+    document.getElementById("bd-list").innerHTML = bdList();
+  },
+  bdDel: el => { UI.build.parts.splice(Number(el.dataset.k), 1); document.getElementById("bd-list").innerHTML = bdList(); },
+  bdSave: () => {
+    const { day, i, parts } = UI.build, m = dayPlanFor(day).meals[i];
+    if (!parts.length) { toast("Add at least one recipe or food first"); return; }
+    const c = Nutrition.customMeal(parts, bdFoods()), e = D().mealEdits[day] = D().mealEdits[day] || {};
+    e[i] = { name: document.getElementById("bd-name").value.trim() || `My ${m.meal.toLowerCase()}`, desc: c.desc, kcal: Math.round(c.kcal), protein: c.protein, carbs: c.carbs, fat: c.fat, fiber: c.fiber, parts: c.parts, recipes: c.recipes, custom: true };
+    save(); closeSheet(); render(); toast("Meal saved");
+  },
+  resetMeal2: () => { const { day, i } = UI.build; if (D().mealEdits[day]) delete D().mealEdits[day][i]; save(); closeSheet(); render(); },
   resetMeal: () => { const { day, i } = UI.editMeal; if (D().mealEdits[day]) delete D().mealEdits[day][i]; save(); closeSheet(); render(); },
   applyAdjust: () => {
     const adv = currentAdvice(UI.viewDate), a = D().adjust;
@@ -684,6 +738,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && document.q
 document.addEventListener("input", e => {
   if (e.target.id === "food-q") document.getElementById("food-results").innerHTML = foodResults(e.target.value.trim());
   if (e.target.id === "ms-q") document.getElementById("ms-hits").innerHTML = mealHitsHtml(e.target.value);
+  if (e.target.id === "bd-q") document.getElementById("bd-hits").innerHTML = bdHits(e.target.value);
   if (e.target.id === "mf-q") document.getElementById("mf-hits").innerHTML = mealFoodHits(e.target.value);
   if (e.target.id === "pc-w") updatePlates();
   if (e.target.classList && e.target.classList.contains("baR")) e.target.parentElement.style.setProperty("--p", e.target.value);
