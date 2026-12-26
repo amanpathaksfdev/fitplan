@@ -57,6 +57,27 @@
   /** Display order: by time (after-midnight last), carrying each row's real index for logging. */
   const ordered = meals => meals.map((m, i) => ({ m, i })).filter(x => !x.m.hidden).sort((a, b) => norm(toMin(a.m.time)) - norm(toMin(b.m.time)));
 
+  // ---------- following what you actually ate ----------
+  const FOLLOW_MIN = 20, FOLLOW_MAX = 180, LATEST = 23 * 60 + 30;
+  const bound = m => !!m.moved || /gym/i.test(m.meal) || !(m.kcal || m.protein);
+  /** Pending meals after one you ate early or late move by the same gap (derived, so unticking or fixing the time puts them back).
+   *  Needs a 20 min+ gap (under 3 h); skipped, gym-tied and hand-moved meals stay put; nothing slides past 23:30. */
+  function follow(meals, log) {
+    const l = log || {}, ate = l.meals || {}, at = l.mealAt || {}, skip = l.mealSkip || {};
+    const out = meals.slice();
+    let shift = 0;
+    meals.map((m, i) => ({ m, i })).filter(x => !x.m.hidden).sort((a, b) => norm(toMin(a.m.time)) - norm(toMin(b.m.time))).forEach(({ m, i }) => {
+      if (ate[i]) {
+        if (/^\d\d:\d\d$/.test(at[i] || "")) { const d = norm(toMin(at[i])) - norm(toMin(m.time)); shift = Math.abs(d) >= FOLLOW_MIN && Math.abs(d) <= FOLLOW_MAX ? d : 0; }
+        return;
+      }
+      if (!shift || skip[i] || bound(m)) return;
+      const t0 = norm(toMin(m.time)), t1 = Math.min(t0 + shift, Math.max(t0, LATEST));
+      if (t1 !== t0) out[i] = { ...m, keyTime: m.keyTime || m.time, time: fmt(t1), shifted: true, shiftBy: t1 - t0 };
+    });
+    return out;
+  }
+
   // ---------- rescheduling ----------
   const addDays = (k, n) => { const [y, mo, d] = k.split("-").map(Number), t = new Date(Date.UTC(y, mo - 1, d + n)); return t.toISOString().slice(0, 10); };
   const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], wdOf = k => WD[new Date(k + "T00:00:00Z").getUTCDay()];
@@ -110,6 +131,6 @@
     return out;
   }
 
-  const api = { DEFAULT_AT, SESSION_MIN, gymAt, bucketOf, toMin, fmt, sourceOf, retime, ordered, nextRest, skip, moveTo, pushBack, rotate, clashes, apply, wdOf };
+  const api = { DEFAULT_AT, SESSION_MIN, gymAt, bucketOf, toMin, fmt, sourceOf, retime, follow, ordered, nextRest, skip, moveTo, pushBack, rotate, clashes, apply, wdOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Sched = api;
 })(typeof window !== "undefined" ? window : globalThis);

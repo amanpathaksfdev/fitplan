@@ -73,8 +73,8 @@ const gymAtOn = k => ((D().sched || {})[k] || {}).at || Sched.gymAt(P().profile)
 /** A date's meals: the weekday's plan, re-timed around that day's real session (or none). */
 const dayPlan = k => {
   const wd = L.weekdayKey(k), base = dayPlanFor(wd), wo = workoutOn(k);
-  if (!wo && !base.gym) return withMoves(k, wd, base, base.meals.length);
-  return withMoves(k, wd, { ...base, gym: !!wo, tag: wo ? wo.title : "Rest", meals: Sched.retime(base.meals, { gym: !!wo, at: gymAtOn(k), planGym: base.gym }) }, base.meals.length);
+  const dp = !wo && !base.gym ? withMoves(k, wd, base, base.meals.length) : withMoves(k, wd, { ...base, gym: !!wo, tag: wo ? wo.title : "Rest", meals: Sched.retime(base.meals, { gym: !!wo, at: gymAtOn(k), planGym: base.gym }) }, base.meals.length);
+  return k > TODAY ? dp : { ...dp, meals: Sched.follow(dp.meals, getLog(k)) };
 };
 /** Your own meal times win over the schedule: D().mealTimes[weekday][row] (every such weekday) and D().mealMove[date][row] (one day). */
 function withMoves(k, wd, dp, baseLen) {

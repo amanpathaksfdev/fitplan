@@ -405,7 +405,7 @@ function mealTimeSheet(k, i) {
   const m = dayPlan(k).meals[i], l = getLog(k), wd = L.weekdayKey(k), eaten = !!l.meals[i], canWd = i < dayPlanFor(wd).meals.length;
   UI.mealTime = { k, i };
   openSheet(`<div class="row between"><h2 style="margin:0">🕒 ${esc(m.meal)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
-    <div class="small mut" style="margin:2px 0 10px">${eaten ? "Eaten" : "Planned"} ${esc(m.time)}${m.moved ? " · moved by you" : ""} · ${m.kcal} kcal</div>
+    <div class="small mut" style="margin:2px 0 10px">${eaten ? "Eaten" : "Planned"} ${esc(m.time)}${m.moved ? " · moved by you" : ""}${m.shifted ? ` · follows your last meal (planned ${esc(m.keyTime)})` : ""} · ${m.kcal} kcal</div>
     ${eaten ? `<label class="f">I ate it at</label><div class="row" style="gap:8px"><input type="time" id="mt-ate" value="${esc((l.mealAt || {})[i] || m.time)}" style="flex:1"><button class="btn okb" data-act="mtAte">Save</button></div><hr style="margin:14px 0;border:0;border-top:1px solid var(--line)">` : ""}
     <label class="f">${eaten ? "Planned time" : "Eat it at"}</label>
     <div class="row" style="gap:8px"><input type="time" id="mt-time" value="${esc(m.time)}" style="flex:1"></div>

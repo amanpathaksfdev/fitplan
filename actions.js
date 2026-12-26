@@ -98,6 +98,7 @@ function mealSheet(day, i) {
   openSheet(`<h2 style="margin-top:0">✎ ${esc(day)} · ${esc(m.time)}</h2><label class="f">Meal</label><input id="me-meal" value="${esc(m.meal)}">
     <label class="f" style="margin-top:8px">What you eat</label><textarea id="me-desc" rows="3">${esc(m.desc)}</textarea>
     <div class="grid2" style="margin-top:8px"><div><label class="f">kcal</label><input id="me-kcal" type="number" inputmode="numeric" value="${m.kcal}"></div><div><label class="f">Protein (g)</label><input id="me-p" type="number" inputmode="numeric" value="${m.protein}"></div></div>
+    <div class="grid3" style="margin-top:8px">${[["me-c", "Carbs (g)", m.carbs], ["me-f", "Fat (g)", m.fat], ["me-fi", "Fibre (g)", m.fiber]].map(([id, lb, v]) => `<div><label class="f">${lb}</label><input id="${id}" type="number" inputmode="decimal" value="${Math.round((v || 0) * 10) / 10}"></div>`).join("")}</div>
     <input id="mf-q" placeholder="${m.fast ? "🔍 Add a fasting food: fills calories & protein for you" : "🔍 Add a food: fills calories & protein for you"}" autocomplete="off" style="margin-top:8px"><div id="mf-hits"></div>
     <div class="row" style="margin:4px 0"><button class="chip" data-act="mealFoodClear">Start from empty</button></div>
     <div class="row"><button class="btn" data-act="saveMeal">Save</button>${m.edited ? '<button class="btn ghost" data-act="resetMeal">Back to plan</button>' : ""}<button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
@@ -617,7 +618,7 @@ const actions = {
   editMeal: el => mealSheet(el.dataset.day, Number(el.dataset.i)),
   saveMeal: () => {
     const { day, i } = UI.editMeal, e = D().mealEdits[day] = D().mealEdits[day] || {};
-    e[i] = { meal: document.getElementById("me-meal").value.trim(), desc: document.getElementById("me-desc").value.trim(), kcal: num(document.getElementById("me-kcal").value) || 0, protein: num(document.getElementById("me-p").value) || 0, parts: [], name: "" };
+    e[i] = { meal: document.getElementById("me-meal").value.trim(), desc: document.getElementById("me-desc").value.trim(), kcal: num(document.getElementById("me-kcal").value) || 0, protein: num(document.getElementById("me-p").value) || 0, carbs: num(document.getElementById("me-c").value) || 0, fat: num(document.getElementById("me-f").value) || 0, fiber: num(document.getElementById("me-fi").value) || 0, parts: [], name: "" };
     save(); closeSheet(); render(); toast("Meal updated");
   },
   mealFoodAdd: el => {
@@ -626,8 +627,9 @@ const actions = {
     const d = document.getElementById("me-desc"), k = document.getElementById("me-kcal"), p = document.getElementById("me-p"), add = x === 1 ? f.name : `${f.name} ×${x}`;
     d.value = d.value.trim() ? `${d.value.trim()} · ${add}` : add;
     k.value = Math.round((num(k.value) || 0) + f.kcal * x); p.value = Math.round(((num(p.value) || 0) + f.protein * x) * 10) / 10;
+    [["me-c", "carbs"], ["me-f", "fat"], ["me-fi", "fiber"]].forEach(([id, key]) => { const e = document.getElementById(id); e.value = Math.round(((num(e.value) || 0) + (f[key] || 0) * x) * 10) / 10; });
   },
-  mealFoodClear: () => { ["me-desc", "me-kcal", "me-p"].forEach(id => { document.getElementById(id).value = ""; }); },
+  mealFoodClear: () => { ["me-desc", "me-kcal", "me-p", "me-c", "me-f", "me-fi"].forEach(id => { document.getElementById(id).value = ""; }); },
   resetMeal: () => { const { day, i } = UI.editMeal; if (D().mealEdits[day]) delete D().mealEdits[day][i]; save(); closeSheet(); render(); },
   applyAdjust: () => {
     const adv = currentAdvice(UI.viewDate), a = D().adjust;
