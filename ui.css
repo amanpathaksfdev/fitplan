@@ -680,3 +680,6 @@ body.bottomnav:has(#timer .tbar) .toast { bottom: 240px; }
 .wkm { color: var(--mut); margin-top: 2px; }
 .item .body .chips .chip[data-act=recipeOpen] { font-size: 12px; padding: 5px 10px; text-align: left; line-height: 1.2; }
 .wkm b { font-size: inherit; }
+
+.supps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip.suppchip { font-size: 12px; padding: 4px 10px; text-align: left; line-height: 1.25; max-width: 100%; }
