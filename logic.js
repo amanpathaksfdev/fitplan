@@ -386,10 +386,16 @@
   }
 
   /** Reminder state for today's timeline: items due but not done, and the next one coming up. */
+  /** Cumulative checkpoints (water, steps) collapse to the latest missed one, and several night-prep jobs become a single row. */
+  function tidyOverdue(list) {
+    const lastOf = kind => list.reduce((a, x) => (x.kind === kind ? x : a), null), night = list.filter(x => x.kind === "night");
+    return list.filter(x => !["water", "steps", "night"].includes(x.kind) || (x.kind !== "night" && x === lastOf(x.kind)) || (x.kind === "night" && x === night[0]))
+      .map(x => (x.kind === "night" && night.length > 1 ? { ...x, title: `🌙 Night prep: ${night.length} jobs`, detail: night.map(n => String(n.title).replace(/^🌙\s*/, "")).join(" · "), i: "all" } : x));
+  }
   function reminders(items, nowMinutes) {
     const now = nowMinutes < 300 ? nowMinutes + 1440 : nowMinutes;
     const timed = items.map(i => ({ ...i, m: minutesOf(i.time) })).filter(i => i.m != null).sort((a, b) => a.m - b.m);
-    return { overdue: timed.filter(i => i.m <= now && !i.done), next: timed.find(i => i.m > now) || null };
+    return { overdue: tidyOverdue(timed.filter(i => i.m <= now && !i.done)), next: timed.find(i => i.m > now) || null };
   }
 
   /** iCalendar file with repeating reminders (works with Apple, Google and Samsung calendars). */

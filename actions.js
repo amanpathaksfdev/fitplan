@@ -531,7 +531,7 @@ const actions = {
     if (el.dataset.kind === "weigh") { UI.tab = "today"; UI.open.quick = true; render(); const w = document.querySelector('[data-field="weight"]'); if (w) w.focus(); return; }
     if (el.dataset.kind === "water") { const l = mutLog(UI.viewDate); l.water = Math.round(((l.water || 0) + 0.25) * 100) / 100; save(); render(); toast(`💧 ${l.water.toFixed(2)} L today`); return; }
     if (el.dataset.kind === "steps") { actions.pasteSteps(); return; }
-    if (el.dataset.kind === "night") { const l = mutLog(UI.viewDate); l.night = Object.assign(l.night || {}, { [el.dataset.i]: true }); save(); render(); toast("🌙 Done. Tomorrow's sorted"); return; }
+    if (el.dataset.kind === "night") { const l = mutLog(UI.viewDate); l.night = Object.assign(l.night || {}, el.dataset.i === "all" ? Object.fromEntries(nightJobs(UI.viewDate).map((j, n) => [n, true])) : { [el.dataset.i]: true }); save(); render(); toast("🌙 Done. Tomorrow's sorted"); return; }
     if (el.dataset.kind === "prep") { prepSheet(); return; }
     const l = mutLog(UI.viewDate), i = Number(el.dataset.i), m = dayPlan(UI.viewDate).meals[i];
     if (m.kcal || m.protein) { l.meals[i] = true; delete l.mealSkip[i]; if (UI.viewDate === TODAY) l.mealAt[i] = nowHHMM(); }
