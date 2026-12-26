@@ -250,7 +250,8 @@ function refreshToday() {
 
 // ---------- actions ----------
 function addFoodToLog(f, m) {
-  mutLog(UI.viewDate).extra.push({ name: m === 1 ? f.name : `${f.name} ×${m}`, kcal: Math.round(f.kcal * m), protein: r1(f.protein * m), carbs: r1((f.carbs || 0) * m), fat: r1((f.fat || 0) * m), fiber: r1((f.fiber || 0) * m) });
+  const at = document.getElementById("food-at"), t = at && /^\d\d:\d\d$/.test(at.value) ? at.value : UI.viewDate === TODAY ? nowHHMM() : "";
+  mutLog(UI.viewDate).extra.push({ ...(t ? { at: t } : {}), ...(UI.addAfter != null ? { after: UI.addAfter } : {}), name: m === 1 ? f.name : `${f.name} ×${m}`, kcal: Math.round(f.kcal * m), protein: r1(f.protein * m), carbs: r1((f.carbs || 0) * m), fat: r1((f.fat || 0) * m), fiber: r1((f.fiber || 0) * m) });
   const rec = D().recentFoods.filter(n => n !== f.name); rec.unshift(f.name); D().recentFoods = rec.slice(0, 8);
 }
 const actions = {
@@ -541,7 +542,8 @@ const actions = {
     }).catch(fail);
   },
   stepHelp: () => openSheet(stepHelpHtml()),
-  addFoodOpen: addFoodSheet,
+  addFoodOpen: () => addFoodSheet(),
+  ateElse: el => addFoodSheet(Number(el.dataset.i)),
   portions: portionsSheet,
   cmpMode: el => { UI.cmpMode = el.dataset.v; loadPhotos(); },
   portionGroup: el => { UI.porG = el.dataset.g; document.querySelectorAll("#por-g .chip").forEach(c => c.classList.toggle("sel", c.dataset.g === UI.porG)); document.getElementById("por-list").innerHTML = portionList(document.getElementById("por-q").value, UI.porG); },
@@ -719,7 +721,7 @@ const actions = {
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
 };
 
-const FUTURE_LOCKED = new Set(["water", "meal", "mealSkip", "mealSkipGo", "mealAte", "maSave", "mtAte", "supp", "doneRem", "pasteSteps", "qWeigh", "checkin", "addFoodOpen", "addFood", "addExtra", "delExtra", "vitd", "addSet", "woDone",
+const FUTURE_LOCKED = new Set(["water", "meal", "mealSkip", "mealSkipGo", "mealAte", "maSave", "mtAte", "supp", "doneRem", "pasteSteps", "qWeigh", "checkin", "addFoodOpen", "ateElse", "addFood", "addExtra", "delExtra", "vitd", "addSet", "woDone",
   "sessionStart", "sessionWarm", "sessionSkipWarm", "focusOpen", "fLog", "fFinish", "flowStart", "recSet", "recPain", "recApply", "recipeLog"]);
 const HAPTIC = new Set(["meal", "mealSkip", "supp", "water", "tab", "woDone", "doneRem", "addFood", "checkin"]);
 document.addEventListener("click", e => {
@@ -885,4 +887,38 @@ function countUp(root) {
     const d = dx < 0 ? 1 : -1; actions.day({ dataset: { d } });
     const m = document.getElementById("main"); m.classList.remove("enter", "fwd", "back"); void m.offsetWidth; m.classList.add("enter", d > 0 ? "fwd" : "back");
   }, { passive: true });
+})();
+
+// Long-press a meal row: edit the planned meal or capture the time you ate it.
+function mealPressSheet(k, i) {
+  const m = dayPlan(k).meals[i], l = getLog(k), wd = L.weekdayKey(k), at = (l.mealAt || {})[i];
+  if (!m || !(m.kcal || m.protein)) return;
+  openSheet(`<div class="row between"><span class="tiny mut">${esc(wd)} · ${esc(m.time)}${at ? ` · ate at ${esc(at)}` : ""}</span><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <h2 style="margin:6px 0">${esc(m.name || m.meal)}</h2><div class="small mut" style="margin-bottom:8px">${esc(m.desc)}</div>
+    <div class="stack">
+      <button class="item act" data-act="mpTime" data-i="${i}"><div class="body"><b>🕒 ${at ? "Change the time you ate" : "Set the time you ate"}</b><div class="tiny mut">Capture when you actually had it, or move the planned time.</div></div><span class="mut">›</span></button>
+      <button class="item act" data-act="mpBuild" data-i="${i}"><div class="body"><b>🍳 Edit this meal</b><div class="tiny mut">Mix recipes and foods, change portions. Applies to every ${esc(wd)}.</div></div><span class="mut">›</span></button>
+      <button class="item act" data-act="mpSwap" data-i="${i}"><div class="body"><b>⇄ Swap or see recipe</b><div class="tiny mut">Other meals with the same calories and protein.</div></div><span class="mut">›</span></button>
+      <button class="item act" data-act="mpManual" data-i="${i}"><div class="body"><b>✎ Type it in</b><div class="tiny mut">Name and macros by hand.</div></div><span class="mut">›</span></button>
+    </div>`);
+}
+Object.assign(actions, {
+  mpTime: el => mealTimeSheet(UI.viewDate, Number(el.dataset.i)),
+  mpBuild: el => buildSheet(L.weekdayKey(UI.viewDate), Number(el.dataset.i)),
+  mpSwap: el => mealDetailSheet(L.weekdayKey(UI.viewDate), Number(el.dataset.i)),
+  mpManual: el => mealSheet(L.weekdayKey(UI.viewDate), Number(el.dataset.i)),
+});
+(function () {
+  let timer = null, x0 = 0, y0 = 0, firedAt = 0;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  document.addEventListener("pointerdown", e => {
+    const row = e.target.closest(".item.meal[data-i]");
+    if (!row || e.target.closest("button, a, input, select, textarea") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    x0 = e.clientX; y0 = e.clientY; cancel();
+    timer = setTimeout(() => { timer = null; firedAt = Date.now(); if (navigator.vibrate) navigator.vibrate(15); mealPressSheet(UI.viewDate, Number(row.dataset.i)); }, 480);
+  });
+  document.addEventListener("pointermove", e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 9) cancel(); });
+  ["pointerup", "pointercancel", "pointerleave", "scroll"].forEach(t => document.addEventListener(t, cancel, true));
+  document.addEventListener("click", e => { if (Date.now() - firedAt < 700) { e.stopPropagation(); e.preventDefault(); firedAt = 0; } }, true);
+  document.addEventListener("contextmenu", e => { if (e.target.closest(".item.meal")) e.preventDefault(); });
 })();

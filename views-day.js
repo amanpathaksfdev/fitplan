@@ -117,9 +117,12 @@ function attnSummary(k) {
   return it.length ? `<span>⚠️ Needs attention</span><span class="badge warn">${it.length}</span><i>${esc(it.slice(0, 3).join(" · "))}</i>`
     : `<span>✓ All caught up</span>${rd ? `<span class="badge ${rd.level}">🔋 ${esc(rd.label)}</span>` : ""}<i>Reminders, recovery</i>`;
 }
-function addFoodSheet() {
+function addFoodSheet(after) {
+  UI.addAfter = typeof after === "number" ? after : null;
+  const near = UI.addAfter != null ? dayPlan(UI.viewDate).meals[UI.addAfter] : null;
   const recent = D().recentFoods.length ? D().recentFoods : ["Boiled egg", "Whey protein", "Banana", "Roti / phulka", "Dal tadka / yellow dal", "Chai with sugar"];
   openSheet(`<div class="row between"><h2 style="margin:0">➕ Add food</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <div class="row" style="margin-top:6px;gap:8px;align-items:center"><label class="small" for="food-at">Ate at</label><input id="food-at" type="time" value="${UI.viewDate === TODAY ? nowHHMM() : ""}" style="flex:0 0 120px"><span class="tiny mut">${near ? `Shown under ${esc(near.meal)}` : "Shown at that time"}</span></div>
     <input id="food-q" placeholder="🔍 Search 230+ foods: paneer, roti, egg, biryani…" autocomplete="off" style="margin-top:8px"><div class="results" id="food-results"></div>
     <button class="chip" data-act="portions" style="margin-top:8px">🥣 Not sure how much? Portion guide</button>
     <div class="tiny mut" style="margin:8px 0 4px">Recent</div><div class="chips">${recent.map(n => `<button class="chip" data-act="addFood" data-name="${esc(n)}" data-m="1">+ ${esc(n)}</button>`).join("")}</div>
@@ -213,22 +216,36 @@ function fastDay(k) {
   return on ? `<div class="note info" style="margin:6px 0">🪔 <b>Fasting day.</b> Sendha namak (rock salt) instead of regular salt, no onion or garlic, no grains or dal. Protein runs lower today; milk, curd, paneer and peanuts carry it. <button class="chip" data-act="fastToggle">Not fasting</button></div>`
     : `<div style="margin:2px 0 6px"><button class="chip" data-act="fastToggle">🪔 Make every ${esc(wd)} a fasting day</button></div>`;
 }
+const extraRow = ({ f, j }) => `<div class="item xtra"><span class="chk dis" style="visibility:hidden"></span><div class="t">${esc(f.at || "")}</div><div class="body small"><b>${esc(f.name)}</b> <span class="badge">added</span></div><div class="kc">${f.kcal} kcal<br>${f.protein} g P</div><button class="chip" data-act="delExtra" data-i="${j}" aria-label="Remove ${esc(f.name)}">✕</button></div>`;
+/** Meal rows with the foods you added: each sits under the meal it stands in for, or at its time of day. */
+function interleave(ord, rowFn, l) {
+  const ex = (l.extra || []).map((f, j) => ({ f, j })), out = [], used = new Set(), idx = new Set(ord.map(x => x.i));
+  const put = x => { used.add(x.j); out.push(extraRow(x)); };
+  ord.forEach(o => {
+    const t = Sched.toMin(o.m.time);
+    ex.filter(x => !used.has(x.j) && !(x.f.after != null && idx.has(x.f.after)) && /^\d\d:\d\d$/.test(x.f.at || "") && Sched.toMin(x.f.at) < t).sort((a, b) => Sched.toMin(a.f.at) - Sched.toMin(b.f.at)).forEach(put);
+    out.push(rowFn(o));
+    ex.filter(x => !used.has(x.j) && x.f.after === o.i).sort((a, b) => (a.f.at || "").localeCompare(b.f.at || "")).forEach(put);
+  });
+  ex.filter(x => !used.has(x.j)).forEach(put);
+  return out.join("");
+}
 function viewMeals() {
   const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), wo = workoutOn(k), fut = isFuture(k);
   const nextI = (Sched.ordered(dp.meals).find(({ m, i }) => (m.kcal || m.protein) && mealPending(l, i, m)) || {}).i;
   let h = dateChip(k) + moneyStrip(L.weekdayKey(k)) + (k === TODAY ? rhythmCards() : "") + `<div class="card"><h2>🥗 ${fut ? "Planned nutrition" : "Nutrition today"}</h2><div id="nutribox">${nutriBox(k)}</div></div>`;
   const skippedRows = Sched.ordered(dp.meals).filter(({ m, i }) => (m.kcal || m.protein) && mealSkipped(l, i)), sk = skippedRows.reduce((a, { m }) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein }), { kcal: 0, p: 0 });
-  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span></h2>${fut ? "" : `<div class="chips" style="margin:-2px 0 8px"><button class="chip" data-act="portions">🥣 Portions</button><button class="chip" data-act="addFoodOpen">＋ Add food</button></div>`}${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${fastDay(k)}${skippedRows.length ? `<div class="note">⏭ Skipped: ${sk.kcal} kcal · ${sk.p} g protein not eaten. <button class="chip" data-act="addFoodOpen">＋ Add something</button></div>` : ""}${Sched.ordered(dp.meals).map(({ m, i }) => {
+  h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span></h2>${fut ? "" : `<div class="chips" style="margin:-2px 0 8px"><button class="chip" data-act="portions">🥣 Portions</button><button class="chip" data-act="addFoodOpen">＋ Add food</button></div>`}${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${fastDay(k)}${skippedRows.length ? `<div class="note">⏭ Skipped: ${sk.kcal} kcal · ${sk.p} g protein not eaten. <button class="chip" data-act="addFoodOpen">＋ Add something</button></div>` : ""}${interleave(Sched.ordered(dp.meals), ({ m, i }) => {
     if (!m.kcal && !m.protein) return m.added || /gym/i.test(m.meal) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b><div class="small mut">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div></div>` : "";
     const on = !!l.meals[i], sk = mealSkipped(l, i), at = (l.mealAt || {})[i], quiet = mealQuiet(m);
-    if (fut) return `<div class="item meal plan"><span class="chk dis"></span><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}${m.moved ? ' <span class="badge">moved</span>' : ""}${m.shifted ? ` <span class="badge" title="You ate earlier or later than planned, so this one follows. It goes back if you undo that.">${m.shiftBy > 0 ? "later" : "earlier"} · was ${esc(m.keyTime)}</span>` : ""}<div class="small">${esc(m.desc)}</div>
-        <div class="chips" style="margin-top:4px"><button class="chip" data-act="mealTime" data-i="${i}">🕒 Time</button><button class="chip" data-act="mealDetail" data-day="${L.weekdayKey(k)}" data-i="${i}">⇄ Swap · 📖 Recipe</button></div></div><div class="kc">${m.kcal} kcal<br>${m.protein} g P${costChip(m)}</div></div>`;
+    if (fut) return `<div class="item meal plan" data-i="${i}"><span class="chk dis"></span><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b>${m.edited ? ' <span class="badge">edited</span>' : ""}${m.moved ? ' <span class="badge">moved</span>' : ""}${m.shifted ? ` <span class="badge" title="You ate earlier or later than planned, so this one follows. It goes back if you undo that.">${m.shiftBy > 0 ? "later" : "earlier"} · was ${esc(m.keyTime)}</span>` : ""}<div class="small">${esc(m.desc)}</div>
+        <div class="chips gr" style="--n:2"><button class="chip" data-act="mealTime" data-i="${i}">🕒 Time</button><button class="chip" data-act="mealDetail" data-day="${L.weekdayKey(k)}" data-i="${i}">🔀 Swap · Recipe</button></div></div><div class="kc">${m.kcal} kcal<br>${m.protein} g P${costChip(m)}</div></div>`;
     return `<div class="item meal ${on ? "done" : sk ? "skipped" : i === nextI ? "next" : ""}" data-act="meal" data-i="${i}">${chk(on)}<div class="t">${esc(m.time)}</div>
       <div class="body"><b>${esc(m.meal)}</b>${on ? ` <button class="chip mini" data-act="mealTime" data-i="${i}" aria-label="Set the time you ate">🕒</button>` : ""}${m.edited ? ' <span class="badge">edited</span>' : ""}${m.moved ? ' <span class="badge">moved</span>' : ""}${m.shifted ? ` <span class="badge" title="You ate earlier or later than planned, so this one follows. It goes back if you undo that.">${m.shiftBy > 0 ? "later" : "earlier"} · was ${esc(m.keyTime)}</span>` : ""}${sk ? ` <span class="badge">${mealAutoSkipped(l, i) ? "auto-skipped" : "skipped"}</span>` : ""}${quiet && !on && !sk ? ' <span class="badge">muted</span>' : ""}<div class="small">${esc(m.desc)}</div>${on || sk ? "" : lateLine(k, m, i)}
         ${on ? (at ? `<div class="tiny mut">Ate at ${esc(at)}</div>` : "")
-          : sk ? `<div class="chips" style="margin-top:4px"><button class="chip sel" data-act="mealAte" data-i="${i}">✓ I ate it</button>${mealAutoSkipped(l, i) ? "" : `<button class="chip" data-act="mealSkip" data-i="${i}">↩ Undo skip</button>`}<button class="chip" data-act="addFoodOpen">＋ Ate something else</button></div>`
-          : `<div class="chips" style="margin-top:4px"><button class="chip" data-act="mealSkip" data-i="${i}">⏭ Skip</button><button class="chip" data-act="mealTime" data-i="${i}">🕒 Time</button><button class="chip" data-act="mealDetail" data-day="${L.weekdayKey(k)}" data-i="${i}">⇄ Swap · 📖 Recipe</button></div>`}</div><div class="kc">${m.kcal} kcal<br>${m.protein} g P${costChip(m)}</div></div>`;
-  }).join("")}${(l.extra || []).map((f, i) => `<div class="item"><div class="body small">${esc(f.name)} <span class="badge">added</span></div><div class="kc">${f.kcal} kcal · ${f.protein} g</div><button class="chip" data-act="delExtra" data-i="${i}" aria-label="Remove ${esc(f.name)}">✕</button></div>`).join("")}</div>`;
+          : sk ? `<div class="chips gr" style="--n:2"><button class="chip sel" data-act="mealAte" data-i="${i}">✓ I ate it</button>${mealAutoSkipped(l, i) ? "" : `<button class="chip" data-act="mealSkip" data-i="${i}">↩ Undo skip</button>`}<button class="chip span" data-act="ateElse" data-i="${i}">＋ Ate something else</button></div>`
+          : `<div class="chips gr" style="--n:3"><button class="chip" data-act="mealSkip" data-i="${i}">⏭ Skip</button><button class="chip" data-act="mealTime" data-i="${i}">🕒 Time</button><button class="chip" data-act="mealDetail" data-day="${L.weekdayKey(k)}" data-i="${i}">🔀 Swap</button></div>`}</div><div class="kc">${m.kcal} kcal<br>${m.protein} g P${costChip(m)}</div></div>`;
+  }, l)}</div>`;
   return h + rhythmCard();
 }
 /** Meals › Supplements: today's checklist, the vitamin D course. */

@@ -662,3 +662,10 @@ body.bottomnav:has(#timer .tbar) .toast { bottom: 240px; }
 .kpi .k { overflow-wrap: anywhere; letter-spacing: .2px; font-size: clamp(9px, 2.9vw, 10.5px); }
 .chip { max-width: 100%; }
 .recrow .chip { font-size: clamp(9px, 2.7vw, 12px); letter-spacing: -.3px; padding-left: 0; padding-right: 0; }
+.item.meal .chips.gr { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 6px; margin-top: 6px; flex-wrap: nowrap; }
+.item.meal .chips.gr .chip { display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; min-width: 0; padding: 7px 4px; font-size: clamp(11px, 3.3vw, 13px); }
+.item.meal .chips.gr .chip.span { grid-column: 1 / -1; }
+.item.xtra .t { color: var(--mut); }
+.item.meal { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+@media (max-width: 359px) { .item.meal .chips.gr .chip .ei, .item.meal .chips.gr .chip .ico { display: none; } .item.meal .chips.gr .chip { padding: 7px 2px; font-size: 11px; } }
+.item.meal .chips.gr .chip { overflow: hidden; text-overflow: ellipsis; }
