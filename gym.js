@@ -65,6 +65,19 @@
     ashwagandha: "300–600 mg a day. Small trials show less stress and better sleep in 8 weeks, so take it with dinner. Stop and see a doctor if you have thyroid or liver problems or are pregnant.",
     electrolytes: "Only worth it in long or very sweaty sessions. Sip during training; ordinary sessions need just water (ACSM 2016).",
   };
+  /** Safety notes shown before a supplement is added. Not medical advice; each points to a test or a doctor where that matters. */
+  const SUPP_CAUTION = {
+    vitd: "Vitamin D3 60,000 IU is a prescription-strength dose. Get a 25-OH vitamin D blood test first and follow your doctor's dose and course. Too much can raise blood calcium and harm the kidneys (NIH ODS).",
+    iron: "Take iron only if a blood test (ferritin) shows you are low. Extra iron you do not need is harmful.",
+    ashwagandha: "Skip it if you are pregnant or breastfeeding, or have thyroid, liver or autoimmune conditions, unless your doctor agrees. Limit courses to about 8 weeks.",
+    shilajit: "Check uric acid first, since it can raise it. Use only purified, lab-tested resin. Avoid with gout, iron overload or pregnancy.",
+    omega: "Check with your doctor first if you take blood thinners or have a surgery coming up.",
+    algae: "Check with your doctor first if you take blood thinners or have a surgery coming up.",
+    magnesium: "Check with your doctor first if you have kidney disease or take antibiotics, bisphosphonates or diuretics.",
+    calcium: "Take only if your doctor advises it. Too much calcium from pills can cause kidney stones (NIH ODS).",
+    b12: "If your level is low, confirm it with a test and recheck after about 3 months.",
+  };
+  const suppCaution = id => SUPP_CAUTION[id] || "";
   const suppNote = id => SUPP_NOTES[id] || "Take at the time you chose. Check the label and ask your doctor if you are unsure.";
   /** Supplements that fight each other when taken in the same slot. items = [{ id, slot }]; returns warning texts. */
   function suppClash(items) {
@@ -125,6 +138,6 @@
     return out.sort((a, b) => a.score - b.score);
   }
 
-  const api = { POWDERS, SUPP_NOTES, suppNote, suppClash, labelProtein, ITEMS, item, isMeal, rows, forSlot, macrosOf, applyStack, label, scoopText, caffeineMg, caffeineNote, sessionLoad, preTarget, rankPre };
+  const api = { SUPP_CAUTION, suppCaution, POWDERS, SUPP_NOTES, suppNote, suppClash, labelProtein, ITEMS, item, isMeal, rows, forSlot, macrosOf, applyStack, label, scoopText, caffeineMg, caffeineNote, sessionLoad, preTarget, rankPre };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Gym = api;
 })(typeof window !== "undefined" ? window : globalThis);

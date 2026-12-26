@@ -320,6 +320,8 @@ const actions = {
   suppSave: () => {
     const g = id => { const e = document.getElementById(id); return e ? e.value.trim() : ""; }, pr = D().profile, sid = UI.suppId;
     const f = { brand: brandVal("sp-brand"), qty: g("sp-qty"), unit: g("sp-unit"), price: g("sp-price"), perDay: g("sp-perday"), per: g("sp-per") || "day" };
+    const ack = document.getElementById("sp-ack");
+    if (ack && !ack.checked) return toast("Tick the box to confirm you have read the note");
     const first = sid ? !(pr.suppInfo || {})[sid] && !(pr.supps || []).includes(sid) : UI.suppIdx < 0;
     if (first && !(Number(f.qty) > 0 && Number(f.price) > 0) && !UI.suppWarned) { UI.suppWarned = true; return toast("Add the pack size and price so Budget and Restock work. Tap Save again to skip."); }
     UI.suppWarned = false;

@@ -44,20 +44,34 @@ function gymProduct(it, info) {
     <label class="f" style="margin-top:6px">Pack opened on</label><input id="gb-open-${id}" type="date" value="${esc(opened)}" max="${TODAY}">
     <button class="btn sm okb" style="margin-top:8px" data-act="gymProdSave" data-id="${id}">Save</button></div>`;
 }
-/** The supplements from setup (and ones added later) with the time each is taken and why, so they sit in one place with the gym stack. */
-function gymDaily(k, dp) {
-  const pr = P().profile || {}, taking = pr.supps || [], custom = pr.customSupps || [], gymIds = Gym.ITEMS.map(x => x.id);
-  const list = taking.filter(id => !gymIds.includes(id) && !Gym.POWDERS.includes(id)).map(id => Health.SUPPS.find(s => s.id === id)).filter(Boolean)
-    .map(s => ({ id: s.id, name: s.name, slot: s.slot === "weekly" ? "weekly" : gymInfo(s.id).slot || s.slot, label: SUPP_LABEL[s.id] || s.name, note: Gym.suppNote(s.id) }))
-    .concat(custom.map((c, i) => ({ id: c.id, name: c.name, slot: c.slot, label: c.name, note: "Your own. Take it at the time you chose and follow the label.", i })));
-  const timeOf = s => { const m = dp.meals.find(x => (x.supp || "").split(" · ").includes(s.label)); return m ? m.time : ""; };
+const SLOT_WITH = { breakfast: "with breakfast", lunch: "with lunch", dinner: "with dinner", pre: "before training", post: "after training", bed: "before bed" };
+/** The day's supplements in the order they are taken around meals, each with the research-based time. Taken ones can move; the rest can be added. */
+function gymDaily(k, dp, role) {
+  const pr = P().profile || {}, taking = pr.supps || [], custom = pr.customSupps || [], gymIds = Gym.ITEMS.map(x => x.id), gr = Gym.rows(dp.meals);
+  const std = id => Health.SUPPS.find(s => s.id === id);
+  const list = taking.filter(id => !gymIds.includes(id) && !Gym.POWDERS.includes(id) && std(id))
+    .map(id => ({ id, name: std(id).name, best: std(id).slot, slot: std(id).slot === "weekly" ? "weekly" : gymInfo(id).slot || std(id).slot, label: SUPP_LABEL[id] || std(id).name, note: Gym.suppNote(id) }))
+    .concat(custom.map(c => ({ id: c.id, name: c.name, best: c.slot, slot: c.slot, label: c.name, note: "Your own. Take it at the time you chose and follow the label." })));
+  const rowOf = s => {
+    let i = dp.meals.findIndex(x => (x.supp || "").split(" · ").includes(s.label));
+    if (i >= 0) return i;
+    const sl = s.slot === "weekly" ? "dinner" : s.slot;
+    return sl === "pre" ? gr.pre : sl === "post" ? gr.post : dp.meals.findIndex(x => ({ breakfast: /Breakfast/, lunch: /Lunch/, dinner: /Dinner/, bed: /Bedtime/ }[sl] || /^$/).test(x.meal));
+  };
+  const groups = {};
+  list.forEach(s => { const i = rowOf(s); (groups[i] = groups[i] || []).push(s); });
+  const order = Object.keys(groups).map(Number).sort((a, b) => (a < 0 ? 9999 : hmMin(dp.meals[a].time)) - (b < 0 ? 9999 : hmMin(dp.meals[b].time)));
   const clash = Gym.suppClash(list.map(s => ({ id: s.id, slot: s.slot })));
+  const here = role === "pre" ? gr.pre : gr.post;
   const add = Health.SUPPS.filter(s => !s.rx && !taking.includes(s.id) && !gymIds.includes(s.id) && !Gym.POWDERS.includes(s.id));
-  return `<div class="small" style="margin:14px 0 4px"><b>Your other supplements</b> <span class="tiny mut">picked in setup</span></div>
-    ${list.length ? list.map(s => `<div class="item"><div class="body"><b>${esc(s.name)}</b> <span class="tiny" style="color:var(--ok)">${s.slot === "weekly" ? "Sundays · with dinner" : (timeOf(s) ? timeOf(s) + " · " : "") + esc(SLOT_NAME[s.slot] || s.slot)}</span><div class="tiny mut">${esc(s.note)}</div></div>
-      ${s.slot === "weekly" ? "" : `<select data-sslot="${esc(s.id)}" aria-label="When to take ${esc(s.name)}" style="width:104px;font-size:13px">${Object.keys(SLOT_NAME).map(x => `<option value="${x}" ${s.slot === x ? "selected" : ""}>${SLOT_NAME[x]}</option>`).join("")}</select>`}</div>`).join("") : `<div class="tiny mut">None yet. Add a multivitamin or others below.</div>`}
+  const item = s => `<div class="item"><div class="body"><b>${esc(s.name)}</b>${s.slot === "weekly" ? ' <span class="tiny" style="color:var(--ok)">Sundays</span>' : ""}<div class="tiny mut">${esc(s.note)}</div>
+      ${s.best && s.slot !== s.best && s.slot !== "weekly" && SLOT_NAME[s.best] ? `<button class="chip mini" style="margin-top:4px" data-act="suppBest" data-id="${esc(s.id)}">↺ Best time: ${esc(SLOT_NAME[s.best])}</button>` : ""}</div>
+      ${s.slot === "weekly" ? "" : `<select data-sslot="${esc(s.id)}" aria-label="When to take ${esc(s.name)}" style="width:104px;font-size:13px">${Object.keys(SLOT_NAME).map(x => `<option value="${x}" ${s.slot === x ? "selected" : ""}>${SLOT_NAME[x]}</option>`).join("")}</select>`}</div>`;
+  return `<div class="small" style="margin:14px 0 2px"><b>Your supplements through the day</b> <span class="tiny mut">in order around meals</span></div>
+    ${order.length ? order.map(i => { const m = dp.meals[i], sl = groups[i][0].slot === "weekly" ? "dinner" : groups[i][0].slot;
+      return `<div class="tiny" style="margin:10px 0 0;color:var(--ok)"><b>${i >= 0 ? esc(m.time) + " · " + esc(m.meal) : "Any time"}</b> · ${esc(SLOT_WITH[sl] || "")}${i === here ? ' <span class="badge">this sheet</span>' : ""}</div>${groups[i].map(item).join("")}`; }).join("") : `<div class="tiny mut">None picked in setup yet. Add some below.</div>`}
     ${clash.map(c => `<div class="note warn" style="margin-top:6px">${esc(c)}</div>`).join("")}
-    ${add.length ? `<details style="margin-top:6px"><summary class="tiny mut">Add from the list</summary><div class="chips" style="margin-top:6px">${add.map(s => `<button class="chip" data-act="suppEdit" data-id="${esc(s.id)}">＋ ${esc(s.name.replace(/ \(.*\)$/, ""))}</button>`).join("")}</div></details>` : ""}`;
+    ${add.length ? `<details style="margin-top:10px"><summary class="small"><b>＋ Add a supplement</b> <span class="tiny mut">${add.length} suggestions</span></summary>${add.map(s => `<div class="item"><div class="body"><b>${esc(s.name)}</b> <span class="tiny" style="color:var(--ok)">${esc(s.slot === "weekly" ? "Sundays" : SLOT_WITH[s.slot] || "")}</span><div class="tiny mut">${esc(Gym.suppNote(s.id))}</div></div><button class="btn sm sec" data-act="suppEdit" data-id="${esc(s.id)}">Add</button></div>`).join("")}</details>` : ""}`;
 }
 
 function gymEntryRow(role, it, e) {
@@ -88,7 +102,7 @@ function gymSheet(role) {
   }
   body += `<div class="small" style="margin:12px 0 4px"><b>Supplements ${role === "pre" ? "before" : "after"} the session</b></div>${Gym.forSlot(role).map(it => gymEntryRow(role, it, st.find(e => e.id === it.id))).join("")}
     ${caf ? `<div class="note warn" style="margin-top:8px">${esc(caf)}</div>` : ""}
-    ${gymDaily(k, dp)}
+    ${gymDaily(k, dp, role)}
     <button class="btn sec full" style="margin-top:8px" data-act="gymOther">＋ Add your own supplement</button>
     <div class="tiny mut" style="margin-top:8px">Scoops count in the meal's calories and protein, and tick off in Supps. They apply to every training day.</div>`;
   openSheet(`<div class="row between"><div><div class="tiny mut">${esc(wo.title)} · ${esc(gymAtOn(k))} · ${esc(m.time)}</div><h2 style="margin:2px 0">${role === "pre" ? "⚡ Before your session" : "💪 After your session"}</h2></div><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>${body}`);
@@ -98,6 +112,7 @@ function gymChanged() { save(); render(); gymSheet(UI.gymRole); }
 Object.assign(actions, {
   gymOpen: el => gymSheet(el.dataset.r),
   gymOther: () => suppSheet(-1),
+  suppBest: el => { const pr = D().profile; if ((pr.suppInfo || {})[el.dataset.id]) delete pr.suppInfo[el.dataset.id].slot; PLAN[S.active] = buildPlan(pr); gymChanged(); },
   gymProd: el => { UI.gymEditProd = el.dataset.id; gymSheet(UI.gymRole); },
   gymProdSave: el => {
     const id = el.dataset.id, g = x => { const n = document.getElementById(x + id); return n ? n.value.trim() : ""; }, powder = Gym.POWDERS.includes(id), prot = Number(g("gb-prot-")), serve = Number(g("gb-serve-"));
