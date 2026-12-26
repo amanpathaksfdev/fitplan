@@ -58,6 +58,8 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
   pulse: '<path d="M3 12h4l2.5-6.5 4.5 13 2.5-6.5H21"/>',
+  coffee: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16.5M8 3v2.5M12 3v2.5"/>',
+  milk: '<path d="M8 2.5h8l1.5 4.5V21h-11V7Z"/><path d="M6.5 7h11M9.5 12.5h5M9.5 16h5"/>',
   egg: '<path d="M12 3c-3.5 0-6.5 6-6.5 10a6.5 6.5 0 0 0 13 0C18.5 9 15.5 3 12 3Z"/>',
 };
 const icon = (name, size = 22, sw = 2) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
@@ -73,9 +75,12 @@ const EMOJI_ICON = {
   cart: "🛒", battery: "🔋", flask: "🧪🔬", clock: "🕒⏱⏰🕰⏳", pill: "💊", skip: "⏭", download: "💾⬇", share: "📤📲", target: "🎯", book: "📖📚🎓", smile: "😌🙂😊", trophy: "🏆🏅🎖👑",
   bowl: "🥗🥣🫘🍚🧀🥄", clipboard: "📋🧾📝", bolt: "⚡⚔💢🚀", ruler: "📏", camera: "📸📷🖼", bed: "🛌😴", bulb: "💡👆", lock: "🔒", edit: "✎✏🖊", plus: "➕", cal: "📅🗓", money: "₹💸💰🧮", trend: "📈",
   users: "👥🤝", idcard: "🪪", compass: "🧭", star: "⭐🎉🙌✨", warn: "⚠🚫", shuffle: "🔀🔁", moon: "🌙", food: "🍽🍳🍗🔪🧑‍🍳🍴", train: "🏋🦵", health: "🩺❤🩹", settings: "⚙💻", user: "👤👋🧑", pose: "🧍✋",
-  stretch: "🧘", flame: "🔥🪔", drop: "💧🥛🧊", steps: "👟🚶", weigh: "⚖", check: "✅✔️",
+  stretch: "🧘", flame: "🔥🪔", drop: "💧🧊", coffee: "☕🍵🫖", milk: "🥛🍼", steps: "👟🚶", weigh: "⚖", check: "✅✔️",
   search: "🔍👀", pulse: "💪🦾", leaf: "🥬🌱🌿🥦🍃", fish: "🐟", sun: "🌅☀🌞", upload: "⬆", egg: "🥚", 
 };
+/** Line icon for a food by name: drinks, eggs, fish, meat, greens, bowls; plate for the rest. */
+const FOOD_ICON = [[/coffee|chai|\btea\b|latte|cappuccino|espresso/i, "coffee"], [/milk|lassi|chaas|buttermilk|curd|yogh?urt|smoothie|shake|whey|kefir|paneer water/i, "milk"], [/water|coconut|juice|nimbu|lemon/i, "drop"], [/egg|omelet|omelette/i, "egg"], [/fish|salmon|tuna|prawn|shrimp|sardine/i, "fish"], [/salad|spinach|palak|broccoli|sprout|veg|greens|cucumber|methi|leaf/i, "leaf"], [/dal|rice|oats|poha|idli|khichdi|rajma|chana|chickpea|moong|upma|porridge|muesli|bowl|soup|curry|paneer|tofu|cheese|roti|chapati|bread|toast/i, "bowl"]];
+const foodIcon = (name, size = 16) => { const hit = FOOD_ICON.find(([rx]) => rx.test(name || "")); return `<span class="ei em">${icon(hit ? hit[1] : "food", size, 2.2)}</span>`; };
 const ICON_OF = {};
 Object.entries(EMOJI_ICON).forEach(([name, s]) => [...new Intl.Segmenter().segment(s)].forEach(({ segment }) => { ICON_OF[segment.replace(/\uFE0F/g, "")] = name; }));
 const EMOJI_AT_START = /^\s*(✎|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\uFE0F?\u20E3)*)\s*/u;

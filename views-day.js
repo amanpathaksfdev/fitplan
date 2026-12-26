@@ -67,7 +67,7 @@ function foodResults(q) {
   const list = L.searchFoods(mine.concat(FOODS), q, 25);
   if (!q) return "";
   if (!list.length) return `<div class="small mut" style="padding:6px 0">No match. Add it below as your own food.</div>`;
-  return list.map(f => `<div class="item"><div class="body"><b>${esc(f.name)}</b>${/my (food|recipe)/.test(f.tags) ? ' <span class="badge">mine</span>' : ""}
+  return list.map(f => `<div class="item"><div class="body"><b>${foodIcon(f.name)}${esc(f.name)}</b>${/my (food|recipe)/.test(f.tags) ? ' <span class="badge">mine</span>' : ""}
       <div class="tiny mut">${esc(f.serving || "")} · ${f.kcal} kcal · P ${f.protein} · C ${Math.round(f.carbs || 0)} · F ${Math.round(f.fat || 0)} g</div></div>
       <div class="addm">${[0.5, 1, 2].map(m => `<button class="chip" data-act="addFood" data-name="${esc(f.name)}" data-m="${m}">${m === 0.5 ? "½" : "×" + m}</button>`).join("")}</div></div>`).join("");
 }
@@ -122,10 +122,10 @@ function addFoodSheet(after) {
   const near = UI.addAfter != null ? dayPlan(UI.viewDate).meals[UI.addAfter] : null;
   const recent = D().recentFoods.length ? D().recentFoods : ["Boiled egg", "Whey protein", "Banana", "Roti / phulka", "Dal tadka / yellow dal", "Chai with sugar"];
   openSheet(`<div class="row between"><h2 style="margin:0">➕ Add food</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
-    <div class="row" style="margin-top:6px;gap:8px;align-items:center"><label class="small" for="food-at">Ate at</label><input id="food-at" type="time" value="${UI.viewDate === TODAY ? nowHHMM() : ""}" style="flex:0 0 120px"><span class="tiny mut">${near ? `Shown under ${esc(near.meal)}` : "Shown at that time"}</span></div>
+    <div class="row" style="margin-top:6px;gap:8px;align-items:center"><label class="small" for="food-at">Ate at</label><input id="food-at" type="time" value="${UI.viewDate === TODAY ? nowHHMM() : ""}" style="flex:0 0 160px"><span class="tiny mut">${near ? `Shown under ${esc(near.meal)}` : "Shown at that time"}</span></div>
     <input id="food-q" placeholder="🔍 Search 230+ foods: paneer, roti, egg, biryani…" autocomplete="off" style="margin-top:8px"><div class="results" id="food-results"></div>
     <button class="chip" data-act="portions" style="margin-top:8px">🥣 Not sure how much? Portion guide</button>
-    <div class="tiny mut" style="margin:8px 0 4px">Recent</div><div class="chips">${recent.map(n => `<button class="chip" data-act="addFood" data-name="${esc(n)}" data-m="1">+ ${esc(n)}</button>`).join("")}</div>
+    <div class="tiny mut" style="margin:8px 0 4px">Recent</div><div class="chips">${recent.map(n => `<button class="chip" data-act="addFood" data-name="${esc(n)}" data-m="1">${foodIcon(n, 14)} ${esc(n)}</button>`).join("")}</div>
     <details style="margin-top:10px"><summary>Add your own food</summary><div class="row" style="margin-top:6px"><input id="xf-name" placeholder="Food"><input id="xf-kcal" type="number" inputmode="numeric" placeholder="kcal" style="flex:0 0 76px"><input id="xf-p" type="number" inputmode="numeric" placeholder="prot g" style="flex:0 0 76px"></div>
       <div class="row between" style="margin-top:6px"><label class="small"><input type="checkbox" id="xf-save"> Save to my foods</label><button class="btn" data-act="addExtra">Add</button></div></details>
     <button class="btn full" style="margin-top:12px" data-act="closeSheet">Done</button>`);
@@ -216,7 +216,7 @@ function fastDay(k) {
   return on ? `<div class="note info" style="margin:6px 0">🪔 <b>Fasting day.</b> Sendha namak (rock salt) instead of regular salt, no onion or garlic, no grains or dal. Protein runs lower today; milk, curd, paneer and peanuts carry it. <button class="chip" data-act="fastToggle">Not fasting</button></div>`
     : `<div style="margin:2px 0 6px"><button class="chip" data-act="fastToggle">🪔 Make every ${esc(wd)} a fasting day</button></div>`;
 }
-const extraRow = ({ f, j }) => `<div class="item xtra"><span class="chk dis" style="visibility:hidden"></span><div class="t">${esc(f.at || "")}</div><div class="body small"><b>${esc(f.name)}</b> <span class="badge">added</span></div><div class="kc">${f.kcal} kcal<br>${f.protein} g P</div><button class="chip" data-act="delExtra" data-i="${j}" aria-label="Remove ${esc(f.name)}">✕</button></div>`;
+const extraRow = ({ f, j }) => `<div class="item xtra"><span class="chk dis" style="visibility:hidden"></span><div class="t" data-act="extraTime" data-i="${j}" role="button" aria-label="Change time">${esc(f.at || "–:––")}</div><div class="body small"><b>${foodIcon(f.name)}${esc(f.name)}</b> <span class="badge">added</span></div><div class="kc">${f.kcal} kcal<br>${f.protein} g P</div><button class="chip" data-act="delExtra" data-i="${j}" aria-label="Remove ${esc(f.name)}">✕</button></div>`;
 /** Meal rows with the foods you added: each sits under the meal it stands in for, or at its time of day. */
 function interleave(ord, rowFn, l) {
   const ex = (l.extra || []).map((f, j) => ({ f, j })), out = [], used = new Set(), idx = new Set(ord.map(x => x.i));
@@ -230,10 +230,38 @@ function interleave(ord, rowFn, l) {
   ex.filter(x => !used.has(x.j)).forEach(put);
   return out.join("");
 }
+/** Meals page: if what is eaten plus what is still planned misses a target, say so and offer swaps or top-ups that close it. */
+function gapNudge(k) {
+  if (k < TODAY || !S.active || !P().profile) return "";
+  const l = getLog(k), dp = dayPlan(k), t = targets(), wd = L.weekdayKey(k);
+  const pend = dp.meals.map((m, i) => i).filter(i => (dp.meals[i].kcal || dp.meals[i].protein) && mealPending(l, i, dp.meals[i]));
+  const g = L.dayGap(dp, l, t, pend);
+  UI.gapSwaps = [];
+  if (!g.gaps.length) return "";
+  const fut = isFuture(k), unit = x => `${x.short}${x.unit === "g" ? " g " : " "}${x.label === "calories" ? "kcal" : x.label}`.replace("kcal kcal", "kcal");
+  const swaps = [];
+  pend.slice(0, 4).forEach(i => {
+    const m = dp.meals[i];
+    if (!m.slotKind) return;
+    mealAlternatives(wd, i).forEach(a => {
+      const d = { kcal: a.kcal - m.kcal, protein: a.protein - m.protein, carbs: a.carbs - m.carbs, fat: a.fat - m.fat, fiber: a.fiber - m.fiber }, s = L.gapScore(g, d);
+      if (s >= 0.25) swaps.push({ i, m, a, d, s });
+    });
+  });
+  const best = swaps.sort((x, y) => y.s - x.s).filter((x, n, arr) => arr.findIndex(y => y.i === x.i) === n).slice(0, 2);
+  UI.gapSwaps = best.map(x => ({ wd, i: x.i, alt: x.a }));
+  const ups = fut ? [] : L.topUps(g, Nutrition.eatable(P().profile, recipeFoods().concat(D().customFoods, FOODS), dp.meals.some(m => m.fast)), 3);
+  const dl = (v, u) => `${v > 0 ? "+" : "−"}${Math.abs(Math.round(v))}${u}`;
+  const miss = g.gaps.slice(0, 3).map(x => `<b>${unit(x)}</b>`).join(", ");
+  return `<div class="note warn gapnudge" style="margin-top:10px"><div>${fut ? "This day's plan lands" : pend.length ? "As planned, you'll finish" : "You finished"} short on ${miss}.</div>
+    <div class="tiny mut">${fut ? "Planned" : "On track for"} ${Math.round(g.projected.kcal)} kcal · ${Math.round(g.projected.protein)} g protein.</div></div>
+    ${best.length ? `<div class="small" style="margin:8px 0 4px"><b>Swap to close it</b></div>${best.map((x, n) => `<div class="item"><div class="body"><b>${esc(x.m.meal)} → ${esc(x.a.name)}</b><div class="tiny mut">${dl(x.d.protein, " g protein")} · ${dl(x.d.kcal, " kcal")}${Math.abs(x.d.fiber) >= 2 ? ` · ${dl(x.d.fiber, " g fiber")}` : ""}</div></div><button class="btn sm sec" data-act="gapSwap" data-n="${n}">Swap</button></div>`).join("")}` : ""}
+    ${ups.length ? `<div class="small" style="margin:8px 0 4px"><b>Or add a top-up</b></div><div class="chips">${ups.map(f => `<button class="chip" data-act="addFood" data-name="${esc(f.name)}" data-m="1">＋ ${esc(f.name)} · ${Math.round(f.protein)} g P · ${Math.round(f.kcal)}</button>`).join("")}</div>` : ""}`;
+}
 function viewMeals() {
   const k = UI.viewDate, l = getLog(k), dp = dayPlan(k), wo = workoutOn(k), fut = isFuture(k);
   const nextI = (Sched.ordered(dp.meals).find(({ m, i }) => (m.kcal || m.protein) && mealPending(l, i, m)) || {}).i;
-  let h = dateChip(k) + moneyStrip(L.weekdayKey(k)) + (k === TODAY ? rhythmCards() : "") + `<div class="card"><h2>🥗 ${fut ? "Planned nutrition" : "Nutrition today"}</h2><div id="nutribox">${nutriBox(k)}</div></div>`;
+  let h = dateChip(k) + moneyStrip(L.weekdayKey(k)) + (k === TODAY ? rhythmCards() : "") + `<div class="card"><h2>🥗 ${fut ? "Planned nutrition" : "Nutrition today"}</h2><div id="nutribox">${nutriBox(k)}</div><div id="gapbox">${gapNudge(k)}</div></div>`;
   const skippedRows = Sched.ordered(dp.meals).filter(({ m, i }) => (m.kcal || m.protein) && mealSkipped(l, i)), sk = skippedRows.reduce((a, { m }) => ({ kcal: a.kcal + m.kcal, p: a.p + m.protein }), { kcal: 0, p: 0 });
   h += `<div class="card"><h2>🍽️ Meals <span class="badge">${esc(dp.tag)}</span></h2>${fut ? "" : `<div class="chips" style="margin:-2px 0 8px"><button class="chip" data-act="portions">🥣 Portions</button><button class="chip" data-act="addFoodOpen">＋ Add food</button></div>`}${wo ? `<div class="tiny mut" style="margin:-4px 0 4px">Timed around your ${esc(gymAtOn(k))} session.</div>` : ""}${fastDay(k)}${skippedRows.length ? `<div class="note">⏭ Skipped: ${sk.kcal} kcal · ${sk.p} g protein not eaten. <button class="chip" data-act="addFoodOpen">＋ Add something</button></div>` : ""}${interleave(Sched.ordered(dp.meals), ({ m, i }) => {
     if (!m.kcal && !m.protein) return m.added || /gym/i.test(m.meal) ? `<div class="item"><div class="t">${esc(m.time)}</div><div class="body"><b>${esc(m.meal)}</b><div class="small mut">${esc(m.desc)}</div>${m.supp ? `<div class="supp">💊 ${esc(m.supp)}</div>` : ""}</div></div>` : "";

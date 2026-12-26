@@ -669,3 +669,9 @@ body.bottomnav:has(#timer .tbar) .toast { bottom: 240px; }
 .item.meal { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 @media (max-width: 359px) { .item.meal .chips.gr .chip .ei, .item.meal .chips.gr .chip .ico { display: none; } .item.meal .chips.gr .chip { padding: 7px 2px; font-size: 11px; } }
 .item.meal .chips.gr .chip { overflow: hidden; text-overflow: ellipsis; }
+.item.xtra .t[data-act] { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.gapnudge { line-height: 1.4; }
+.rc2 .body { min-width: 0; } .rc2 b { overflow-wrap: anywhere; }
+.chips .chip { max-width: 100%; }
+#gapbox .chip { white-space: normal; text-align: left; }
+.item.xtra .t { white-space: nowrap; }

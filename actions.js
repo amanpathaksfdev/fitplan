@@ -89,7 +89,7 @@ function mealFoodHits(q) {
   const { day, i } = UI.editMeal, m = dayPlanFor(day).meals[i], pr = P().profile || {};
   if (!q.trim()) return "";
   const list = L.searchFoods(FOODS.filter(f => (!m.fast || Nutrition.fastFoodOk(f)) && Nutrition.dietOk(f.diet || "vegan", pr.diet, m.where || "home")), q, 6);
-  return list.length ? list.map(f => `<div class="item"><div class="body"><b>${esc(f.name)}</b><div class="tiny mut">${esc(f.serving || "")} · ${f.kcal} kcal · P ${f.protein}</div></div>
+  return list.length ? list.map(f => `<div class="item"><div class="body"><b>${foodIcon(f.name)}${esc(f.name)}</b><div class="tiny mut">${esc(f.serving || "")} · ${f.kcal} kcal · P ${f.protein}</div></div>
       <div class="addm">${[0.5, 1, 2].map(x => `<button class="chip" data-act="mealFoodAdd" data-name="${esc(f.name)}" data-m="${x}">${x === 0.5 ? "½" : "×" + x}</button>`).join("")}</div></div>`).join("") : `<div class="small mut" style="padding:6px 0">No match${m.fast ? " among fasting foods" : ""}.</div>`;
 }
 function mealSheet(day, i) {
@@ -111,7 +111,7 @@ function bdList() {
   const b = UI.build, m = dayPlanFor(b.day).meals[b.i], foods = bdFoods(), c = Nutrition.customMeal(b.parts, foods), gk = m.goalKcal || 0, d = Math.round(c.kcal) - gk;
   const rows = b.parts.map(([id, q], k) => {
     const one = Nutrition.customMeal([[id, q]], foods);
-    return `<div class="item"><div class="body"><b>${esc(bdTitle(id))}</b><div class="tiny mut">${esc(one.desc)} · ${Math.round(one.kcal)} kcal · P ${one.protein}</div></div>
+    return `<div class="item"><div class="body"><b>${foodIcon(bdTitle(id))}${esc(bdTitle(id))}</b><div class="tiny mut">${esc(one.desc)} · ${Math.round(one.kcal)} kcal · P ${one.protein}</div></div>
       <div class="addm"><button class="chip" data-act="bdQty" data-k="${k}" data-d="-1" aria-label="Less">−</button><button class="chip" data-act="bdQty" data-k="${k}" data-d="1" aria-label="More">+</button><button class="chip" data-act="bdDel" data-k="${k}" aria-label="Remove">✕</button></div></div>`;
   }).join("");
   return `${rows || '<div class="small mut" style="padding:6px 0">Nothing yet. Search below and tap Add on each thing you want in this meal.</div>'}
@@ -122,7 +122,7 @@ function bdHits(q) {
   const b = UI.build, m = dayPlanFor(b.day).meals[b.i];
   if (!q.trim()) return "";
   const list = Nutrition.searchParts(P().profile || {}, m, bdFoods(), q, 8);
-  return list.length ? list.map(r => `<div class="item"><div class="body"><b>${esc(r.name)}</b><div class="tiny mut">${esc(r.sub)} · ${r.kcal} kcal · P ${r.protein}</div></div>
+  return list.length ? list.map(r => `<div class="item"><div class="body"><b>${foodIcon(r.name)}${esc(r.name)}</b><div class="tiny mut">${esc(r.sub)} · ${r.kcal} kcal · P ${r.protein}</div></div>
       <div class="addm"><button class="chip" data-act="bdAdd" data-id="${esc(r.id)}">+ Add</button></div></div>`).join("") : `<div class="small mut" style="padding:6px 0">No match${m.fast ? " among fasting foods" : ""}. Try another word.</div>`;
 }
 function buildSheet(day, i) {
@@ -244,14 +244,14 @@ function render() {
   setTimeout(tourMaybe, 500);
 }
 function refreshToday() {
-  [["scorebox", scoreBox], ["nutribox", nutriBox]].forEach(([id, fn]) => Morph.into(document.getElementById(id), fn(UI.viewDate)));
+  [["scorebox", scoreBox], ["nutribox", nutriBox], ["gapbox", gapNudge]].forEach(([id, fn]) => Morph.into(document.getElementById(id), fn(UI.viewDate)));
   const rb = document.getElementById("remindbox"); if (rb) { const t = document.createElement("div"); t.innerHTML = reminderBox(); decorate(t); Morph.into(rb, t.innerHTML); }
 }
 
 // ---------- actions ----------
 function addFoodToLog(f, m) {
   const at = document.getElementById("food-at"), t = at && /^\d\d:\d\d$/.test(at.value) ? at.value : UI.viewDate === TODAY ? nowHHMM() : "";
-  mutLog(UI.viewDate).extra.push({ ...(t ? { at: t } : {}), ...(UI.addAfter != null ? { after: UI.addAfter } : {}), name: m === 1 ? f.name : `${f.name} ×${m}`, kcal: Math.round(f.kcal * m), protein: r1(f.protein * m), carbs: r1((f.carbs || 0) * m), fat: r1((f.fat || 0) * m), fiber: r1((f.fiber || 0) * m) });
+  mutLog(UI.viewDate).extra.push({ ...(t ? { at: t } : {}), ...(at && UI.addAfter != null ? { after: UI.addAfter } : {}), name: m === 1 ? f.name : `${f.name} ×${m}`, kcal: Math.round(f.kcal * m), protein: r1(f.protein * m), carbs: r1((f.carbs || 0) * m), fat: r1((f.fat || 0) * m), fiber: r1((f.fiber || 0) * m) });
   const rec = D().recentFoods.filter(n => n !== f.name); rec.unshift(f.name); D().recentFoods = rec.slice(0, 8);
 }
 const actions = {
@@ -262,6 +262,12 @@ const actions = {
     const e = D().mealEdits[wd] = D().mealEdits[wd] || {};
     e[i] = altEdit(alt);
     save(); render(); mealDetailSheet(wd, i); toast(`Swapped to ${alt.name}`);
+  },
+  gapSwap: el => {
+    const s = (UI.gapSwaps || [])[Number(el.dataset.n)];
+    if (!s) return;
+    (D().mealEdits[s.wd] = D().mealEdits[s.wd] || {})[s.i] = altEdit(s.alt);
+    save(); render(); toast(`Swapped to ${s.alt.name}`);
   },
   mealSwapHit: el => {
     const { wd, i } = UI.mealCtx, alt = (UI.mealHits || [])[Number(el.dataset.k)];
@@ -543,6 +549,20 @@ const actions = {
   },
   stepHelp: () => openSheet(stepHelpHtml()),
   addFoodOpen: () => addFoodSheet(),
+  extraTime: el => {
+    const f = (getLog(UI.viewDate).extra || [])[Number(el.dataset.i)];
+    if (!f) return;
+    openSheet(`<div class="row between"><h2 style="margin:0">🕒 When did you have it?</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+      <div class="small mut" style="margin:6px 0">${esc(f.name)}</div>
+      <input id="xt-time" type="time" value="${esc(f.at || "")}" style="width:100%">
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="extraTimeSave" data-i="${el.dataset.i}">Save time</button><button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
+  },
+  extraTimeSave: el => {
+    const v = document.getElementById("xt-time").value, f = (getLog(UI.viewDate).extra || [])[Number(el.dataset.i)];
+    if (!f) return;
+    if (!/^\d\d:\d\d$/.test(v)) return toast("Pick a time first");
+    mutLog(UI.viewDate).extra[Number(el.dataset.i)].at = v; save(); closeSheet(); render(); toast(`Logged at ${v}`);
+  },
   ateElse: el => addFoodSheet(Number(el.dataset.i)),
   portions: portionsSheet,
   cmpMode: el => { UI.cmpMode = el.dataset.v; loadPhotos(); },

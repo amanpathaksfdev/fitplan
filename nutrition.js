@@ -706,6 +706,11 @@
   /** Smallest sensible step when nudging a part's quantity: whole pieces for counted dishes, halves otherwise. */
   const partStep = id => { const d = DISHES[id]; return d && d.u[0] === "count" ? 1 : 0.5; };
   /** Dishes and foods matching a search, for building a meal by hand. Respects diet, avoid list and fasting days. One serving each. */
+  /** Foods this person can eat: right diet, not on their avoid list, fasting-friendly on a fasting day. */
+  function eatable(prof, foods, fast) {
+    const avoid = String((prof && prof.avoid) || "").toLowerCase().split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+    return (foods || []).filter(f => dietOk(f.diet || "vegan", prof && prof.diet, "home") && (!fast || fastFoodOk(f)) && !avoid.some(a => f.name.toLowerCase().includes(a)));
+  }
   function searchParts(prof, meal, foods, q, count = 8) {
     const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
@@ -868,6 +873,6 @@
   }
 
   const FAST_DISHES = (() => { const norm = new Set(T.filter(t => !t.fast).flatMap(t => t.parts.map(p => p[0]))); return new Set(T.filter(t => t.fast).flatMap(t => t.parts.map(p => p[0])).filter(id => DISHES[id] && !norm.has(id))); })();
-  const api = { FAST_DISHES, PRICE, mealCost, groceryList, prepPlan, alternatives, searchMeals, customMeal, partStep, searchParts, fastFoodOk, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
+  const api = { FAST_DISHES, PRICE, mealCost, groceryList, prepPlan, alternatives, searchMeals, customMeal, partStep, searchParts, eatable, fastFoodOk, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Nutrition = api;
 })(typeof window !== "undefined" ? window : globalThis);

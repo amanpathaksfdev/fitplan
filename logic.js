@@ -158,6 +158,26 @@
     return t;
   }
 
+  /** Where the day lands if every pending meal is eaten as planned, and which targets that misses. room = calories left under the ceiling. */
+  function dayGap(dayPlan, log, targets, pending) {
+    const meals = dayPlan.meals || [], p = dayTotals(dayPlan, log), keys = ["kcal", "protein", "carbs", "fat", "fiber"];
+    (pending || []).forEach(i => keys.forEach(k => { p[k] += Number((meals[i] || {})[k]) || 0; }));
+    keys.forEach(k => { p[k] = Math.round(p[k] * 10) / 10; });
+    const rules = [["protein", "protein", "g", targets.proteinMin || targets.protein], ["kcal", "calories", "kcal", targets.kcalLo], ["fiber", "fiber", "g", (targets.fiber || 0) * 0.8], ["carbs", "carbs", "g", (targets.carbs || 0) * 0.7], ["fat", "fat", "g", (targets.fat || 0) * 0.7]];
+    const gaps = rules.filter(r => r[3] > 0 && p[r[0]] < r[3]).map(([key, label, unit, min]) => ({ key, label, unit, short: Math.ceil(min - p[key]) }));
+    return { projected: p, gaps, room: Math.round((targets.kcalHi || targets.kcal || 0) - p.kcal) };
+  }
+  /** How much of the gap a change of macros closes (0 to about the number of gaps), minus a penalty for blowing the calorie ceiling. */
+  function gapScore(g, delta) {
+    const cover = g.gaps.reduce((a, x) => a + Math.min(Math.max(Number(delta[x.key]) || 0, 0), x.short) / x.short, 0);
+    return cover - Math.max(0, (Number(delta.kcal) || 0) - Math.max(g.room, 0)) / 200;
+  }
+  /** Single foods that best close the gap, one serving each. */
+  function topUps(g, foods, count) {
+    if (!g.gaps.length) return [];
+    return foods.map(f => ({ f, score: gapScore(g, f) })).filter(x => x.score >= 0.25).sort((a, b) => b.score - a.score).slice(0, count || 3).map(x => x.f);
+  }
+
   /** What skipping meal i would cost today: protein and calories left for the day with and without it, and how late it is. */
   function skipNudge(dayPlan, log, i, targets, nowMin) {
     const meals = dayPlan.meals || [], m = meals[i] || {}, tot = dayTotals(dayPlan, log);
@@ -533,7 +553,7 @@
   }
 
   const api = { dateKey, parseKey, addDays, daysBetween, weekdayKey, programWeek, phase, setsFor, increment, roundTo, e1rm,
-                suggestWeight, rampWeights, setCheck, movingAverage, weeklyRate, checkinAdvice, dayTotals, skipNudge, supplementItems, dailyScore, budget, daysLeft,
+                suggestWeight, rampWeights, setCheck, movingAverage, weeklyRate, checkinAdvice, dayTotals, dayGap, gapScore, topUps, skipNudge, supplementItems, dailyScore, budget, daysLeft,
                 streak, streakSoft, vitaminD, restSeconds, platesPerSide, navyBodyFat, effectiveTargets, canAdjust, mergeDay,
                 bestSet, isPR, findPRs, weeklyReport, searchFoods, minutesOf, reminders, buildICS,
                 blockInfo, blockPhase, blockTarget, goalCalories, adaptiveTDEE, musclesFor, muscleVolume, warmupSets, badges, bestStreak, challenge, checkinText };
