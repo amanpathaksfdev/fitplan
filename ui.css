@@ -648,3 +648,10 @@ nav button .ic { position: relative; } .ndot { position: absolute; top: 1px; rig
 .macmore > summary { cursor: pointer; padding: 4px 0; }
 .nudge { font-size: 12.5px; margin: 6px 0; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .hero1 .nudge { background: rgba(255, 255, 255, .2); color: inherit; }
+/* v63: toasts and the rest timer stay visible on dark backgrounds */
+[data-theme="dark"] .toast, [data-theme="dark"] .tbar { background: #2c2f57; color: #f2f3ff; border: 1px solid #5a5f9c; box-shadow: 0 10px 30px rgba(0, 0, 0, .6), 0 0 0 1px rgba(0, 0, 0, .4); }
+[data-theme="dark"] .tbar .tiny { color: #c9ccee; }
+[data-theme="dark"] .tbar button, [data-theme="dark"] .toast .tundo { background: rgba(255, 255, 255, .16); color: #fff; }
+.tbar { color: #fff; } .tbar .tiny { color: rgba(255, 255, 255, .8); }
+body:has(#timer .tbar) .toast { bottom: calc(env(safe-area-inset-bottom) + 96px); }
+body.bottomnav:has(#timer .tbar) .toast { bottom: 240px; }
