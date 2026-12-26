@@ -120,6 +120,26 @@ function mealAlternatives(wd, i) {
   if (!m || !m.slotKind || !pr) return [];
   return Nutrition.alternatives({ ...pr, protein: proteinPowder(pr) }, P().calc, m, FOODS);
 }
+/** Search every meal and food for this slot; results are auto-portioned to the meal's calories and protein (fasting days: vrat food only). */
+function mealSearch(wd, i, q) {
+  const m = dayPlanFor(wd).meals[i], pr = P().profile;
+  if (!m || !m.slotKind || !pr) return [];
+  return Nutrition.searchMeals({ ...pr, protein: proteinPowder(pr) }, P().calc, m, FOODS, q);
+}
+/** One swap option: name, price change, macros and recipe, with a "Use this" button for the given action. */
+function swapRow(a, act, k, cost) {
+  const c = mealCostOf(a.parts || []), tag = c > 0 ? `<span class="gest" style="display:inline">≈ ${inr(c)}</span>` : "", d = Math.round(c - cost),
+    save = cost > 0 && c > 0 && Math.abs(c - cost) >= 2 ? ` <span class="${d < 0 ? "gdn" : "gup"}" style="font-size:11px">${d < 0 ? "saves" : "costs"} ${inr(Math.abs(d))}</span>` : "";
+  return `<div class="swap"><div class="row between"><b>${esc(a.name)} ${tag}${save}</b><button class="btn sm okb" data-act="${act}" data-k="${k}">Use this</button></div>
+      <div class="small">${esc(a.desc)}</div><div class="tiny mut">${Math.round(a.kcal)} kcal · P ${Math.round(a.protein)} · C ${Math.round(a.carbs)} · F ${Math.round(a.fat)} · fiber ${Math.round(a.fiber)} g</div>
+      ${(a.recipes || []).length ? `<details><summary>Recipe</summary>${recipeCards(a.parts)}</details>` : ""}</div>`;
+}
+function mealHitsHtml(q) {
+  const { wd, i } = UI.mealCtx, m = dayPlanFor(wd).meals[i], cost = mealCostOf(m.parts || []);
+  UI.mealHits = q.trim() ? mealSearch(wd, i, q) : [];
+  if (!q.trim()) return "";
+  return UI.mealHits.length ? UI.mealHits.map((a, k) => swapRow(a, "mealSwapHit", k, cost)).join("") : `<div class="small mut" style="padding:6px 0">No match${m.fast ? " among fasting foods" : ""}. Try another word, or edit it by hand below.</div>`;
+}
 /** The plan entry saved when a swap option is chosen. */
 const altEdit = a => ({ name: a.name, desc: a.desc, kcal: Math.round(a.kcal), protein: Math.round(a.protein), carbs: Math.round(a.carbs), fat: Math.round(a.fat), fiber: Math.round(a.fiber), parts: a.parts, recipes: a.recipes });
 function recipeCards(parts) {
@@ -128,17 +148,18 @@ function recipeCards(parts) {
     <ol class="small howto">${r.method.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>`).join("");
 }
 function mealDetailSheet(wd, i) {
-  const m = dayPlanFor(wd).meals[i], alts = mealAlternatives(wd, i), out = (m.parts || []).some(([id]) => String(id).startsWith("f:"));
-  UI.mealCtx = { wd, i };
-  const cost = mealCostOf(m.parts || []), costTag = c => (c > 0 ? `<span class="gest" style="display:inline">≈ ${inr(c)}</span>` : ""), saveTag = a => { const c = mealCostOf(a.parts || []); if (!(cost > 0) || !(c > 0) || Math.abs(c - cost) < 2) return costTag(c); const d = Math.round(c - cost); return `${costTag(c)} <span class="${d < 0 ? "gdn" : "gup"}" style="font-size:11px">${d < 0 ? "saves" : "costs"} ${inr(Math.abs(d))}</span>`; };
+  const m = dayPlanFor(wd).meals[i], alts = mealAlternatives(wd, i), out = m.where === "out" && (m.parts || []).some(([id]) => String(id).startsWith("f:"));
+  UI.mealCtx = { wd, i }; UI.mealHits = [];
+  const cost = mealCostOf(m.parts || []);
   openSheet(`<div class="row between"><span class="tiny mut">${esc(wd)} · ${esc(m.time)} · ${esc(m.meal)}</span><button class="chip" data-act="closeSheet">✕</button></div>
     <h2 style="margin:6px 0">${esc(m.name || m.meal)}${m.edited ? ' <span class="badge">swapped</span>' : ""}</h2>
     <div class="grid3">${kpi("Calories", m.kcal, "kcal")}${kpi("Protein", m.protein + " g", "")}${kpi("Carbs", (m.carbs || 0) + " g", "")}${kpi("Fat", (m.fat || 0) + " g", "")}${kpi("Fiber", (m.fiber || 0) + " g", "")}${kpi("Goal", m.goalKcal || "–", m.goalProtein ? `${m.goalProtein} g protein` : "")}</div>
     <h3>On the plate</h3><div class="small">${esc(m.desc)}${cost > 0 ? ` <span class="gest" style="display:inline">· ≈ ${inr(cost)} to make</span>` : ""}</div>${m.supp ? `<div class="supp" style="margin-top:4px">💊 ${esc(m.supp)}</div>` : ""}
     ${recipeCards(m.parts) || (out ? `<div class="note info" style="margin-top:8px">🍽️ <b>Ordering tip:</b> ask for less oil, no butter or cream, tandoori roti instead of naan, and extra salad. Eat the protein first.</div>` : "")}
     <h3>⇄ Swap options (same calories & protein)</h3>
-    ${alts.length ? alts.map((a, k) => `<div class="swap"><div class="row between"><b>${esc(a.name)} ${saveTag(a)}</b><button class="btn sm okb" data-act="mealSwap" data-k="${k}">Use this</button></div>
-      <div class="small">${esc(a.desc)}</div><div class="tiny mut">${Math.round(a.kcal)} kcal · P ${Math.round(a.protein)} · C ${Math.round(a.carbs)} · F ${Math.round(a.fat)} · fiber ${Math.round(a.fiber)} g</div>
-      <details><summary>Recipe</summary>${recipeCards(a.parts) || '<div class="tiny mut">Ready-made or eaten out, so nothing to cook.</div>'}</details></div>`).join("") : '<div class="small mut">No close swaps for this slot.</div>'}
+    ${m.fast ? '<div class="tiny mut" style="margin-bottom:4px">🪔 Fasting day: only vrat-friendly meals and foods are offered.</div>' : ""}
+    ${alts.length ? alts.map((a, k) => swapRow(a, "mealSwap", k, cost)).join("") : '<div class="small mut">No close swaps for this slot. Search below.</div>'}
+    <input id="ms-q" placeholder="${m.fast ? "🔍 Search fasting food: makhana, paneer, fruit…" : "🔍 Search any meal or food: paneer, dosa, chicken…"}" autocomplete="off" style="margin-top:8px">
+    <div class="tiny mut" style="margin:2px 0 4px">Results are portioned automatically to this meal's calories and protein.</div><div id="ms-hits"></div>
     <div class="row wrap" style="margin-top:10px"><button class="btn ghost" data-act="editMeal" data-day="${wd}" data-i="${i}">✎ Edit manually</button>${m.edited ? '<button class="btn sec" data-act="mealReset">↺ Back to plan</button>' : ""}</div>`);
 }

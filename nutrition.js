@@ -453,14 +453,39 @@
   /** Swap options for a planned meal: other meals for the same slot, scaled to the same calories and protein. */
   function alternatives(prof, targets, meal, foods, count = 5) {
     const density = targets.protein / targets.kcal;
-    let list = candidates(meal.slotKind, meal.where, prof, foods, density, !!meal.fast);
+    const sk = meal.slotKind === "P" ? "S" : meal.slotKind;
+    let list = meal.fast ? ["B", "M", "S"].flatMap(k => candidates(k, meal.where, prof, foods, density, true)) : candidates(meal.slotKind, meal.where, prof, foods, density);
     if (!list.length && !meal.fast) list = candidates(meal.slotKind, "home", prof, foods, density);
     return list.filter(t => t.n !== meal.name).map(t => {
       const m = fitTemplate(t, meal.goalKcal, meal.goalProtein, foods, !!meal.fast);
       return { name: t.n, desc: m.desc, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, fiber: m.fiber, recipes: m.recipes,
-               parts: t.parts.map((p, i) => [p[0], m.q[i]]), score: Math.abs(m.kcal - meal.goalKcal) / meal.goalKcal + Math.max(0, meal.goalProtein - m.protein) / Math.max(1, meal.goalProtein) };
-    }).filter(a => Math.abs(a.kcal - meal.goalKcal) / meal.goalKcal <= 0.3 && a.protein >= meal.goalProtein * 0.6)
+               parts: t.parts.map((p, i) => [p[0], m.q[i]]), score: Math.abs(m.kcal - meal.goalKcal) / meal.goalKcal + Math.max(0, meal.goalProtein - m.protein) / Math.max(1, meal.goalProtein) + (t.s === sk ? 0 : 0.15) };
+    }).filter(a => Math.abs(a.kcal - meal.goalKcal) / meal.goalKcal <= (meal.fast ? 0.45 : 0.3) && a.protein >= meal.goalProtein * (meal.fast ? 0.4 : 0.6))
       .sort((a, b) => a.score - b.score).slice(0, count);
+  }
+  /** Single foods that suit a fasting (vrat) day: fruit, nuts, makhana, peanuts, milk products. No grains, dal, egg or meat. */
+  const FAST_FOOD = /^(Toned milk|Full-cream milk|Curd|Greek yogurt|High-protein yogurt|Hung curd|Raita|Chaas|Sweet lassi|Paneer \(|Roasted makhana|Roasted peanuts|Banana|Apple|Orange|Guava|Papaya|Mango|Watermelon|Pomegranate|Grapes|Chikoo|Pear|Pineapple|Dates|Almonds|Cashews|Walnuts|Mixed nuts|Peanut butter|Coconut water|Sugarcane juice|Kiwi|Strawberries|Muskmelon|Sweet lime|Lychee|Jamun|Epigamia|Amul High Protein (Buttermilk|Lassi))/;
+  const fastFoodOk = f => FAST_FOOD.test(f.name);
+  /** Search every meal and food for a planned meal's slot. Results are auto-portioned to that meal's calories and protein; a fasting day only offers fasting food. */
+  function searchMeals(prof, targets, meal, foods, q, count = 8) {
+    const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const fast = !!meal.fast, where = meal.where || "home", density = targets.protein / targets.kcal, hit = s => words.every(w => s.toLowerCase().includes(w));
+    const avoid = String(prof.avoid || "").toLowerCase().split(/[,;]+/).map(s => s.trim()).filter(Boolean), seen = new Set(), out = [];
+    const score = (kcal, protein) => Math.abs(kcal - meal.goalKcal) / meal.goalKcal + Math.max(0, meal.goalProtein - protein) / Math.max(1, meal.goalProtein);
+    ["B", "M", "S", "P"].forEach(kind => candidates(kind, where, prof, foods, density, fast).concat(fast ? [] : candidates(kind, "home", prof, foods, density)).forEach(t => {
+      if (seen.has(t.n) || t.n === meal.name || !hit(t.n)) return;
+      seen.add(t.n);
+      const m = fitTemplate(t, meal.goalKcal, meal.goalProtein, foods, fast);
+      out.push({ name: t.n, desc: m.desc, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, fiber: m.fiber, recipes: m.recipes, parts: t.parts.map((p, i) => [p[0], m.q[i]]), score: score(m.kcal, m.protein) });
+    }));
+    (foods || []).forEach(f => {
+      if (seen.has(f.name) || f.name === meal.name || !hit(`${f.name} ${f.tags || ""}`) || !dietOk(f.diet || "vegan", prof.diet, where) || (fast && !fastFoodOk(f)) || avoid.some(a => f.name.toLowerCase().includes(a))) return;
+      seen.add(f.name);
+      const qty = Math.min(6, roundFood(f, meal.goalKcal / Math.max(1, f.kcal))), t = { parts: [["f:" + f.name, 1, "c"]] }, m = buildMeal(t, [qty], foods);
+      out.push({ name: f.name, desc: m.desc, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, fiber: m.fiber, recipes: [], parts: [["f:" + f.name, qty]], score: score(m.kcal, m.protein) });
+    });
+    return out.sort((a, b) => a.score - b.score).slice(0, count);
   }
   /** Recipe cards for a meal: each cooked dish with ingredients scaled to the planned portion. */
   function mealRecipes(parts) {
@@ -606,6 +631,6 @@
   }
 
   const FAST_DISHES = (() => { const norm = new Set(T.filter(t => !t.fast).flatMap(t => t.parts.map(p => p[0]))); return new Set(T.filter(t => t.fast).flatMap(t => t.parts.map(p => p[0])).filter(id => DISHES[id] && !norm.has(id))); })();
-  const api = { FAST_DISHES, PRICE, mealCost, groceryList, prepPlan, alternatives, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
+  const api = { FAST_DISHES, PRICE, mealCost, groceryList, prepPlan, alternatives, searchMeals, fastFoodOk, mealRecipes, preferTemplates, templateDensity, balanceDay, stepOf, INGREDIENTS: I, ingredients, DISHES, TEMPLATES: T, recipeMacros, roundQty, describe, buildMeal, fitTemplate, candidates, schedule, generateMealPlan, dietOk };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Nutrition = api;
 })(typeof window !== "undefined" ? window : globalThis);

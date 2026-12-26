@@ -85,13 +85,21 @@ function updatePlates() {
     <div class="small">Loaded: <b>${r.loaded} kg</b>${r.remainder ? ` · ${r.remainder} kg short (closest possible)` : ""}</div>`;
 }
 
+function mealFoodHits(q) {
+  const { day, i } = UI.editMeal, m = dayPlanFor(day).meals[i], pr = P().profile || {};
+  if (!q.trim()) return "";
+  const list = L.searchFoods(FOODS.filter(f => (!m.fast || Nutrition.fastFoodOk(f)) && Nutrition.dietOk(f.diet || "vegan", pr.diet, m.where || "home")), q, 6);
+  return list.length ? list.map(f => `<div class="item"><div class="body"><b>${esc(f.name)}</b><div class="tiny mut">${esc(f.serving || "")} · ${f.kcal} kcal · P ${f.protein}</div></div>
+      <div class="addm">${[0.5, 1, 2].map(x => `<button class="chip" data-act="mealFoodAdd" data-name="${esc(f.name)}" data-m="${x}">${x === 0.5 ? "½" : "×" + x}</button>`).join("")}</div></div>`).join("") : `<div class="small mut" style="padding:6px 0">No match${m.fast ? " among fasting foods" : ""}.</div>`;
+}
 function mealSheet(day, i) {
   const m = dayPlanFor(day).meals[i];
   UI.editMeal = { day, i };
   openSheet(`<h2 style="margin-top:0">✎ ${esc(day)} · ${esc(m.time)}</h2><label class="f">Meal</label><input id="me-meal" value="${esc(m.meal)}">
     <label class="f" style="margin-top:8px">What you eat</label><textarea id="me-desc" rows="3">${esc(m.desc)}</textarea>
     <div class="grid2" style="margin-top:8px"><div><label class="f">kcal</label><input id="me-kcal" type="number" inputmode="numeric" value="${m.kcal}"></div><div><label class="f">Protein (g)</label><input id="me-p" type="number" inputmode="numeric" value="${m.protein}"></div></div>
-    <p class="tiny mut">Tip: search the food list on the Today tab (Add food) to find calories and protein for your swap.</p>
+    <input id="mf-q" placeholder="${m.fast ? "🔍 Add a fasting food: fills calories & protein for you" : "🔍 Add a food: fills calories & protein for you"}" autocomplete="off" style="margin-top:8px"><div id="mf-hits"></div>
+    <div class="row" style="margin:4px 0"><button class="chip" data-act="mealFoodClear">Start from empty</button></div>
     <div class="row"><button class="btn" data-act="saveMeal">Save</button>${m.edited ? '<button class="btn ghost" data-act="resetMeal">Back to plan</button>' : ""}<button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
 }
 
@@ -215,6 +223,13 @@ const actions = {
   mealDetail: el => mealDetailSheet(el.dataset.day, Number(el.dataset.i)),
   mealSwap: el => {
     const { wd, i } = UI.mealCtx, alt = mealAlternatives(wd, i)[Number(el.dataset.k)];
+    if (!alt) return;
+    const e = D().mealEdits[wd] = D().mealEdits[wd] || {};
+    e[i] = altEdit(alt);
+    save(); render(); mealDetailSheet(wd, i); toast(`Swapped to ${alt.name}`);
+  },
+  mealSwapHit: el => {
+    const { wd, i } = UI.mealCtx, alt = (UI.mealHits || [])[Number(el.dataset.k)];
     if (!alt) return;
     const e = D().mealEdits[wd] = D().mealEdits[wd] || {};
     e[i] = altEdit(alt);
@@ -596,6 +611,14 @@ const actions = {
     e[i] = { meal: document.getElementById("me-meal").value.trim(), desc: document.getElementById("me-desc").value.trim(), kcal: num(document.getElementById("me-kcal").value) || 0, protein: num(document.getElementById("me-p").value) || 0, parts: [], name: "" };
     save(); closeSheet(); render(); toast("Meal updated");
   },
+  mealFoodAdd: el => {
+    const f = FOODS.find(x => x.name === el.dataset.name), x = Number(el.dataset.m);
+    if (!f) return;
+    const d = document.getElementById("me-desc"), k = document.getElementById("me-kcal"), p = document.getElementById("me-p"), add = x === 1 ? f.name : `${f.name} ×${x}`;
+    d.value = d.value.trim() ? `${d.value.trim()} · ${add}` : add;
+    k.value = Math.round((num(k.value) || 0) + f.kcal * x); p.value = Math.round(((num(p.value) || 0) + f.protein * x) * 10) / 10;
+  },
+  mealFoodClear: () => { ["me-desc", "me-kcal", "me-p"].forEach(id => { document.getElementById(id).value = ""; }); },
   resetMeal: () => { const { day, i } = UI.editMeal; if (D().mealEdits[day]) delete D().mealEdits[day][i]; save(); closeSheet(); render(); },
   applyAdjust: () => {
     const adv = currentAdvice(UI.viewDate), a = D().adjust;
@@ -649,6 +672,8 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector("#sheet .sheet")) { if (UI.wiz && !(S.active && PLAN[S.active])) return; if (UI.wiz) actions.wClose(); else actions.closeSheet(); } });
 document.addEventListener("input", e => {
   if (e.target.id === "food-q") document.getElementById("food-results").innerHTML = foodResults(e.target.value.trim());
+  if (e.target.id === "ms-q") document.getElementById("ms-hits").innerHTML = mealHitsHtml(e.target.value);
+  if (e.target.id === "mf-q") document.getElementById("mf-hits").innerHTML = mealFoodHits(e.target.value);
   if (e.target.id === "pc-w") updatePlates();
   if (e.target.classList && e.target.classList.contains("baR")) e.target.parentElement.style.setProperty("--p", e.target.value);
   if (e.target.id === "por-q") document.getElementById("por-list").innerHTML = portionList(e.target.value, UI.porG);
