@@ -13,6 +13,7 @@ const shownViews = g => g.views.filter(v => !v[3]), parentTab = tab => { const v
 const groupOf = tab => NAV_GROUPS.find(g => g.views.some(v => v[0] === tab)) || NAV_GROUPS[0];
 /** The view a group's tab opens: the one you were last on in that group. */
 const groupTarget = g => (g.views.some(v => v[0] === UI.tab) ? UI.tab : g.views.some(v => v[0] === UI.last[g.id]) ? UI.last[g.id] : g.views[0][0]);
+const SEG_SHORT = { health: "Health" };
 /** Segmented switch at the top of pages that share a tab. */
 function segBar() {
   const g = groupOf(UI.tab);
@@ -21,7 +22,7 @@ function segBar() {
   const cur = Math.max(0, vs.findIndex(v => v[0] === parentTab(UI.tab))), prev = UI.segPrev && UI.segPrev.g === g.id ? UI.segPrev.i : cur;
   UI.segPrev = { g: g.id, i: cur };
   if (prev !== cur) setTimeout(() => document.querySelectorAll(".seg[data-i]").forEach(s => s.style.setProperty("--i", s.dataset.i)), 40);
-  return `<div class="seg${vs.length > 3 ? " many" : ""}" role="tablist" aria-label="${g.lb}" data-i="${cur}" style="--n:${vs.length};--i:${prev}">${vs.map(([id, lb]) => `<button class="${id === parentTab(UI.tab) ? "on" : ""}" role="tab" aria-selected="${id === parentTab(UI.tab)}" data-act="tab" data-v="${id}">${lb}</button>`).join("")}</div>`;
+  return `<div class="seg${vs.length > 3 ? " many" : ""}" role="tablist" aria-label="${g.lb}" data-i="${cur}" style="--n:${vs.length};--i:${prev}">${vs.map(([id, lb]) => `<button class="${id === parentTab(UI.tab) ? "on" : ""}" role="tab" aria-selected="${id === parentTab(UI.tab)}" data-act="tab" data-v="${id}">${SEG_SHORT[id] || lb}</button>`).join("")}</div>`;
 }
 const TIPS = {
   today: "The big card is your next step. Tap the buttons under the rings to log.",
