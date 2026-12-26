@@ -385,6 +385,21 @@ function mealAteSheet(k, i) {
     <div class="tiny mut" style="margin-top:8px">Ate something different? Use <b>Add food</b> on the Meals page.</div>`);
 }
 
+/** Skip nudge: say what skipping costs today and offer easier ways out before it is logged. */
+function mealSkipSheet(k, i) {
+  const m = dayPlan(k).meals[i], n = L.skipNudge(dayPlan(k), getLog(k), i, targets(), k === TODAY ? nowMinutes() : null);
+  UI.mealSkip = { k, i };
+  const head = n.level === "warn" ? (n.proteinLeft > 0 ? `Skipping leaves you about <b>${n.proteinLeft} g short</b> of today's protein minimum (${targets().proteinMin} g).` : `Skipping drops you under today's calorie floor (about ${n.kcalShort} kcal short).`) : "You're still on track for the day without it.";
+  const later = n.late >= 30 ? ` It is ${n.late} min past ${esc(m.time)}.` : "";
+  openSheet(`<div class="row between"><h2 style="margin:0">⏭ Skip ${esc(m.meal)}?</h2><button class="chip" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <div class="note ${n.level === "warn" ? "warn" : ""}" style="margin:8px 0">${head}${later}</div>
+    <div class="tiny mut" style="margin-bottom:8px">This meal: ${n.kcal} kcal · ${n.protein} g protein. On track for ${n.projectedProtein} g protein and ${n.projectedKcal} kcal without it.</div>
+    <div class="small" style="margin-bottom:6px"><b>Easier than skipping</b></div>
+    <div class="chips"><button class="chip" data-act="skipSwap">⇄ Swap for something quicker</button><button class="chip" data-act="skipLater">🕒 Eat it later</button>${n.level === "warn" ? '<button class="chip" data-act="skipAdd">＋ Log a snack instead</button>' : ""}</div>
+    <button class="btn full okb" style="margin-top:12px" data-act="closeSheet">Keep it on the plan</button>
+    <button class="btn full ghost" style="margin-top:6px" data-act="mealSkipGo">Skip anyway</button>`);
+}
+
 /** Move a meal to another time (this day or every such weekday) and record when you actually ate it. */
 function mealTimeSheet(k, i) {
   const m = dayPlan(k).meals[i], l = getLog(k), wd = L.weekdayKey(k), eaten = !!l.meals[i], canWd = i < dayPlanFor(wd).meals.length;

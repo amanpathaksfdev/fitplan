@@ -428,7 +428,16 @@ const actions = {
     if (l.meals[i]) { delete l.mealSkip[i]; if (UI.viewDate === TODAY) l.mealAt[i] = nowHHMM(); } else delete l.mealAt[i];
   }); },
   mealSkip: el => {
-    const k = UI.viewDate, i = el.dataset.i, m = dayPlan(k).meals[i], was = mealSkipped(getLog(k), i);
+    const k = UI.viewDate, i = el.dataset.i;
+    if (!mealSkipped(getLog(k), i)) return mealSkipSheet(k, Number(i));
+    actions.mealSkipGo({ dataset: { i } });
+  },
+  skipSwap: () => { const { k, i } = UI.mealSkip; closeSheet(); mealDetailSheet(L.weekdayKey(k), i); },
+  skipLater: () => { const { k, i } = UI.mealSkip; closeSheet(); mealTimeSheet(k, i); },
+  skipAdd: () => { closeSheet(); actions.addFoodOpen(); },
+  mealSkipGo: el => {
+    closeSheet();
+    const k = UI.viewDate, i = el.dataset.i != null ? el.dataset.i : UI.mealSkip.i, m = dayPlan(k).meals[i], was = mealSkipped(getLog(k), i);
     undoable(k, was ? `Back on the plan: ${m.meal}` : `Skipped ${m.meal}${m.protein ? ` (−${m.protein} g protein)` : ""}`, () => {
       const l = mutLog(k);
       if (was) l.mealSkip[i] = 0; else { l.mealSkip[i] = true; delete l.meals[i]; delete l.mealAt[i]; }
@@ -654,7 +663,7 @@ const actions = {
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
 };
 
-const FUTURE_LOCKED = new Set(["water", "meal", "mealSkip", "mealAte", "maSave", "mtAte", "supp", "doneRem", "pasteSteps", "qWeigh", "checkin", "addFoodOpen", "addFood", "addExtra", "delExtra", "vitd", "addSet", "woDone",
+const FUTURE_LOCKED = new Set(["water", "meal", "mealSkip", "mealSkipGo", "mealAte", "maSave", "mtAte", "supp", "doneRem", "pasteSteps", "qWeigh", "checkin", "addFoodOpen", "addFood", "addExtra", "delExtra", "vitd", "addSet", "woDone",
   "sessionStart", "sessionWarm", "sessionSkipWarm", "focusOpen", "fLog", "fFinish", "flowStart", "recSet", "recPain", "recApply", "recipeLog"]);
 const HAPTIC = new Set(["meal", "mealSkip", "supp", "water", "tab", "woDone", "doneRem", "addFood", "checkin"]);
 document.addEventListener("click", e => {

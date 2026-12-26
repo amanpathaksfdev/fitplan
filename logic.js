@@ -158,6 +158,18 @@
     return t;
   }
 
+  /** What skipping meal i would cost today: protein and calories left for the day with and without it, and how late it is. */
+  function skipNudge(dayPlan, log, i, targets, nowMin) {
+    const meals = dayPlan.meals || [], m = meals[i] || {}, tot = dayTotals(dayPlan, log);
+    const others = meals.reduce((a, x, j) => (j === i || !(x.kcal || x.protein) || (log.meals && log.meals[j]) || (log.mealSkip && log.mealSkip[j]) ? a : { kcal: a.kcal + (x.kcal || 0), protein: a.protein + (x.protein || 0) }), { kcal: 0, protein: 0 });
+    const withP = tot.protein + others.protein + (m.protein || 0), withoutP = tot.protein + others.protein;
+    const withK = tot.kcal + others.kcal + (m.kcal || 0), withoutK = tot.kcal + others.kcal;
+    const gapWith = Math.max(0, targets.proteinMin - withP), gap = Math.max(0, targets.proteinMin - withoutP);
+    const kcalGap = Math.max(0, targets.kcalLo - withoutK), at = minutesOf(m.time);
+    const hurts = gap - gapWith > 0.5 || kcalGap > 0 && withK >= targets.kcalLo;
+    return { kcal: m.kcal || 0, protein: m.protein || 0, proteinLeft: Math.round(gap), kcalShort: Math.round(kcalGap), level: hurts ? "warn" : "ok", late: nowMin != null && at != null && nowMin > at ? nowMin - at : 0, projectedProtein: Math.round(withoutP), projectedKcal: Math.round(withoutK) };
+  }
+
   /** Supplement checklist for a day, built from the meal rows' supplement column. */
   function supplementItems(dayPlan) {
     const items = [];
@@ -521,7 +533,7 @@
   }
 
   const api = { dateKey, parseKey, addDays, daysBetween, weekdayKey, programWeek, phase, setsFor, increment, roundTo, e1rm,
-                suggestWeight, rampWeights, setCheck, movingAverage, weeklyRate, checkinAdvice, dayTotals, supplementItems, dailyScore, budget, daysLeft,
+                suggestWeight, rampWeights, setCheck, movingAverage, weeklyRate, checkinAdvice, dayTotals, skipNudge, supplementItems, dailyScore, budget, daysLeft,
                 streak, streakSoft, vitaminD, restSeconds, platesPerSide, navyBodyFat, effectiveTargets, canAdjust, mergeDay,
                 bestSet, isPR, findPRs, weeklyReport, searchFoods, minutesOf, reminders, buildICS,
                 blockInfo, blockPhase, blockTarget, goalCalories, adaptiveTDEE, musclesFor, muscleVolume, warmupSets, badges, bestStreak, challenge, checkinText };

@@ -646,3 +646,5 @@ nav button .ic { position: relative; } .ndot { position: absolute; top: 1px; rig
 .suppdisc { margin: 8px 0; padding: 8px 10px; border-radius: var(--r-lg); background: var(--kpi); line-height: 1.4; }
 .macmore { margin-top: 6px; }
 .macmore > summary { cursor: pointer; padding: 4px 0; }
+.nudge { font-size: 12.5px; margin: 6px 0; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.hero1 .nudge { background: rgba(255, 255, 255, .2); color: inherit; }

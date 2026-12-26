@@ -28,8 +28,9 @@ function measure(id, g) {
 const ingName = id => ((Nutrition.INGREDIENTS[id] || [id])[0]);
 
 // ---------- list ----------
-const BREAKFAST = new Set(["poha", "upmasoya", "oats", "proteinoats", "veganoats", "omelette", "eggbhurji", "moongchilla", "besanchilla", "idli", "yogurtbowl", "paneersandwich", "pbtoast"]);
-const R_FILTERS = [["", "For you"], ["protein", "💪 High protein"], ["quick", "⚡ ≤ 15 min"], ["breakfast", "🍳 Breakfast"], ["veg", "🥬 Veg"], ["egg", "🥚 Egg"], ["nonveg", "🍗 Non-veg"], ["fast", "🪔 Fasting"], ["mine", "⭐ Mine"]];
+const BREAKFAST = new Set(["poha", "upmasoya", "oats", "proteinoats", "veganoats", "omelette", "eggbhurji", "moongchilla", "besanchilla", "idli", "yogurtbowl", "paneersandwich", "pbtoast", "eggmuffins", "eggwhiteomelette", "eggtoast", "bananapancakes", "chickensandwich", "masalaoats", "quinoaupma", "ravaupma", "paneerparatha", "paneerchilla", "bananasmoothie", "soyasmoothie", "eggspinach"]);
+const SNACKS = new Set(["sproutschaat", "soyachaat", "paneersproutssalad", "tofuchaat", "trailmix", "greekparfait", "sproutstikki", "wheylassi", "bananasmoothie", "soyasmoothie", "eggsalad", "chickensoup"]);
+const R_FILTERS = [["", "For you"], ["protein", "💪 High protein"], ["quick", "⚡ ≤ 15 min"], ["breakfast", "🍳 Breakfast"], ["snack", "🥜 Snacks & shakes"], ["veg", "🥬 Veg"], ["vegan", "🌱 Vegan"], ["egg", "🥚 Egg"], ["nonveg", "🍗 Non-veg"], ["fast", "🪔 Fasting"], ["mine", "⭐ Mine"]];
 const recipeTime = r => { const d = RECIPE_DETAIL[r.id]; return d ? (d.prep < 60 ? d.prep : 0) + d.cook : r.time || 0; };
 const recipeEmoji = r => { const ids = (r.ing || []).map(x => x[0]).join(" "); return /chicken|thigh|mince/.test(ids) ? "🍗" : /fish/.test(ids) ? "🐟" : /egg/.test(ids) ? "🥚" : /paneer/.test(ids) ? "🧀" : /tofu|soya/.test(ids) ? "🌱" : /rajma|chickpea|moong|toor|masoor|sprouts/.test(ids) ? "🫘" : /oats|muesli|poha|rava|besan/.test(ids) ? "🥣" : /atta|rice|bread|idli/.test(ids) ? "🍚" : /whey|plantp|milk|greek|curd/.test(ids) ? "🥛" : "🍽️"; };
 /** Built-in recipes must suit the person's diet; fasting dishes appear only for people who fast. */
@@ -53,6 +54,8 @@ function recipeMatches(r) {
   if (f === "quick") return recipeTime(r) <= 15;
   if (f === "breakfast") return BREAKFAST.has(r.id);
   if (f === "veg") return diet === "veg" || diet === "vegan";
+  if (f === "snack") return SNACKS.has(r.id);
+  if (f === "vegan") return diet === "vegan";
   if (f === "egg") return diet === "egg";
   if (f === "nonveg") return diet === "nonveg";
   if (f === "mine") return !r.builtIn;
@@ -64,7 +67,7 @@ const PAGE = 12;
 function recipeCardsHtml(list, act, from = 0) {
   return list.slice(from, from + PAGE).map(r => { const t = recipeTime(r);
     return `<div class="rc2" data-act="${act}" data-id="${esc(r.id)}"><span class="rcico">${recipeEmoji(r)}</span><div class="body"><b>${esc(r.name)}</b>${r.builtIn ? "" : ' <span class="badge">mine</span>'}
-      <div class="tiny mut">${Math.round(r.macros.kcal)} kcal · <b>${Math.round(r.macros.protein)} g P</b>${t ? ` · ⏱ ${t} min` : ""}${r.servings > 1 ? " · per serving" : ""}</div></div><span class="mut">›</span></div>`; }).join("")
+      <div class="tiny mut">${Math.round(r.macros.kcal)} kcal · <b>${Math.round(r.macros.protein)} g P</b> · ${Math.round(r.macros.carbs)}C · ${Math.round(r.macros.fat)}F${r.macros.fiber ? ` · ${Math.round(r.macros.fiber)} fibre` : ""}${t ? ` · ⏱ ${t} min` : ""}${r.servings > 1 ? " · per serving" : ""}</div></div><span class="mut">›</span></div>`; }).join("")
     + (list.length > from + PAGE ? `<div class="rmore" data-more="${from + PAGE}" data-list-act="${act}">Loading more…</div>` : "");
 }
 /** Loads the next page when the "more" marker scrolls into view. */
