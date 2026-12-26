@@ -655,3 +655,5 @@ nav button .ic { position: relative; } .ndot { position: absolute; top: 1px; rig
 .tbar { color: #fff; } .tbar .tiny { color: rgba(255, 255, 255, .8); }
 body:has(#timer .tbar) .toast { bottom: calc(env(safe-area-inset-bottom) + 96px); }
 body.bottomnav:has(#timer .tbar) .toast { bottom: 240px; }
+.toast, .toast.u { pointer-events: none; } .toast .tundo { pointer-events: auto; }
+.sharetoast .btn, .sharetoast a { pointer-events: auto; }
