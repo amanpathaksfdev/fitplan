@@ -73,9 +73,19 @@ const gymAtOn = k => ((D().sched || {})[k] || {}).at || Sched.gymAt(P().profile)
 /** A date's meals: the weekday's plan, re-timed around that day's real session (or none). */
 const dayPlan = k => {
   const wd = L.weekdayKey(k), base = dayPlanFor(wd), wo = workoutOn(k);
-  const dp = !wo && !base.gym ? withMoves(k, wd, base, base.meals.length) : withMoves(k, wd, { ...base, gym: !!wo, tag: wo ? wo.title : "Rest", meals: Sched.retime(base.meals, { gym: !!wo, at: gymAtOn(k), planGym: base.gym }) }, base.meals.length);
+  const dp = !wo && !base.gym ? withMoves(k, wd, base, base.meals.length) : withMoves(k, wd, { ...base, gym: !!wo, tag: wo ? wo.title : "Rest", meals: withGymStack(Sched.retime(base.meals, { gym: !!wo, at: gymAtOn(k), planGym: base.gym }), !!wo) }, base.meals.length);
   return k > TODAY ? dp : { ...dp, meals: Sched.follow(dp.meals, getLog(k)) };
 };
+/** Gym scoops and the pre-gym food you picked (D().gymStack = { pre: [...], post: [...] }) are added onto the pre and post rows of a training day. */
+function withGymStack(meals, gym) {
+  const st = D().gymStack;
+  if (!gym || !st || !(st.pre || []).concat(st.post || []).length) return meals;
+  const r = Gym.rows(meals), cr = (st.pre || []).concat(st.post || []).some(e => e.id === "creatine" && e.n > 0);
+  const out = cr ? meals.map(m => (/creatine/i.test(m.supp || "") ? { ...m, supp: m.supp.split(" · ").filter(s => !/creatine/i.test(s)).join(" · ") } : m)) : meals.slice();
+  if (r.pre >= 0) out[r.pre] = Gym.applyStack(out[r.pre], st.pre);
+  if (r.post >= 0) out[r.post] = Gym.applyStack(out[r.post], st.post);
+  return out;
+}
 /** Your own meal times win over the schedule: D().mealTimes[weekday][row] (every such weekday) and D().mealMove[date][row] (one day). */
 function withMoves(k, wd, dp, baseLen) {
   const d = D(), wk = (d.mealTimes || {})[wd] || {}, day = (d.mealMove || {})[k] || {};
