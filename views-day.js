@@ -43,7 +43,7 @@ function nutriBox(k) {
     <div class="bar"><i style="width:${Math.min(100, (v / target) * 100)}%;background:${over && v > over ? "var(--warn)" : v >= (okAt || target) ? color : color + "99"}"></i></div></div>`;
   const over = tot.kcal > t.kcalHi, calMac = `<div class="mac"><div class="small"><span class="${over ? "macover" : ""}"><b>Calories</b> ${tot.kcal} / ${t.kcal}</span></div>${bar(tot.kcal, t.kcal, { okAt: t.kcalLo, over: t.kcalHi })}</div>`;
   return `<div class="macs">${calMac}${mac("Protein", tot.protein, t.protein, "g", "#12b886", t.proteinMin)}</div>
-    <div class="tiny ${over ? "overtxt" : "mut"}" style="margin-top:4px">${over ? `+${tot.kcal - t.kcal} kcal over target` : `Calorie range ${t.kcalLo}–${t.kcalHi} kcal`}</div>
+    ${nutriConfidence(k)}<div class="tiny ${over ? "overtxt" : "mut"}" style="margin-top:4px">${over ? `+${tot.kcal - t.kcal} kcal over target` : `Calorie range ${t.kcalLo}–${t.kcalHi} kcal`}</div>
     <details class="macmore" data-acc="macros"${UI.open.macros ? " open" : ""}><summary class="small mut">Carbs, fat &amp; fiber</summary><div class="macs">${mac("Carbs", tot.carbs, t.carbs || 1, "g", "#f59f00", 0, (t.carbs || 0) * 1.15)}${mac("Fat", tot.fat, t.fat || 1, "g", "#f06595", 0, (t.fat || 0) * 1.2)}${mac("Fiber", tot.fiber, t.fiber || 1, "g", "#8b5cf6", (t.fiber || 0) * 0.8)}</div></details>
     ${goalMode() !== "cut" ? `<div class="tiny mut">Goal: ${{ maintain: "Maintain", bulk: "Lean bulk" }[goalMode()]} · calories follow your maintenance estimate</div>` : D().adjust.kcalDelta ? `<div class="tiny mut">Calories adjusted ${D().adjust.kcalDelta > 0 ? "+" : ""}${D().adjust.kcalDelta} kcal from check-ins</div>` : ""}`;
 }
@@ -297,7 +297,7 @@ function viewToday() {
   let h = k === TODAY ? greeting(k, wo) : "";
   h += dateBar(k);
   h += `<div class="card heroCard" id="scorebox">${scoreBox(k)}</div>`;
-  if (k === TODAY) h += heroCard(k) + dayWrapCard(k) + memoryCard(k);
+  if (k === TODAY) h += heroCard(k) + coachCard(k) + dayWrapCard(k) + memoryCard(k);
   else {
   if (wo) h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">${esc(fmtDate(k)).toUpperCase()} · WORKOUT · ${esc(gymAtOn(k))}</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
         ${isFuture(k) ? '<span class="badge">Planned</span>' : l.workout.done ? '<span class="badge good">Done ✓</span>' : `${startBtn(k)}`}</div>
@@ -317,7 +317,7 @@ function viewToday() {
 }
 
 function exCard(ex, k, wi, l) {
-  const fut = isFuture(k), hist = exHistory(ex.name, k), sug = suggestFor(ex, k, wi.ph), n = L.setsFor(ex.n, wi.ph);
+  const fut = isFuture(k), hist = exHistory(ex.name, k), sug = suggestFor(ex, k, wi.ph), n = setsN(ex, wi.ph);
   const logged = setsOf(k, ex.name), rows = Math.max(n, logged.length), last = hist[hist.length - 1], unit = ex.unit === "sec" ? " s" : "";
   const plates = platesText(ex, sug.weight), warm = warmupText(ex, sug.weight), target = blockTargetFor(ex, k), wd = UI.trainDay || L.weekdayKey(k);
   const tools = ex.extra != null ? `<button class="chip" data-act="exRemove" data-day="${wd}" data-i="${ex.extra}">✕ Remove</button>`
@@ -327,10 +327,10 @@ function exCard(ex, k, wi, l) {
       <div class="chips" style="margin-top:4px">${fut ? "" : `<button class="chip" data-act="tStart" data-ex="${esc(ex.name)}">⏱ Rest</button>`}<button class="chip" data-act="demo" data-ex="${esc(ex.name)}">▶ How-to</button>${fut ? "" : buildUpChip(ex)}${tools}</div></div>${miniMap(ex)}</div>
     <div class="sug">${sug.weight != null ? `Today: <b>${sugKg(sug, ex)}</b> · ${esc(sug.reason)}` : `Today: <b>${esc(sug.reason || ex.startLabel)}</b>`}
       ${plates ? `<div class="tiny plates">🏋️ ${esc(plates)}</div>` : ""}${warm ? `<div class="tiny mut">🔥 Warm-up: ${esc(warm)}</div>` : ""}
-      <div class="tiny mut">${esc(target)}${last ? ` · Last (${shortDate(last.date)}): ${last.sets.map(s => `${s.w || "BW"}×${s.r}`).join(", ")}` : ""}</div></div>
+      <div class="tiny mut">${esc(target)}${last ? ` · Last (${shortDate(last.date)}): ${last.sets.map(s => `${s.w || "BW"}×${s.r}`).join(", ")}` : ""}</div></div>${plateauNote(ex, hist, k)}
     ${fut ? "" : `<div class="setrow tiny mut"><span></span><span>${ex.kind === "assist" ? "assist kg" : ex.start == null && ex.kind === "bw" ? "added kg" : "kg"}</span><span>${ex.unit === "sec" ? "seconds" : "reps"}</span><span></span></div>`}
     ${fut ? "" : Array.from({ length: rows }, (_, s) => {
-      const v = logged[s] || {}, done = v.r > 0, pr = done && L.isPR(v, hist), wv = v.w != null ? v.w : (sug.weight != null ? setW(sug, s) : "");
+      const v = logged[s] || {}, done = v.r > 0, pr = done && prLevel(v, hist), wv = v.w != null ? v.w : (sug.weight != null ? setW(sug, s) : "");
       return `<div class="setrow"><span class="n">Set ${s + 1}</span>
         <input type="number" inputmode="decimal" step="0.5" data-set="${esc(ex.name)}|${s}|w" value="${wv}" placeholder="kg">
         <input type="number" inputmode="numeric" data-set="${esc(ex.name)}|${s}|r" value="${v.r || ""}" placeholder="${ex.hi}">${chk(done, pr)}</div>`;
@@ -386,7 +386,7 @@ function viewTrain() {
   if (!wo) return h + `<div class="card"><h2>😌 Rest day <button class="chip" data-act="schedOpen">📅 Train ${fut ? "this day" : "today"}?</button></h2><p class="small">8–10k steps plus the mobility routine${fut ? "" : " below"}. Want to train anyway? Tap <b>Train ${fut ? "this day" : "today"}?</b>.</p></div>` + (fut ? "" : mobilityCard("rest", k)) + tomorrowCard(k);
   h += `<div class="card wocard"><div class="row between"><div><div class="tiny mut">${k === TODAY ? "TODAY" : esc(fmtDate(k)).toUpperCase()} · ${esc(gymAtOn(k))}</div><b style="font-size:17px">${esc(wo.title)}</b><div class="small mut">${esc(wo.tag)} · ${wo.exercises.length} exercises</div></div>
       ${fut ? '<span class="badge">Planned</span>' : l.workout.done ? '<span class="badge good">Done ✓</span>' : `${startBtn(k)}`}</div>
-    ${l.workout.done && !fut ? "" : `<div class="exnames">${wo.exercises.slice(0, 6).map(e => esc(e.name)).join(" · ")}</div>`}
+    ${l.workout.done && !fut ? "" : `<div class="exnames">${wo.exercises.slice(0, 6).map(e => esc(e.name)).join(" · ")}</div>`}${timeboxRow(k, wo)}
     ${l.workout.done && !fut ? "" : `<div class="row" style="margin-top:10px;gap:8px"><button class="btn sm glass" data-act="customOpen">✎ Customize</button><button class="btn sm glass" data-act="schedOpen">⏭ Move or swap</button></div>`}
     ${fut ? "" : `<div class="mchips">${l.workout.done ? "" : `<button class="chip glasschip mtile" data-act="flowStart" data-kind="warm"><span class="me">${icon("flame", 20)}</span><b>Warm-up</b><i>${routineFor("warm", k).minutes} min${mobDone(k, "warm") ? " ✓" : ""}</i></button><button class="chip glasschip mtile" data-act="flowStart" data-kind="pre"><span class="me">${icon("bolt", 20)}</span><b>Activate</b><i>${routineFor("pre", k).minutes} min${mobDone(k, "pre") ? " ✓" : ""}</i></button>`}<button class="chip glasschip mtile" data-act="flowStart" data-kind="post"><span class="me">${icon("stretch", 20)}</span><b>Stretch</b><i>${routineFor("post", k).minutes} min${mobDone(k, "post") ? " ✓" : ""}</i></button></div>`}</div>`;
   const list = workoutTargetsCard(wo, k) + wo.exercises.map(ex => exCard(ex, k, wi, l)).join("")

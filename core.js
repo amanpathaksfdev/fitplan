@@ -19,7 +19,7 @@ const UI = { tab: "today", open: {}, last: {}, viewDate: params.get("date") || T
 function nextMonday(k) { let d = k; while (L.weekdayKey(d) !== "Mon") d = L.addDays(d, 1); return d; }
 function blankProfile() {
   return { logs: {}, overrides: { prices: {}, enabled: {}, food: {} }, spends: [], purchases: {}, vitD: [],
-           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, buildup: {}, goal: { mode: "cut" }, tests: {}, recipes: [], exNames: {} };
+           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, buildup: {}, goal: { mode: "cut" }, tests: {}, recipes: [], exNames: {}, coachFeedback: [], liftReset: {} };
 }
 function fresh() { return { version: 1, schema: Data.SCHEMA, active: null, start: nextMonday(TODAY), settings: {}, profiles: {} }; }
 /** Fills in fields added in later versions so old backups keep working. */
@@ -88,7 +88,18 @@ const schedOf = () => (D().sched = D().sched || {});
 const sourceWd = k => Sched.sourceOf(D().sched, k, L.weekdayKey(k), wd => !!workoutFor(wd));
 const workoutOn = k => { const s = sourceWd(k); return s ? workoutFor(s) : null; };
 /** Workout shown in Train / focus: a weekday picked in the Train tab, else the date's real session. */
-const woFor = k => (UI.trainDay ? workoutFor(UI.trainDay) : workoutOn(k));
+const woBase = k => (UI.trainDay ? workoutFor(UI.trainDay) : workoutOn(k));
+const timeboxOf = k => Number(((D().logs || {})[k] || {}).timebox) || 0;
+const sessionStarted = k => Object.values((((D().logs || {})[k] || {}).workout || {}).sets || {}).some(a => (a || []).some(s => s && s.r > 0));
+/** Today's session, trimmed to the person's time box when they set one (keeps the main lifts, cuts the last sets and exercises). */
+function woFor(k) {
+  const wo = woBase(k), tb = wo && !sessionStarted(k) && timeboxOf(k);
+  if (!tb) return wo;
+  const fit = Coach.fitToTime(wo.exercises, tb, { ph: dayPhase(k) });
+  return { ...wo, exercises: fit.exercises, fit: { ...fit, exercises: undefined, asked: tb } };
+}
+/** Sets planned for an exercise today: the time box's count when trimmed, else the plan's count for the week's phase. */
+const setsN = (ex, ph) => (ex.cap != null ? ex.cap : L.setsFor(ex.n, ph));
 const isFuture = k => k > TODAY;
 const gymAtOn = k => ((D().sched || {})[k] || {}).at || Sched.gymAt(P().profile);
 /** A date's meals: the weekday's plan, re-timed around that day's real session (or none). */
@@ -192,8 +203,12 @@ const buildUp = name => !!(D().buildup || {})[name];
 const canBuildUp = ex => ex.unit !== "sec" && ex.kind !== "assist" && !(ex.start == null && ex.kind === "bw");
 /** Today's target for an exercise: one weight, or per-set weights when ramp-up sets are on for it. */
 function suggestFor(ex, k, ph) {
-  const ramp = buildUp(ex.name) && canBuildUp(ex), sug = L.suggestWeight(ex, exHistory(ex.name, k), ph, { ramp });
-  return { ...sug, sets: ramp && sug.weight != null ? L.rampWeights(sug.weight, L.setsFor(ex.n, ph), ex) : null };
+  const ramp = buildUp(ex.name) && canBuildUp(ex), hist = exHistory(ex.name, k);
+  let sug = Coach.returnAfterBreak(L.suggestWeight(ex, hist, ph, { ramp }), ex, hist, k, ph);
+  if (!sug.brk) sug = Coach.effortAdjust(sug, ex, hist, ph);
+  const reset = (D().liftReset || {})[Data.exId(ex.name)], last = hist[hist.length - 1];
+  if (reset && (!last || last.date < reset)) sug = Coach.resetWeight(sug, ex);
+  return { ...sug, sets: ramp && sug.weight != null ? L.rampWeights(sug.weight, setsN(ex, ph), ex) : null };
 }
 const setW = (sug, s) => (sug.sets ? sug.sets[Math.min(s, sug.sets.length - 1)] : sug.weight);
 const sugKg = (sug, ex) => `${sug.sets ? sug.sets.join(" → ") : sug.weight} kg${ex.perHand ? " each" : ""}`;
@@ -256,7 +271,16 @@ const kpi = (k, v, s) => `<div class="kpi"><div class="k">${k}</div><div class="
 const acc = (id, title, body, hint = "") => `<details class="card acc" data-acc="${id}"${UI.open[id] ? " open" : ""}><summary><span>${title}</span>${hint ? `<i>${hint}</i>` : ""}</summary><div class="accb">${body}</div></details>`;
 /** A collapsible section that groups several cards, so long pages open short. */
 const sect = (id, title, hint, body, dflt = false) => { if (UI.open[id] === undefined) UI.open[id] = dflt; return `<details class="card acc sect" data-acc="${id}"${UI.open[id] ? " open" : ""}><summary><span>${title}</span>${hint ? `<i>${hint}</i>` : ""}</summary><div class="accb">${body}</div></details>`; };
-const chk = (on, pr) => `<span class="chk ${on ? "on" : ""} ${pr ? "pr" : ""}">${pr ? "🏆" : on ? "✓" : ""}</span>`;
+/** "pr" (new estimated max), "soft" (heaviest yet / most reps at a weight) or "" for a set against earlier sessions. */
+const prLevel = (set, hist) => { const n = Coach.prNote(set, hist); return n ? n.level : ""; };
+const prIcon = (on, pr) => (pr === "pr" ? "🏆" : pr === "soft" ? "⭐" : on ? "✓" : "");
+/** Confetti and a big toast for a new estimated max; a quiet star toast for a smaller record. */
+function prCelebrate(name, set, hist) {
+  const n = Coach.prNote(set, hist);
+  if (!n) return;
+  if (n.level === "pr") { confetti(); toast(`🏆 New PR! ${name}: ${set.w} kg × ${set.r}`); } else toast(`⭐ ${name}: ${n.text}`);
+}
+const chk = (on, pr) => `<span class="chk ${on ? "on" : ""} ${pr === "pr" ? "pr" : pr === "soft" ? "soft" : ""}">${prIcon(on, pr)}</span>`;
 
 // ---------- theme, sound, feedback ----------
 function applyTheme() {

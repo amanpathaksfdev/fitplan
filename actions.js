@@ -369,6 +369,18 @@ const actions = {
   qWeigh: () => { UI.tab = "today"; UI.open.quick = true; render(); const w = document.querySelector('[data-field="weight"]'); if (w) { w.scrollIntoView({ block: "center" }); w.focus(); } },
   demo: el => demoSheet(el.dataset.ex),
   libraryOpen: () => librarySheet({ mode: "browse", q: "", muscle: "", equip: "" }),
+  timebox: el => { const v = Number(el.dataset.v) || 0, l = mutLog(UI.viewDate); if (v) l.timebox = v; else delete l.timebox; save(); render(); },
+  coachFb: el => { coachRecord(el); save(); render(); toast(el.dataset.state === "rejected" ? "Okay, I won't suggest that for a while" : "I'll bring it back in a few days"); },
+  coachDo: el => {
+    const a = JSON.parse(el.dataset.args || "{}"), act = el.dataset.do;
+    coachRecord(el); const d = D();
+    if (act === "coachSwap") { actions.exSwap({ dataset: { day: a.day, i: a.slot } }); save(); return; }
+    if (act === "coachReset") { d.liftReset = d.liftReset || {}; d.liftReset[Data.exId(a.name)] = TODAY; toast(`${a.name} restarts 10% lighter`, () => { delete d.liftReset[Data.exId(a.name)]; save(); render(); }); }
+    else if (act === "coachTrim") { mutLog(TODAY).timebox = a.minutes; toast(`Session fitted to ${a.minutes} min`, () => { delete mutLog(TODAY).timebox; save(); render(); }); }
+    else if (act === "coachTrimPick") UI.tab = "train";
+    else if (act === "coachEat") UI.tab = "eat";
+    save(); render();
+  },
   libMuscle: el => { UI.lib.muscle = UI.lib.muscle === el.dataset.v ? "" : el.dataset.v; librarySheet(); },
   libEquip: el => { UI.lib.equip = UI.lib.equip === el.dataset.v ? "" : el.dataset.v; librarySheet(); },
   libOpen: el => libDetail(el.dataset.id),
@@ -417,9 +429,9 @@ const actions = {
     if (prev && prev.t) set.t = prev.t;
     if (rir != null) set.rir = rir;
     sets[s] = Data.stamp(set); UI.focusDraft.rir = undefined; save();
-    if (L.isPR(set, hist)) { confetti(); toast(`🏆 New PR! ${ex.name}: ${set.w} kg × ${set.r}`); }
+    prCelebrate(ex.name, set, hist);
     if (navigator.vibrate) navigator.vibrate(15);
-    const n = Math.max(L.setsFor(ex.n, dayPhase(UI.viewDate)), sets.length), more = sets.filter(x => x && x.r > 0).length < n;
+    const n = Math.max(setsN(ex, dayPhase(UI.viewDate)), sets.length), more = sets.filter(x => x && x.r > 0).length < n;
     if (more || (UI.focus || 0) < wo.exercises.length - 1) startTimer(L.restSeconds(ex.rest), ex.name);
     if (!more && (UI.focus || 0) < wo.exercises.length - 1) { UI.focus++; UI.focusDraft = null; }
     focusSheet();
@@ -611,8 +623,8 @@ const actions = {
   vitd: () => { const v = D().vitD, i = v.indexOf(UI.viewDate); if (i >= 0) v.splice(i, 1); else v.push(UI.viewDate); save(); render(); },
   trainDay: el => { UI.trainDay = el.dataset.v; render(); },
   addSet: el => {
-    const n = el.dataset.ex, ex = findEx(n), cur = mutSets(UI.viewDate, n);
-    while (cur.length < L.setsFor(ex.n, dayPhase(UI.viewDate))) cur.push(Data.stamp({}));
+    const n = el.dataset.ex, wo = woFor(UI.viewDate), ex = (wo && wo.exercises.find(e => e.name === n)) || findEx(n), cur = mutSets(UI.viewDate, n);
+    while (cur.length < setsN(ex, dayPhase(UI.viewDate))) cur.push(Data.stamp({}));
     cur.push(Data.stamp({})); save(); render();
   },
   woDone: () => {
@@ -813,10 +825,10 @@ document.addEventListener("change", e => {
     cur[f] = num(el.value);
     if (f === "r" && cur.w == null) cur.w = num(el.closest(".setrow").querySelector('[data-set$="|w"]').value);
     Data.stamp(cur); save();
-    const done = cur.r > 0, pr = done && L.isPR(cur, exHistory(name, UI.viewDate)), c = el.closest(".setrow").querySelector(".chk");
-    c.className = `chk ${done ? "on" : ""} ${pr ? "pr" : ""}`; c.textContent = pr ? "🏆" : done ? "✓" : "";
+    const done = cur.r > 0, hist = exHistory(name, UI.viewDate), pr = done && prLevel(cur, hist), c = el.closest(".setrow").querySelector(".chk");
+    c.className = `chk ${done ? "on" : ""} ${pr === "pr" ? "pr" : pr === "soft" ? "soft" : ""}`; c.textContent = prIcon(done, pr);
     const key = `${UI.viewDate}|${name}|${s}`;
-    if (pr && !UI.celebrated.has(key)) { UI.celebrated.add(key); confetti(); toast(`🏆 New PR! ${name}: ${cur.w} kg × ${cur.r}`); }
+    if (pr && !UI.celebrated.has(key)) { UI.celebrated.add(key); prCelebrate(name, cur, hist); }
     if (f === "r" && done) startTimer(L.restSeconds(ex.rest), name);
     return;
   }

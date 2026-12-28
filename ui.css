@@ -684,3 +684,11 @@ body.bottomnav:has(#timer .tbar) .toast { bottom: 240px; }
 .supps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chip.suppchip { font-size: 12px; padding: 4px 10px; text-align: left; line-height: 1.25; max-width: 100%; }
 .chip.suppchip.plan { background: #fff4e5; color: #b45309; border: 1px dashed #f59e0b; }
+
+/* coaching, time box, plateau, calorie confidence */
+.chk.soft { background: linear-gradient(135deg, #fff3bf, #ffd43b); border-color: transparent; }
+.coach .crec { padding: 8px 0; border-top: 1px solid var(--line, rgba(128,128,128,.2)); } .coach .crec:first-of-type { border-top: 0; }
+.coach .crwhy { margin: 2px 0 8px; padding-left: 18px; }
+.tbox { margin-top: 10px; } .tbox .chips { margin: 4px 0; }
+.note.plat { margin: 6px 0 0; }
+.conf { margin-top: 4px; } .conf.low { color: var(--warn, #e8590c); }

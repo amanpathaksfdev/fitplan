@@ -49,7 +49,7 @@ function libToExercise(e, slot) {
   return { name: e.n, lib: true, id: e.id, sets: `${n} × ${lo}–${hi}`, n, lo, hi, unit: "reps", rest: slot ? slot.rest : kind === "bb" ? "2 min" : "90 s",
     cue: (e.i[0] || "").slice(0, 110), kind, start: null, target: null, startLabel: `Pick a weight you can lift ${hi}× with 2 reps left`, targetLabel: "Beat last session",
     perHand: kind === "db", video: `https://www.youtube.com/results?search_query=${encodeURIComponent(`how to ${e.n} proper form`)}`, videoInfo: "YouTube",
-    anim: e.img.map(p => CDN + p), howto: e.i, muscles: e.m, muscleMap: map, level: e.l, equipment: e.e };
+    anim: e.img.map(p => CDN + p), howto: e.i, muscles: e.m, muscleMap: map, level: e.l, equipment: e.e, cat: e.c };
 }
 function libExercises() { return _libCache || (_libCache = EXLIB.map(e => libToExercise(e))); }
 function libSearch(q, muscle, equip) {
@@ -65,12 +65,13 @@ function librarySheet(ctx) {
     <input id="lib-q" placeholder="🔍 Search: row, squat, cable, curl…" value="${esc(UI.lib.q)}" autocomplete="off">
     <div class="chips scroller" style="margin:8px 0">${MUSCLE_FILTERS.map(m => `<button class="chip ${UI.lib.muscle === m ? "sel" : ""}" data-act="libMuscle" data-v="${m}">${m}</button>`).join("")}</div>
     <div class="chips scroller" style="margin-bottom:6px">${EQUIP_FILTERS.map(([v, n]) => `<button class="chip ${UI.lib.equip === v ? "sel" : ""}" data-act="libEquip" data-v="${v}">${n}</button>`).join("")}</div>
-    <div id="lib-results"></div>`);
+    <div id="lib-picks">${swapPicks()}</div><div id="lib-results"></div>`);
   renderLibResults();
 }
 function renderLibResults() {
-  const box = document.getElementById("lib-results");
+  const box = document.getElementById("lib-results"), pk = document.getElementById("lib-picks");
   if (!box) return;
+  if (pk) pk.innerHTML = swapPicks();
   const list = libSearch(UI.lib.q, UI.lib.muscle, UI.lib.equip);
   box.innerHTML = `<div class="tiny mut">${list.length} match${list.length === 1 ? "" : "es"}${list.length > 40 ? " · showing 40" : ""}</div>` + list.slice(0, 40).map(e => `<div class="libitem" data-act="libOpen" data-id="${esc(e.id)}">
       <img src="${CDN + e.img[0]}" loading="lazy" alt=""><div class="body"><b>${esc(e.n)}</b><div class="tiny mut">${esc(e.m.join(", "))} · ${esc(e.e)} · ${esc(e.l)}</div></div><span class="mut">›</span></div>`).join("");
@@ -90,7 +91,7 @@ function libDetail(id) {
 // ---------- guided session: warm-up → exercises one by one → cool-down ----------
 function sessionState(k, wo) {
   const l = getLog(k), sets = l.workout.sets || {}, wi = { ...weekInfo(k), ph: dayPhase(k) };
-  const left = ex => (sets[Data.exId(ex.name)] || []).filter(s => s.r > 0).length < L.setsFor(ex.n, wi.ph);
+  const left = ex => (sets[Data.exId(ex.name)] || []).filter(s => s.r > 0).length < setsN(ex, wi.ph);
   return { started: Object.values(sets).some(a => (a || []).some(s => s.r > 0)), warm: mobDone(k, "warm"), pre: mobDone(k, "pre"), post: mobDone(k, "post"), total: wo.exercises.length,
     doneEx: wo.exercises.filter(ex => !left(ex)).length, resume: wo.exercises.findIndex(left), done: !!l.workout.done };
 }
@@ -110,7 +111,7 @@ function startBtn(k) {
 /** The three-step plan shown before a fresh session: warm-up, lifting, cool-down. */
 function sessionSheet() {
   const k = UI.viewDate, wo = woFor(k), wi = { ...weekInfo(k), ph: dayPhase(k) };
-  const lift = Math.round(wo.exercises.reduce((a, ex) => a + L.setsFor(ex.n, wi.ph) * (L.restSeconds(ex.rest) + 40), 0) / 60 / 5) * 5;
+  const lift = Math.round(wo.exercises.reduce((a, ex) => a + setsN(ex, wi.ph) * (L.restSeconds(ex.rest) + 40), 0) / 60 / 5) * 5;
   const w = routineFor("warm", k), a = routineFor("pre", k), c = routineFor("post", k);
   openSheet(`<div class="row between"><h2 style="margin:0">${esc(wo.title)}</h2><button class="chip" data-act="closeSheet">✕</button></div>
     <div class="small mut" style="margin:2px 0 10px">${esc(wo.tag)} · ${esc(gymAtOn(k))}</div>
@@ -157,7 +158,7 @@ function focusSheet() {
   const k = UI.viewDate, wo = woFor(k);
   if (!wo) return;
   const i = Math.min(UI.focus || 0, wo.exercises.length - 1), ex = wo.exercises[i], wi = { ...weekInfo(k), ph: dayPhase(k) }, hist = exHistory(ex.name, k);
-  const sug = suggestFor(ex, k, wi.ph), n = L.setsFor(ex.n, wi.ph), logged = setsOf(k, ex.name);
+  const sug = suggestFor(ex, k, wi.ph), n = setsN(ex, wi.ph), logged = setsOf(k, ex.name);
   const rows = Math.max(n, logged.length), inc = L.increment(ex, sug.weight || 10), next = Array.from({ length: rows }, (_, s) => s).find(s => !(logged[s] && logged[s].r > 0));
   const warm = warmupText(ex, sug.weight), plates = platesText(ex, sug.weight), target = blockTargetFor(ex, k);
   UI.focusDraft = UI.focusDraft && UI.focusDraft.ex === ex.name ? UI.focusDraft : { ex: ex.name, w: sug.weight != null ? sug.weight : 0, r: ex.hi };
@@ -171,8 +172,8 @@ function focusSheet() {
     <div class="sug">${sug.weight != null ? `Target today: <b>${sugKg(sug, ex)}</b> · ${esc(sug.reason)}` : `<b>${esc(sug.reason || ex.startLabel)}</b>`}
       ${plates ? `<div class="tiny plates">🏋️ ${esc(plates)}</div>` : ""}${warm ? `<div class="tiny mut">🔥 Warm-up: ${esc(warm)}</div>` : ""}${target ? `<div class="tiny mut">🎯 ${esc(target)}</div>` : ""}</div>
     ${buildUpChip(ex, true) ? `<div class="chips" style="margin:2px 0 8px">${buildUpChip(ex, true)}</div>` : ""}
-    <div class="fsets">${Array.from({ length: rows }, (_, s) => { const v = logged[s] || {}, done = v.r > 0, pr = done && L.isPR(v, hist);
-      return `<div class="fset ${done ? "done" : ""} ${s === next ? "cur" : ""}"><span>Set ${s + 1}${lastSet && lastSet.sets[s] ? `<i class="lastv">last ${lastSet.sets[s].w || "BW"}×${lastSet.sets[s].r}</i>` : ""}</span><b>${done ? `${v.w || "BW"} × ${v.r}` : s === next ? "up next" : "—"}</b>${pr ? "🏆" : done ? "✓" : ""}</div>`; }).join("")}</div>
+    <div class="fsets">${Array.from({ length: rows }, (_, s) => { const v = logged[s] || {}, done = v.r > 0, pr = done && prLevel(v, hist);
+      return `<div class="fset ${done ? "done" : ""} ${s === next ? "cur" : ""}"><span>Set ${s + 1}${lastSet && lastSet.sets[s] ? `<i class="lastv">last ${lastSet.sets[s].w || "BW"}×${lastSet.sets[s].r}</i>` : ""}</span><b>${done ? `${v.w || "BW"} × ${v.r}` : s === next ? "up next" : "—"}</b>${prIcon(done, pr)}</div>`; }).join("")}</div>
     ${next != null ? `<div class="steppers"><div><label class="f">${ex.kind === "assist" ? "Assist kg" : ex.start == null && ex.kind === "bw" ? "Added kg" : "Weight kg"}</label>${wheelHtml("w", dw, UI.focusDraft.w)}</div>
       <div><label class="f">${ex.unit === "sec" ? "Seconds" : "Reps"}</label>${wheelHtml("r", dr, UI.focusDraft.r)}</div></div>
       <div class="tiny mut center" style="margin:-4px 0 8px">Scroll each wheel to pick${lastSet ? ` · last time ${lastSet.sets.map(s => `${s.w || "BW"}×${s.r}`).slice(0, 3).join(", ")}` : ""}</div>
