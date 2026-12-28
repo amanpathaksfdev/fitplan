@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Setup wizard: builds (or edits) a person's profile, then their plan. */
 /** New installs need an access token (a read-only GitHub fine-grained PAT) that can open this private repo. Only a "verified" flag is kept on the phone, never the token. */
 const ACCESS_REPO = "amanpathaksfdev/fitplan-snapshots", ACCESS_KEY = "fitplan.access";
@@ -11,7 +11,7 @@ async function verifyAccess(token) {
   try { r = await fetch(`https://api.github.com/repos/${ACCESS_REPO}`, { cache: "no-store", signal: ctl.signal, headers: { Authorization: `Bearer ${token.trim()}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } }); await r.text(); }
   catch (e) { throw new Error(e.name === "AbortError" ? "No answer in time. Check your internet and try again" : "Couldn't reach GitHub. Check your internet"); }
   finally { clearTimeout(timer); }
-  if (!r.ok) throw new Error(r.status === 401 ? "Token not accepted (expired or mistyped)" : "This token doesn't have access to FitPlan");
+  if (!r.ok) throw new Error(r.status === 401 ? "Token not accepted (expired or mistyped)" : "This token doesn't have access to Gritlab");
   try { localStorage.setItem(ACCESS_KEY, JSON.stringify({ at: TODAY })); } catch (e) { /* private mode */ }
 }
 const WIZ_STEPS = ["Access", "You", "Body", "Goal", "Training", "Food", "Health", "Supplements", "Tests", "Summary"];
@@ -35,12 +35,12 @@ function wizardBody() {
   const d = UI.wiz.d, st = UI.wiz.step, t = d.height && d.weight && d.age ? Profile.targets(d) : null;
   const healthy = d.height ? [18.5, 22.9].map(b => Math.round(b * Math.pow(d.height / 100, 2))) : null;
   switch (WIZ_STEPS[st]) {
-    case "Access": return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to FitPlan</h2>
-      <p class="small mut">FitPlan is invite-only for now. Paste the access token you were sent to continue.</p></div>
+    case "Access": return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to Gritlab</h2>
+      <p class="small mut">Gritlab is invite-only for now. Paste the access token you were sent to continue.</p></div>
       <label class="f" style="margin-top:10px">Access token</label><input type="password" id="wtoken" placeholder="github_pat_…" autocomplete="off">
       <div class="tiny mut" style="margin-top:6px">The token is only checked once and is not stored or shared. Nothing about you leaves this phone.</div>
       <div class="tiny" id="wtoken-msg" style="margin-top:6px"></div>`;
-    case "You": return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to FitPlan</h2>
+    case "You": return `<div class="welcome"><img src="icon.svg" alt="" width="76" height="76"><h2>Welcome to Gritlab</h2>
       <p class="small mut">Your own diet, training and health plan, built from a few answers (about 2 minutes). Everything stays on this phone.</p>
       <div class="wfeat">${[["🍽️", "7-day Indian meal plan", "with recipes, swaps and a grocery list"], ["🏋️", "Workouts for your days and kit", "with starting weights and muscle maps"], ["🧘", "Warm-ups and stretches", "matched to the muscles you train"], ["🔋", "Recovery and progress", "readiness, strength levels and streaks"]]
         .map(([e, t, s]) => `<div><span>${e}</span><b>${t}</b><i>${s}</i></div>`).join("")}</div></div>

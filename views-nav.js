@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Side menu: a hideable drawer on phones (☰ or swipe from the left edge), docked on wide screens. Add new pages to NAV_GROUPS / NAV_TOOLS. */
 const ME_VIEWS = [["profile", "Profile", "user"], ["health", "Health & body", "health"], ["posing", "Posing", "pose", "health"], ["budget", "Budget", "money"], ["data", "Settings", "settings"]];
 const NAV_GROUPS = [
@@ -56,10 +56,10 @@ function renderDrawer() {
   Morph.into(el, has ? `<div class="dhead" data-act="tab" data-v="profile">${avatarHtml(46)}<div><b>${esc(S.active)}</b><span>View profile ›</span></div></div>
     <div class="dgroups">${NAV_GROUPS.map(g => shownViews(g).length === 1 ? `<div class="dsec">${drawerItem(shownViews(g)[0])}</div>` : `<div class="dlabel">${g.lb}</div><div class="dsec">${shownViews(g).map(drawerItem).join("")}</div>`).join("")}</div>
     <div class="dlabel">Tools</div><div class="dsec">${NAV_TOOLS.map(([act, e, lb]) => `<button class="ditem" data-act="navTool" data-v="${act}"><span class="dic">${icon(e, 20, 2.1)}</span>${lb}</button>`).join("")}</div>
-    <div class="dfoot tiny">FitPlan v${APP_VERSION} · © 2026 Aman Pathak<br>All rights reserved<div id="verbox">${verNote()}</div></div>` : "");
+    <div class="dfoot tiny">Gritlab v${APP_VERSION} · © 2026 Aman Pathak<br>All rights reserved<div id="verbox">${verNote()}</div></div>` : "");
   if (has) checkVersion();
 }
-/** Tells you if a newer FitPlan has been published than the one running. Checked once per launch. */
+/** Tells you if a newer Gritlab has been published than the one running. Checked once per launch. */
 const verNote = () => (UI.newVer ? `<button class="chip" data-act="reloadApp">⟳ v${UI.newVer} is ready. Tap to update</button>` : "");
 function checkVersion() {
   if (UI.verChecked || !navigator.onLine || !location.protocol.startsWith("http")) return;

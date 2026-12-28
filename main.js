@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* App start-up: runs after every other script has loaded. */
 // Keep reminders fresh while the app stays open on Today.
 setInterval(() => { if (autoSkipMeals()) { save(); if (!document.querySelector("#sheet .sheet") && (UI.tab === "today" || UI.tab === "eat")) render(); } }, 60000);
@@ -26,4 +26,5 @@ render();
 // First launch (or a profile without answers): the setup wizard is the first screen.
 if (!demoMode && !PLAN[S.active]) openWizard(S.settings.me || Object.keys(S.profiles).find(n => !S.profiles[n].profile) || null);
 Backup.auto();
+if (!demoMode && PRE_UPGRADE) Backup.keepRaw(PRE_UPGRADE, "before upgrade to data format " + Data.SCHEMA).catch(() => {}).then(() => { PRE_UPGRADE = null; save(); });
 window.__fitplan = { state: () => S, render };

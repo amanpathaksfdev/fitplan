@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Backups: automatic weekly snapshots kept inside the app, a weekly one-tap "save to phone" (share sheet → Files / Drive),
  * and a request for persistent storage so the browser doesn't clear data on its own.
  * Web apps can't write files to the phone silently; saving a file always needs one tap. */
@@ -15,6 +15,10 @@ const Backup = {
       .then(() => BDB.run("readonly", st => st.getAllKeys()))
       .then(keys => Promise.all(keys.sort().reverse().slice(SNAP_KEEP).map(k => BDB.run("readwrite", st => st.delete(k)))))
       .then(() => { S.settings.lastSnap = TODAY; save(); });
+  },
+  /** Stores the exact saved text from before a data-format upgrade, under today's date plus "u" so weekly snapshots never overwrite it. */
+  keepRaw(raw, reason) {
+    return BDB.run("readwrite", st => st.put({ date: TODAY + "u", at: new Date().toISOString(), reason: reason || "before upgrade", data: raw }));
   },
   list() { return BDB.run("readonly", st => st.getAll()).then(a => a.sort((x, y) => (x.date < y.date ? 1 : -1))).catch(() => []); },
   restore(date) {
@@ -38,10 +42,10 @@ const Backup = {
   },
   /** One tap: share sheet on phones (Save to Files / Google Drive / WhatsApp to yourself), download elsewhere. */
   saveToPhone(withPhotos = true) {
-    const name = `FitPlan-backup-${(S.active || "me").replace(/[^A-Za-z0-9]/g, "")}-${TODAY}.json`;
+    const name = `Gritlab-backup-${(S.active || "me").replace(/[^A-Za-z0-9]/g, "")}-${TODAY}.json`;
     return Backup.build(withPhotos).then(text => {
       const file = new File([text], name, { type: "application/json" }), done = () => { S.settings.lastFileBackup = TODAY; save(); render(); toast("Backup saved 💾"); };
-      if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: "FitPlan backup", text: `FitPlan backup ${TODAY}` }).then(done).catch(e => { if (e && e.name !== "AbortError") { download(name, text, "application/json"); done(); } });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: "Gritlab backup", text: `Gritlab backup ${TODAY}` }).then(done).catch(e => { if (e && e.name !== "AbortError") { download(name, text, "application/json"); done(); } });
       download(name, text, "application/json"); done();
     });
   },

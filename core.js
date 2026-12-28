@@ -1,5 +1,5 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
-/* FitPlan core: state, helpers, charts, timer, photos, reports. Shared globals used by views.js and actions.js. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab core: state, helpers, charts, timer, photos, reports. Shared globals used by views.js and actions.js. */
 window.PLAN = window.PLAN || {};
 const L = window.Logic, PLAN = window.PLAN, FOODS = window.FOODS || [];
 const STORE = "fitplan_v1";
@@ -19,9 +19,9 @@ const UI = { tab: "today", open: {}, last: {}, viewDate: params.get("date") || T
 function nextMonday(k) { let d = k; while (L.weekdayKey(d) !== "Mon") d = L.addDays(d, 1); return d; }
 function blankProfile() {
   return { logs: {}, overrides: { prices: {}, enabled: {}, food: {} }, spends: [], purchases: {}, vitD: [],
-           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, buildup: {}, goal: { mode: "cut" }, tests: {}, recipes: [] };
+           adjust: { kcalDelta: 0, manual: {}, history: [] }, mealEdits: {}, customFoods: [], recentFoods: [], exSwaps: {}, exExtra: {}, buildup: {}, goal: { mode: "cut" }, tests: {}, recipes: [], exNames: {} };
 }
-function fresh() { return { version: 1, active: null, start: nextMonday(TODAY), settings: {}, profiles: {} }; }
+function fresh() { return { version: 1, schema: Data.SCHEMA, active: null, start: nextMonday(TODAY), settings: {}, profiles: {} }; }
 /** Fills in fields added in later versions so old backups keep working. */
 function normalize(s) {
   s.settings = Object.assign({ theme: "auto", style: "aurora", sound: true, bar: 20, ezBar: 10, nav: "bottom" }, s.settings || {});
@@ -33,16 +33,37 @@ function normalize(s) {
     p.overrides = Object.assign({ prices: {}, enabled: {}, food: {} }, p.overrides || {});
     p.deloads = p.deloads || [];
     p.sched = p.sched || {};
+    p.exNames = p.exNames || {};
   });
+  Data.migrate(s);
   if (!s.profiles[s.active]) s.active = Object.keys(s.profiles)[0] || null;
   return s;
 }
+/** Raw saved text from before an upgrade, kept so main.js can store a safety copy before the new format is written. */
+let PRE_UPGRADE = null;
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.version === 1 && s.profiles) return normalize(s); } catch (e) { /* corrupt or empty: start fresh */ }
+  try {
+    const raw = localStorage.getItem(STORE), s = JSON.parse(raw);
+    if (s && s.version === 1 && s.profiles) { if ((Number(s.schema) || 1) < Data.SCHEMA && Object.keys(s.profiles).length) PRE_UPGRADE = raw; return normalize(s); }
+  } catch (e) { /* corrupt or empty: start fresh */ }
   return normalize(fresh());
 }
 let S;
-function save() { if (!demoMode) localStorage.setItem(STORE, JSON.stringify(S)); }
+let saveFailed = false;
+/** Writes everything to the phone. Returns false (and warns once) when the browser refuses, e.g. storage full or private mode. */
+function save() {
+  if (demoMode) return true;
+  try { localStorage.setItem(STORE, JSON.stringify(S)); saveFailed = false; return true; }
+  catch (e) {
+    if (!saveFailed) { saveFailed = true; toast("⚠️ Not saved: phone storage is full or blocked. Save a backup now.", null, 9000); }
+    return false;
+  }
+}
+/** How much of the roughly 5 MB browser limit the saved data uses. */
+function storageUsage() {
+  const chars = (localStorage.getItem(STORE) || "").length, limit = 5 * 1024 * 1024 / 2; // localStorage counts 2 bytes per character in most browsers
+  return { kb: Math.round(chars * 2 / 1024), pct: Math.min(100, Math.round(chars / limit * 100)) };
+}
 
 const P = () => PLAN[S.active];
 const D = () => S.profiles[S.active];
@@ -155,13 +176,18 @@ function weekInfo(k) {
 }
 
 // ---------- derived data ----------
-function exHistory(exName, beforeKey, prof) {
-  const logs = (prof || D()).logs;
-  return Object.keys(logs).sort().filter(k => k < beforeKey).map(k => {
-    const sets = (((logs[k].workout || {}).sets || {})[exName] || []).filter(x => x && x.r > 0);
-    return { date: k, sets };
-  }).filter(s => s.sets.length);
+/** Sets of one exercise on one day, read only (works for old display names too, via the stable id). */
+const setsOf = (k, exName) => Data.setsOn(D(), k, exName);
+/** The editable sets array for an exercise on a day. Creates the log, the array and the name registry as needed. */
+function mutSets(k, exName) {
+  const l = mutLog(k), id = Data.exId(exName);
+  D().exNames = D().exNames || {};
+  if (!D().exNames[id]) D().exNames[id] = exName;
+  return (l.workout.sets[id] = l.workout.sets[id] || []);
 }
+/** Exercises logged on a day: [{ id, name, sets }]. */
+const loggedEx = k => Data.loggedOn(D(), k);
+const exHistory = (exName, beforeKey, prof) => Data.history(prof || D(), exName, beforeKey);
 const buildUp = name => !!(D().buildup || {})[name];
 const canBuildUp = ex => ex.unit !== "sec" && ex.kind !== "assist" && !(ex.start == null && ex.kind === "bw");
 /** Today's target for an exercise: one weight, or per-set weights when ramp-up sets are on for it. */
@@ -181,10 +207,8 @@ function latest(field) { const s = series(field); return s.length ? s[s.length -
 function streakInfo(k) { return L.streakSoft(scoreFor, (scoreFor(k) || 0) >= 70 ? k : L.addDays(k, -1)); }
 function streakNow(k) { return streakInfo(k).days; }
 function allPRs() {
-  const byEx = {};
-  Object.entries(D().logs).forEach(([k, l]) => Object.entries((l.workout || {}).sets || {}).forEach(([ex, sets]) => {
-    (byEx[ex] = byEx[ex] || []).push({ date: k, sets: (sets || []).filter(Boolean) });
-  }));
+  const byEx = {}, by = Data.byExercise(D());
+  Object.keys(by).forEach(id => { byEx[Data.nameOf(D(), id)] = by[id]; });
   return L.findPRs(byEx).sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 function currentAdvice(k) { return L.checkinAdvice(L.weeklyRate(weights(), k), P().advice); }
@@ -256,11 +280,11 @@ function beep() {
     g.gain.setValueAtTime(0.3, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.25); o.start(at); o.stop(at + 0.26);
   });
 }
-function toast(msg, undo) {
+function toast(msg, undo, ms) {
   document.querySelectorAll(".toast").forEach(x => x.remove());
   const t = document.createElement("div"); t.className = "toast" + (undo ? " u" : ""); t.setAttribute("role", "status"); t.append(msg); if (typeof iconify === "function") iconify(t);
   if (undo) { const b = document.createElement("button"); b.className = "tundo"; b.textContent = "Undo"; b.onclick = () => { t.remove(); undo(); }; t.append(b); }
-  document.body.appendChild(t); setTimeout(() => t.remove(), undo ? 4500 : 2200);
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms || (undo ? 4500 : 2200));
 }
 /** Runs a change to one day's log, re-renders, and offers Undo (restores that day's log as it was). */
 function undoable(k, msg, change) {
@@ -369,20 +393,20 @@ function reminderEvents() {
     (groups[key] = groups[key] || { time: m.time, title, desc: m.desc, days: [] }).days.push(day);
   }));
   const ev = Object.values(groups).map(g => ({ title: g.title, desc: g.desc, time: g.time, startKey: firstOn(g.days), rrule: `FREQ=WEEKLY;BYDAY=${g.days.map(x => BY[x]).join(",")}` }));
-  if (wrapCfg().on) ev.push({ title: "🌙 Close the day in FitPlan: protein, steps, plan tomorrow", time: wrapCfg().at, startKey: base, rrule: "FREQ=DAILY" });
+  if (wrapCfg().on) ev.push({ title: "🌙 Close the day in Gritlab: protein, steps, plan tomorrow", time: wrapCfg().at, startKey: base, rrule: "FREQ=DAILY" });
   ev.push({ title: "⚖️ Weigh in (after toilet, before food)", time: "08:00", startKey: base, rrule: "FREQ=DAILY" });
   ["10:00", "12:00", "14:00", "16:00", "18:00", "20:30"].forEach(t => ev.push({ title: "💧 Drink a glass of water (~500 ml)", time: t, startKey: base, rrule: "FREQ=DAILY" }));
   ev.push({ title: "🚶 10-min walk after lunch", time: "13:45", startKey: base, rrule: "FREQ=DAILY" });
   ev.push({ title: "🚶 15–20 min walk together after dinner", time: "20:00", startKey: base, rrule: "FREQ=DAILY" });
   ev.push({ title: "👟 Step check: are you near your target? Walk during calls", time: "17:30", startKey: base, rrule: "FREQ=DAILY" });
-  ev.push({ title: "📲 Log today's steps in FitPlan (run the Health shortcut, then Paste)", time: "23:40", startKey: base, rrule: "FREQ=DAILY" });
+  ev.push({ title: "📲 Log today's steps in Gritlab (run the Health shortcut, then Paste)", time: "23:40", startKey: base, rrule: "FREQ=DAILY" });
   const prepDay = WEEK.find(d => !workoutFor(d)) || "Sun"; // first rest day
   const nightly = prepPlan().nightly, dinnerAt = wd => { const d = dayPlanFor(wd).meals.find(m => /Dinner/.test(m.meal)); return d ? Sched.fmt(Sched.toMin(d.time) + 30) : "20:30"; };
   Object.entries(nightly).forEach(([wd, jobs]) => jobs.forEach(job => ev.push({ title: `🌙 ${job}`, time: dinnerAt(wd), startKey: firstOn([wd]), rrule: `FREQ=WEEKLY;BYDAY=${BY[wd]}` })));
-  prepPlan().sessions.filter(s => s.tasks.length).forEach(s => ev.push({ title: `🧑‍🍳 Meal prep: ${s.tasks.length} batch jobs (~${s.minutes} min). Open FitPlan → Food → Meal prep`, time: "10:30", startKey: firstOn([s.day]), rrule: `FREQ=WEEKLY;BYDAY=${BY[s.day]}` }));
+  prepPlan().sessions.filter(s => s.tasks.length).forEach(s => ev.push({ title: `🧑‍🍳 Meal prep: ${s.tasks.length} batch jobs (~${s.minutes} min). Open Gritlab → Food → Meal prep`, time: "10:30", startKey: firstOn([s.day]), rrule: `FREQ=WEEKLY;BYDAY=${BY[s.day]}` }));
   ev.push({ title: "🛒 Weekly shop + food prep + fill pill organiser", time: "11:00", startKey: firstOn([prepDay]), rrule: `FREQ=WEEKLY;BYDAY=${BY[prepDay]}` });
   ev.push({ title: "📏 Measure waist & neck + progress photos", time: "08:05", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });
-  ev.push({ title: "💾 Save your FitPlan backup to your phone (Profile → Data & backups)", time: "10:00", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });
+  ev.push({ title: "💾 Save your Gritlab backup to your phone (Profile → Data & backups)", time: "10:00", startKey: firstOn(["Sun"]), rrule: "FREQ=WEEKLY;BYDAY=SU" });
   const sun = firstOn(["Sun"]);
   ev.push({ title: "💊 Vitamin D3 60K (weekly course) with dinner", time: d3Time, startKey: sun, rrule: "FREQ=WEEKLY;BYDAY=SU;COUNT=8" });
   let m = L.addDays(sun, 56); while (L.weekdayKey(m) !== "Sun" || Number(m.slice(8)) > 7) m = L.addDays(m, 1);

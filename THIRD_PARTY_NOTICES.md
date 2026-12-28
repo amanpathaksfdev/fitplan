@@ -1,6 +1,6 @@
 # Third-party notices
 
-FitPlan is © 2026 Aman Pathak, all rights reserved (see LICENSE). It includes
+Gritlab is © 2026 Aman Pathak, all rights reserved (see LICENSE). It includes
 the following third-party material, each under its own license.
 
 ## free-exercise-db (exercise data and demo images)

@@ -1,4 +1,4 @@
-FitPlan: a personal diet & training planner for anyone (offline web app)
+Gritlab: a personal diet & training planner for anyone (offline web app)
 Live: https://amanpathaksfdev.github.io/fitplan/
 
 Setup wizard (first launch): name, sex, age, height, weight (BMI with Asian cut-offs), goal & pace, job, training days/time,

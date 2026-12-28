@@ -1,7 +1,7 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* First-run tour: a spotlight on one part of the screen at a time, with a short card. Replay from Settings. */
 const TOUR = [
-  { ic: "👋", t: "Welcome to FitPlan", x: "A 30-second tour. Everything you log stays on this phone." },
+  { ic: "👋", t: "Welcome to Gritlab", x: "A 30-second tour. Everything you log stays on this phone." },
   { sel: "#scorebox", ic: "🎯", t: "Your day in four rings", x: "Calories, protein, water and steps fill up as you log. The buttons under the rings add water, steps, weight and a check-in." },
   { sel: ".hero1", ic: "👆", t: "Up Next", x: "One card shows the next thing to do: a meal, water or your workout. A late workout stays here until you do it, skip it or move it." },
   { sel: "#nav", ic: "🧭", t: "Four tabs", x: "Meals for food, recipes and supplements. Train for your workout and stretches. Performance for trends. Me for profile, health, budget and backups." },

@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Exercise demos & library, workout focus mode, WhatsApp group + partner challenge, check-ins, adaptive calories, badges. */
 const EXLIB = window.EXLIB || [];
 const CDN = "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/";
@@ -90,7 +90,7 @@ function libDetail(id) {
 // ---------- guided session: warm-up → exercises one by one → cool-down ----------
 function sessionState(k, wo) {
   const l = getLog(k), sets = l.workout.sets || {}, wi = { ...weekInfo(k), ph: dayPhase(k) };
-  const left = ex => (sets[ex.name] || []).filter(s => s.r > 0).length < L.setsFor(ex.n, wi.ph);
+  const left = ex => (sets[Data.exId(ex.name)] || []).filter(s => s.r > 0).length < L.setsFor(ex.n, wi.ph);
   return { started: Object.values(sets).some(a => (a || []).some(s => s.r > 0)), warm: mobDone(k, "warm"), pre: mobDone(k, "pre"), post: mobDone(k, "post"), total: wo.exercises.length,
     doneEx: wo.exercises.filter(ex => !left(ex)).length, resume: wo.exercises.findIndex(left), done: !!l.workout.done };
 }
@@ -157,7 +157,7 @@ function focusSheet() {
   const k = UI.viewDate, wo = woFor(k);
   if (!wo) return;
   const i = Math.min(UI.focus || 0, wo.exercises.length - 1), ex = wo.exercises[i], wi = { ...weekInfo(k), ph: dayPhase(k) }, hist = exHistory(ex.name, k);
-  const sug = suggestFor(ex, k, wi.ph), n = L.setsFor(ex.n, wi.ph), logged = (getLog(k).workout.sets || {})[ex.name] || [];
+  const sug = suggestFor(ex, k, wi.ph), n = L.setsFor(ex.n, wi.ph), logged = setsOf(k, ex.name);
   const rows = Math.max(n, logged.length), inc = L.increment(ex, sug.weight || 10), next = Array.from({ length: rows }, (_, s) => s).find(s => !(logged[s] && logged[s].r > 0));
   const warm = warmupText(ex, sug.weight), plates = platesText(ex, sug.weight), target = blockTargetFor(ex, k);
   UI.focusDraft = UI.focusDraft && UI.focusDraft.ex === ex.name ? UI.focusDraft : { ex: ex.name, w: sug.weight != null ? sug.weight : 0, r: ex.hi };
@@ -176,6 +176,7 @@ function focusSheet() {
     ${next != null ? `<div class="steppers"><div><label class="f">${ex.kind === "assist" ? "Assist kg" : ex.start == null && ex.kind === "bw" ? "Added kg" : "Weight kg"}</label>${wheelHtml("w", dw, UI.focusDraft.w)}</div>
       <div><label class="f">${ex.unit === "sec" ? "Seconds" : "Reps"}</label>${wheelHtml("r", dr, UI.focusDraft.r)}</div></div>
       <div class="tiny mut center" style="margin:-4px 0 8px">Scroll each wheel to pick${lastSet ? ` · last time ${lastSet.sets.map(s => `${s.w || "BW"}×${s.r}`).slice(0, 3).join(", ")}` : ""}</div>
+      <div class="chips rirrow" style="margin:0 0 8px;justify-content:center"><span class="tiny mut" style="align-self:center">Reps left in the tank?</span>${[0, 1, 2, 3, 4].map(v => `<button class="chip ${UI.focusDraft.rir === v ? "sel" : ""}" data-act="fRir" data-v="${v}">${v === 4 ? "4+" : v}</button>`).join("")}</div>
       <button class="btn full okb big" data-act="fLog" data-s="${next}">✓ Log set ${next + 1}</button>`
       : `<div class="note good">All sets done for this exercise. Nice work 💪</div>`}
     <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="fNav" data-d="-1" ${i === 0 ? "disabled" : ""}>‹ Prev</button>
@@ -233,11 +234,11 @@ function parseChallengeCode(text) {
 function shareWeekText(k) {
   const w = weekStats(k);
   return `⚔️ ${S.active}'s week so far: 🏋️ ${w.workouts}/${w.planned} workouts · 🥚 ${w.proteinDays} protein days · 👟 ${w.stepDays} step days · 💧 ${w.waterDays} water days · ✅ ${w.avgScore}% · 🏆 ${w.prs} PRs\n`
-    + `Paste this in FitPlan → Stats → Weekly challenge:\n${challengeCode(k)}`;
+    + `Paste this in Gritlab → Stats → Weekly challenge:\n${challengeCode(k)}`;
 }
 function groupCard() {
   const quick = ["🏋️ Leaving for the gym in 15 min", `⏰ Gym at ${gymAtOn(TODAY)} today?`, "💪 Workout done!", "🥚 Protein target hit", "🛒 Doing the weekly shop", "😴 Rest day for me today"];
-  return acc("group", "👥 Group (WhatsApp)", `<div class="tiny mut" style="margin-bottom:6px">Tap a message: WhatsApp opens with it ready. Pick your FitPlan group and send.</div>
+  return acc("group", "👥 Group (WhatsApp)", `<div class="tiny mut" style="margin-bottom:6px">Tap a message: WhatsApp opens with it ready. Pick your Gritlab group and send.</div>
     <div class="chips">${quick.map(q => `<a class="chip" href="${waLink(q)}" target="_blank" rel="noopener">${esc(q)}</a>`).join("")}</div>
     <div class="row" style="margin-top:8px"><input id="grp-msg" placeholder="Your own message…"><button class="btn" style="flex:none" data-act="grpSend">Send</button></div>`);
 }
@@ -253,7 +254,7 @@ function checkinSheet() {
   openSheet(`<h2 style="margin-top:0">✅ Daily check-in</h2><pre>${esc(UI.checkin)}</pre>
     <div class="row wrap"><a class="btn okb" href="https://wa.me/?text=${encodeURIComponent(UI.checkin)}" target="_blank" rel="noopener">WhatsApp group</a>
     <button class="btn sec" data-act="copyCheckin">Copy</button><button class="btn ghost" data-act="closeSheet">Close</button></div>
-    <p class="tiny mut">On WhatsApp, pick your FitPlan group and tap Send.</p>`);
+    <p class="tiny mut">On WhatsApp, pick your Gritlab group and tap Send.</p>`);
 }
 
 // ---------- goals, adaptive maintenance ----------
@@ -294,7 +295,7 @@ function checkBadges() {
   D().badgesSeen = earned; save();
   const b = all.find(x => x.id === fresh[fresh.length - 1]);
   confetti();
-  if (document.getElementById("sheet").innerHTML.trim() || UI.flow) { toast(`🎖️ New badge: ${b.icon} ${b.name}`); sharePrompt(`🎖️ ${S.active} unlocked the ${b.icon} ${b.name} badge in FitPlan!`, `${b.icon} ${b.name} unlocked`); }
+  if (document.getElementById("sheet").innerHTML.trim() || UI.flow) { toast(`🎖️ New badge: ${b.icon} ${b.name}`); sharePrompt(`🎖️ ${S.active} unlocked the ${b.icon} ${b.name} badge in Gritlab!`, `${b.icon} ${b.name} unlocked`); }
   else celebrateSheet(b);
 }
 function badgesCard() {
@@ -325,7 +326,7 @@ function volumeCard(k) {
   for (let i = 0; i < 7; i++) {
     const d = L.addDays(k, -i), l = D().logs[d];
     if (!l || !l.workout) continue;
-    Object.entries(l.workout.sets || {}).forEach(([name, sets]) => { const ex = findEx(name); sessions.push({ ex: name, sets: (sets || []).filter(Boolean), muscles: ex && ex.muscleMap }); });
+    loggedEx(d).forEach(e => { sessions.push({ ex: e.name, sets: e.sets.filter(x => x && !Data.isWarm(x)), exRec: exByName(e.name) }); });
   }
   const v = L.muscleVolume(sessions), mx = Math.max(22, ...v.map(x => x.sets));
   return `<div class="card"><h2>💪 Weekly volume (last 7 days)</h2><div class="tiny mut" style="margin-bottom:6px">Hard sets per muscle. The green zone is the research-backed sweet spot for growth.</div>${volumeMap(k)}

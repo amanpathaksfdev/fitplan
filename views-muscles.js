@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Muscle maps: targets per exercise and workout, muscle recovery heatmap, weekly volume heatmap. */
 const LIB_BY_ID = Object.fromEntries((window.EXLIB || []).map(e => [e.id, e]));
 const LIB_BY_NAME = Object.fromEntries((window.EXLIB || []).map(e => [e.n, e]));
@@ -28,8 +28,8 @@ function trainedSessions(k, days) {
   for (let i = 0; i < days; i++) {
     const d = L.addDays(k, -i), l = D().logs[d];
     if (!l || !l.workout) continue;
-    Object.entries(l.workout.sets || {}).forEach(([name, sets]) => {
-      const n = (sets || []).filter(x => x && x.r > 0).length;
+    loggedEx(d).forEach(({ name, sets }) => {
+      const n = sets.filter(x => x && x.r > 0 && !Data.isWarm(x)).length;
       if (n) out.push({ date: d, ex: name, sets: n, muscles: musclesOf(exByName(name) || { name }) });
     });
   }

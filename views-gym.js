@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Gym supplements (creatine, whey, BCAA, pre-workout…) and pre-gym fuel on the pre and post rows of a training day. Logic lives in gym.js. */
 const gymStack = () => { const d = D(); d.gymStack = d.gymStack || { pre: [], post: [] }; d.gymStack.pre = d.gymStack.pre || []; d.gymStack.post = d.gymStack.post || []; return d.gymStack; };
 const hmMin = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };

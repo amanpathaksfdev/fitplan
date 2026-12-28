@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Weekly grocery list and meal-prep planner, both built from the current meal plan (including swaps). */
 const weekPlan = () => Object.fromEntries(WEEK.map(wd => [wd, dayPlanFor(wd)]));
 // ---------- prices: rough defaults × city level, replaced by what this person really paid ----------
@@ -119,7 +119,7 @@ function groceryList(people = groceryState().people) {
 function groceryText(list, onlyLeft) {
   const c = groceryState().checked, ppl = groceryState().people;
   const body = list.map(g => { const items = g.items.filter(x => !onlyLeft || !c[x.key]); return items.length ? `*${g.category}*\n${items.map(x => `${c[x.key] ? "✅" : "☐"} ${x.name}: ${x.text}`).join("\n")}` : ""; }).filter(Boolean).join("\n\n");
-  return `🛒 FitPlan grocery list (1 week${ppl > 1 ? `, ${ppl} people` : ""})${onlyLeft ? ": still to buy" : ""}\n\n${body}\n\nSpices, salt, ginger-garlic and supplements not included.`;
+  return `🛒 Gritlab grocery list (1 week${ppl > 1 ? `, ${ppl} people` : ""})${onlyLeft ? ": still to buy" : ""}\n\n${body}\n\nSpices, salt, ginger-garlic and supplements not included.`;
 }
 function grocerySheet() {
   const g = groceryState(), list = groceryList(), all = list.flatMap(x => x.items), left = all.filter(x => !g.checked[x.key]).length, edits = handEdited();
@@ -169,7 +169,7 @@ function prepSheet() {
     <div class="row wrap" style="margin-top:10px"><button class="btn" data-act="openGrocery">🛒 Grocery list</button><a class="btn ghost" href="${waLink(prepText(plan))}" target="_blank" rel="noopener">Share</a></div>`);
 }
 function prepText(plan) {
-  return `🧑‍🍳 FitPlan meal prep\n\n${plan.sessions.map(s => `*${s.day} (~${s.minutes} min, for ${s.covers.join(", ")})*\n${s.tasks.map(t => `• ${t.text}`).join("\n")}`).join("\n\n")}`;
+  return `🧑‍🍳 Gritlab meal prep\n\n${plan.sessions.map(s => `*${s.day} (~${s.minutes} min, for ${s.covers.join(", ")})*\n${s.tasks.map(t => `• ${t.text}`).join("\n")}`).join("\n\n")}`;
 }
 /** Food-tab card. */
 function shopCard() {

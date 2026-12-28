@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Pure tracker logic: no DOM, so it can be unit-tested with Node. */
 (function (root) {
   const DAY_KEYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -355,7 +355,7 @@
     const fmt = x => Math.round(x).toLocaleString("en-IN");
     const proteinDays = logged.filter(d => d.protein >= r.targets.proteinMin).length;
     const planned = days.filter(d => d.workoutPlanned).length, done = days.filter(d => d.workoutPlanned && d.workoutDone).length;
-    const lines = [`💪 *FitPlan weekly report: ${r.name}*`, `${r.weekLabel} · ${r.rangeLabel}`, ""];
+    const lines = [`💪 *Gritlab weekly report: ${r.name}*`, `${r.weekLabel} · ${r.rangeLabel}`, ""];
     if (r.weightNow != null) lines.push(`⚖️ Weight: ${r.weightNow.toFixed(1)} kg (7-day avg)${r.weightPrev != null ? ` · ${r.weightNow - r.weightPrev <= 0 ? "" : "+"}${(r.weightNow - r.weightPrev).toFixed(1)} kg vs last week` : ""}`);
     lines.push(`🏋️ Workouts: ${done}/${planned}`);
     lines.push(`🥚 Protein ≥ ${r.targets.proteinMin} g: ${proteinDays}/7 days · avg ${avg("protein")} g`);
@@ -411,7 +411,7 @@
       parts.push(cur);
       return parts.join("\r\n ");
     };
-    const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FitPlan//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:FitPlan ${escTxt(name)}`];
+    const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gritlab//EN", "CALSCALE:GREGORIAN", `X-WR-CALNAME:Gritlab ${escTxt(name)}`];
     events.forEach((e, i) => {
       const [hh, mm] = e.time.split(":");
       const dt = `${e.startKey.replace(/-/g, "")}T${hh}${mm}00`;
@@ -474,8 +474,8 @@
 
   // ---------- muscle volume ----------
   const MUSCLE_RULES = [
-    [/bench|chest fly|cable fly/i, { Chest: 1, Triceps: 0.5, Shoulders: 0.5 }], [/incline.*press/i, { Chest: 1, Shoulders: 0.5, Triceps: 0.5 }],
-    [/dips/i, { Chest: 0.5, Triceps: 1 }], [/overhead press|shoulder press/i, { Shoulders: 1, Triceps: 0.5 }],
+    [/bench dips/i, { Triceps: 1, Chest: 0.5, Shoulders: 0.5 }], [/dips/i, { Chest: 1, Shoulders: 0.5, Triceps: 0.5 }],
+    [/bench|chest fly|cable fly/i, { Chest: 1, Triceps: 0.5, Shoulders: 0.5 }], [/incline.*press/i, { Chest: 1, Shoulders: 0.5, Triceps: 0.5 }], [/overhead press|shoulder press/i, { Shoulders: 1, Triceps: 0.5 }],
     [/lateral raise/i, { Shoulders: 1 }], [/face pull|rear-delt/i, { Shoulders: 1, Back: 0.5 }],
     [/pushdown|triceps|skull/i, { Triceps: 1 }], [/straight-arm/i, { Back: 1 }],
     [/row|pulldown|pull-ups/i, { Back: 1, Biceps: 0.5 }], [/leg curl/i, { Hamstrings: 1 }], [/curl/i, { Biceps: 1 }],
@@ -485,12 +485,14 @@
   ];
   const MUSCLE_RANGE = { Chest: [10, 20], Back: [10, 20], Shoulders: [10, 20], Biceps: [8, 16], Triceps: [8, 16], Quads: [10, 20], Hamstrings: [8, 16], Glutes: [8, 16], Calves: [6, 16], Abs: [6, 16] };
   function musclesFor(name) { const r = MUSCLE_RULES.find(([re]) => re.test(name)); return r ? r[1] : {}; }
+  /** One answer for "which muscles does this exercise train": its curated weighted map when it has one, else the name rules. ex = the exercise record, if known. */
+  function resolveMuscles(name, ex) { return ex && ex.muscleMap && Object.keys(ex.muscleMap).length ? ex.muscleMap : musclesFor(name); }
   /** Weighted hard sets per muscle: sessions = [{ex, sets}] (only sets with reps count). */
   function muscleVolume(sessions) {
     const v = Object.fromEntries(Object.keys(MUSCLE_RANGE).map(m => [m, 0]));
     sessions.forEach(s => {
       const n = (s.sets || []).filter(x => x && x.r > 0).length;
-      Object.entries(s.muscles || musclesFor(s.ex)).forEach(([m, f]) => { if (m in v) v[m] += n * f; });
+      Object.entries(s.muscles || resolveMuscles(s.ex, s.exRec)).forEach(([m, f]) => { if (m in v) v[m] += n * f; });
     });
     return Object.entries(v).map(([m, sets]) => ({ muscle: m, sets: Math.round(sets * 10) / 10, lo: MUSCLE_RANGE[m][0], hi: MUSCLE_RANGE[m][1] }));
   }
@@ -562,6 +564,6 @@
                 suggestWeight, rampWeights, setCheck, movingAverage, weeklyRate, checkinAdvice, dayTotals, dayGap, gapScore, topUps, skipNudge, supplementItems, dailyScore, budget, daysLeft,
                 streak, streakSoft, vitaminD, restSeconds, platesPerSide, navyBodyFat, effectiveTargets, canAdjust, mergeDay,
                 bestSet, isPR, findPRs, weeklyReport, searchFoods, minutesOf, reminders, buildICS,
-                blockInfo, blockPhase, blockTarget, goalCalories, adaptiveTDEE, musclesFor, muscleVolume, warmupSets, badges, bestStreak, challenge, checkinText };
+                blockInfo, blockPhase, blockTarget, goalCalories, adaptiveTDEE, musclesFor, resolveMuscles, muscleVolume, warmupSets, badges, bestStreak, challenge, checkinText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Logic = api;
 })(typeof window !== "undefined" ? window : globalThis);

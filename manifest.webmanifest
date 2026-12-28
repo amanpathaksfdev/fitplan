@@ -1,6 +1,6 @@
 {
-  "name": "FitPlan",
-  "short_name": "FitPlan",
+  "name": "Gritlab",
+  "short_name": "Gritlab",
   "description": "Personal diet, training and health planner: meal plans, workouts, recovery and progress.",
   "start_url": "./index.html",
   "scope": "./",

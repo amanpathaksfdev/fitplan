@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Indian portion guide: everyday servings (katori, roti, glass) with grams and macros, plus the hand method. Pure data and logic. */
 (function (root) {
   // [name, portion, grams, kcal, protein, carbs, fat, fibre, visual cue, group]

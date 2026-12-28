@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Sheets, demo data, rendering and event handling. */
 function recRefresh() { const b = document.getElementById("recbox"); if (b) { const t = document.createElement("div"); t.innerHTML = recoveryCard(UI.viewDate); decorate(t); Morph.into(b, t.innerHTML); } else render(); }
 function tickRow(el, on) { el.classList.toggle("done", !!on); }
@@ -36,7 +36,7 @@ function settingsSheet() {
     <h3>Reminders on your phone</h3><p class="small mut">Download a calendar file with every meal, supplement, water, gym and bedtime reminder (repeating, with alerts). Open it and tap <b>Add all</b> (iPhone) or import it into Google Calendar (Android).</p>
     <button class="btn" data-act="ics">📅 Add reminders to calendar</button>
     <h3>Help</h3><button class="btn sec" data-act="tourStart">🧭 Replay the tour</button>
-    <h3>About & legal</h3><p class="small mut">FitPlan © 2026 Aman Pathak. All rights reserved. No part of the app, its plans, text or design may be copied or reused without written permission.</p>
+    <h3>About & legal</h3><p class="small mut">Gritlab © 2026 Aman Pathak. All rights reserved. No part of the app, its plans, text or design may be copied or reused without written permission.</p>
     <p class="small mut"><b>Your data</b> stays on this phone. The app has no server that sees it. Back it up from Me › Settings.</p>
     <p class="small mut"><b>Not medical advice.</b> This is general fitness and nutrition information. Check with a doctor before changing your diet or training, especially with a health condition, injury or pregnancy. Use at your own risk; the author is not liable for outcomes or lost data.</p>
     <h3>Step sync</h3><p class="small mut">Apple Health and Google Fit don't let web apps read your steps directly. Use the 2-tap shortcut instead.</p>
@@ -47,26 +47,26 @@ function settingsSheet() {
     <h3>Try it out</h3><div class="row wrap"><button class="btn ghost" data-act="demoLoad">Load demo data</button><button class="btn danger" data-act="reset">Reset ${esc(S.active)}'s data</button></div>
     <h3>Install on your phone</h3><p class="small mut"><b>Android (Chrome):</b> ⋮ → <i>Install app</i>. <b>iPhone (Safari):</b> Share → <i>Add to Home Screen</i>.</p>
     <button class="btn full" style="margin-top:8px" data-act="closeSheet">Done</button>
-    <p class="tiny mut" style="text-align:center;margin-top:12px">FitPlan © 2026 Aman Pathak · All rights reserved<br>Exercise images: free-exercise-db (public domain) · Body maps: react-body-highlighter (MIT)</p>`);
+    <p class="tiny mut" style="text-align:center;margin-top:12px">Gritlab © 2026 Aman Pathak · All rights reserved<br>Exercise images: free-exercise-db (public domain) · Body maps: react-body-highlighter (MIT)</p>`);
 }
 
 function welcomeSheet() {
-  openSheet(`<h2 style="margin-top:0">👋 Welcome to FitPlan</h2><p class="small">Who's using this phone? You only choose once, and you can change it later in ⚙ Settings.</p>
+  openSheet(`<h2 style="margin-top:0">👋 Welcome to Gritlab</h2><p class="small">Who's using this phone? You only choose once, and you can change it later in ⚙ Settings.</p>
     <div class="grid2">${Object.keys(PLAN).map(n => `<button class="btn full" style="padding:18px" data-act="pickMe" data-v="${n}">I'm ${n}</button>`).join("")}</div>`);
 }
 
 function stepHelpHtml() {
   return `<h2 style="margin-top:0">👟 Sync steps from your phone</h2>
-    <h3>iPhone (Apple Health → FitPlan), one-time setup ~2 min</h3><ol class="small">
+    <h3>iPhone (Apple Health → Gritlab), one-time setup ~2 min</h3><ol class="small">
       <li>Open the <b>Shortcuts</b> app → <b>+</b> (new shortcut).</li>
       <li>Add action <b>Find Health Samples</b> → set <i>Type</i> = <b>Steps</b>, <i>Start Date</i> = <b>is today</b>.</li>
       <li>Add action <b>Calculate Statistics</b> → <b>Sum</b>.</li>
       <li>Add action <b>Round Number</b>, then <b>Copy to Clipboard</b>.</li>
       <li>(Optional) add <b>Show Notification</b> → "Steps copied".</li>
-      <li>Name it <b>FitPlan steps</b>. Allow Health access when asked. Add it to your Home Screen or a widget.</li></ol>
-    <p class="small"><b>Every night:</b> tap the <b>FitPlan steps</b> shortcut → open FitPlan → tap <b>📋</b> next to Steps. Done.</p>
+      <li>Name it <b>Gritlab steps</b>. Allow Health access when asked. Add it to your Home Screen or a widget.</li></ol>
+    <p class="small"><b>Every night:</b> tap the <b>Gritlab steps</b> shortcut → open Gritlab → tap <b>📋</b> next to Steps. Done.</p>
     <p class="tiny mut">If the number looks wrong, add <b>Get Details of Health Sample → Value</b> before Calculate Statistics.</p>
-    <h3>Android (Google Fit / Samsung Health)</h3><p class="small">Open your step app, long-press today's step count to copy it (or just read it), then tap <b>📋</b> in FitPlan or type it in. Links like <code>…/index.html?steps=8423</code> also save steps for today.</p>
+    <h3>Android (Google Fit / Samsung Health)</h3><p class="small">Open your step app, long-press today's step count to copy it (or just read it), then tap <b>📋</b> in Gritlab or type it in. Links like <code>…/index.html?steps=8423</code> also save steps for today.</p>
     <button class="btn full" data-act="closeSheet">Got it</button>`;
 }
 
@@ -158,7 +158,7 @@ function drawRecap(cv) {
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#4338ca"); g.addColorStop(.55, "#7c3aed"); g.addColorStop(1, "#c026d3"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = "rgba(255,255,255,.07)"; x.beginPath(); x.arc(W - 120, 160, 360, 0, 7); x.fill(); x.beginPath(); x.arc(80, H - 80, 300, 0, 7); x.fill();
   const F = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif", rr = (a, b, w, h, rad) => { x.beginPath(); x.roundRect ? x.roundRect(a, b, w, h, rad) : x.rect(a, b, w, h); };
-  x.fillStyle = "#fff"; x.font = `800 44px ${F}`; x.fillText("FitPlan", 80, 120); x.font = `500 34px ${F}`; x.fillStyle = "rgba(255,255,255,.8)"; x.fillText(`${r.weekLabel} · ${r.rangeLabel}`, 80, 172);
+  x.fillStyle = "#fff"; x.font = `800 44px ${F}`; x.fillText("Gritlab", 80, 120); x.font = `500 34px ${F}`; x.fillStyle = "rgba(255,255,255,.8)"; x.fillText(`${r.weekLabel} · ${r.rangeLabel}`, 80, 172);
   x.fillStyle = "#fff"; x.font = `800 96px ${F}`; x.fillText(r.name, 80, 320);
   x.font = `600 40px ${F}`; x.fillStyle = "rgba(255,255,255,.85)"; x.fillText("My week", 80, 380);
   const tiles = [[`${done}/${planned}`, "workouts"], [`${avgScore}%`, "avg daily score"], [`${pDays}/7`, "protein days"], [dw == null ? `${r.streak}` : `${dw <= 0 ? "" : "+"}${dw.toFixed(1)} kg`, dw == null ? "day streak" : "vs last week"]];
@@ -168,7 +168,7 @@ function drawRecap(cv) {
   x.fillStyle = "#fff"; x.font = `700 44px ${F}`;
   const foot = [`🔥 ${r.streak}-day streak${r.saves ? ` (${r.saves} saved)` : ""}`, r.prs.length ? `🏆 ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}` : ""].filter(Boolean);
   foot.forEach((t, i) => x.fillText(t, 80, 1080 + i * 64));
-  x.font = `500 30px ${F}`; x.fillStyle = "rgba(255,255,255,.7)"; x.fillText("Private. Offline. Made with FitPlan.", 80, H - 70);
+  x.font = `500 30px ${F}`; x.fillStyle = "rgba(255,255,255,.7)"; x.fillText("Private. Offline. Made with Gritlab.", 80, H - 70);
 }
 const recapBlob = () => new Promise(res => { const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350; drawRecap(cv); cv.toBlob(res, "image/png"); });
 
@@ -195,7 +195,8 @@ function makeDemo() {
       if (wo && r() < 0.92) {
         wo.exercises.forEach(ex => {
           const sug = L.suggestWeight(ex, exHistory(ex.name, k, prof), ph);
-          log.workout.sets[ex.name] = Array.from({ length: L.setsFor(ex.n, ph) }, () => ({ w: sug.weight || 0, r: Math.min(ex.hi + 1, ex.lo + Math.floor(r() * (ex.hi - ex.lo + 3))) }));
+          const id = Data.exId(ex.name); prof.exNames[id] = ex.name;
+          log.workout.sets[id] = Array.from({ length: L.setsFor(ex.n, ph) }, () => Data.stamp({ w: sug.weight || 0, r: Math.min(ex.hi + 1, ex.lo + Math.floor(r() * (ex.hi - ex.lo + 3))) }, new Date(k + "T18:00:00").getTime()));
         });
         log.workout.done = true;
       }
@@ -225,7 +226,7 @@ const tabOrder = t => { let n = 0; for (const g of NAV_GROUPS) for (const v of g
 function render() {
   applyTheme(); renderChrome();
   const hd = document.querySelector("header"); if (hd) document.documentElement.style.setProperty("--hh", hd.offsetHeight + "px");
-  if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to FitPlan</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
+  if (!S.active || !PLAN[S.active]) { document.getElementById("main").innerHTML = `<div class="card" style="text-align:center;padding:30px 16px"><div style="font-size:42px">🏋️</div><h2 style="justify-content:center">Welcome to Gritlab</h2><p class="small mut">Answer a few questions and get your own calorie targets, Indian meal plan, workouts and supplement guide.</p><button class="btn full okb" data-act="startWizard">Build my plan</button></div>`; return; }
   if (UI.tab === "money") UI.tab = "budget";
   if (!VIEWS[UI.tab]) UI.tab = "today";
   if (autoSkipMeals()) save();
@@ -403,14 +404,22 @@ const actions = {
   },
   fNav: el => { UI.focus = Math.max(0, (UI.focus || 0) + Number(el.dataset.d)); UI.focusDraft = null; focusSheet(); },
   wheelTap: el => { const w = el.parentElement; w.scrollTo({ top: Number(el.dataset.i) * WHEEL_H, behavior: "smooth" }); },
+  fRir: el => {
+    const v = Number(el.dataset.v), d = UI.focusDraft; if (!d) return;
+    d.rir = d.rir === v ? undefined : v;
+    el.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("sel", Number(c.dataset.v) === d.rir));
+  },
   fLog: el => {
-    const wo = woFor(UI.viewDate), ex = wo.exercises[UI.focus || 0], s = Number(el.dataset.s), sets = mutLog(UI.viewDate).workout.sets;
-    const hist = exHistory(ex.name, UI.viewDate), set = { w: UI.focusDraft.w, r: UI.focusDraft.r }, chk = L.setCheck(ex, hist, set.w, set.r);
+    const wo = woFor(UI.viewDate), ex = wo.exercises[UI.focus || 0], s = Number(el.dataset.s), sets = mutSets(UI.viewDate, ex.name);
+    const hist = exHistory(ex.name, UI.viewDate), prev = sets[s], rir = Data.cleanRir(UI.focusDraft.rir), set = { w: UI.focusDraft.w, r: UI.focusDraft.r }, chk = L.setCheck(ex, hist, set.w, set.r);
     if (chk && !confirm(setWarn(ex, chk, set.w, set.r))) return;
-    (sets[ex.name] = sets[ex.name] || [])[s] = set; save();
+    if (prev && prev.id) set.id = prev.id;
+    if (prev && prev.t) set.t = prev.t;
+    if (rir != null) set.rir = rir;
+    sets[s] = Data.stamp(set); UI.focusDraft.rir = undefined; save();
     if (L.isPR(set, hist)) { confetti(); toast(`🏆 New PR! ${ex.name}: ${set.w} kg × ${set.r}`); }
     if (navigator.vibrate) navigator.vibrate(15);
-    const n = Math.max(L.setsFor(ex.n, dayPhase(UI.viewDate)), sets[ex.name].length), more = sets[ex.name].filter(x => x && x.r > 0).length < n;
+    const n = Math.max(L.setsFor(ex.n, dayPhase(UI.viewDate)), sets.length), more = sets.filter(x => x && x.r > 0).length < n;
     if (more || (UI.focus || 0) < wo.exercises.length - 1) startTimer(L.restSeconds(ex.rest), ex.name);
     if (!more && (UI.focus || 0) < wo.exercises.length - 1) { UI.focus++; UI.focusDraft = null; }
     focusSheet();
@@ -449,7 +458,7 @@ const actions = {
   navTool: el => { drawer(false); actions[el.dataset.v](el); },
   saveBackup: () => Backup.saveToPhone(true).catch(e => toast("Backup failed: " + e.message)),
   backupLater: () => { S.settings.backupSnooze = TODAY; save(); render(); },
-  snapRestore: el => { if (confirm(`Restore all data from the snapshot of ${fmtDate(el.dataset.v)}? Today's data is snapshotted first, so you can undo.`)) Backup.restore(el.dataset.v).then(() => { location.reload(); }).catch(e => toast(e.message)); },
+  snapRestore: el => { if (confirm(`Restore all data from the snapshot of ${fmtDate(el.dataset.v.slice(0, 10))}? Today's data is snapshotted first, so you can undo.`)) Backup.restore(el.dataset.v).then(() => { location.reload(); }).catch(e => toast(e.message)); },
   repNew: () => healthReportSheet(null),
   repEdit: el => healthReportSheet(el.dataset.id),
   testOpen: el => testSheet(el.dataset.id),
@@ -602,9 +611,9 @@ const actions = {
   vitd: () => { const v = D().vitD, i = v.indexOf(UI.viewDate); if (i >= 0) v.splice(i, 1); else v.push(UI.viewDate); save(); render(); },
   trainDay: el => { UI.trainDay = el.dataset.v; render(); },
   addSet: el => {
-    const sets = mutLog(UI.viewDate).workout.sets, n = el.dataset.ex, ex = findEx(n), cur = sets[n] || [];
-    while (cur.length < L.setsFor(ex.n, dayPhase(UI.viewDate))) cur.push({});
-    cur.push({}); sets[n] = cur; save(); render();
+    const n = el.dataset.ex, ex = findEx(n), cur = mutSets(UI.viewDate, n);
+    while (cur.length < L.setsFor(ex.n, dayPhase(UI.viewDate))) cur.push(Data.stamp({}));
+    cur.push(Data.stamp({})); save(); render();
   },
   woDone: () => {
     const l = mutLog(UI.viewDate); l.workout.done = !l.workout.done; save(); render();
@@ -733,8 +742,8 @@ const actions = {
   delSpend: el => { D().spends = D().spends.filter(s => s.id !== el.dataset.id); save(); render(); },
   delPhoto: el => { if (confirm("Delete this photo?")) PDB.del(el.dataset.id).then(loadPhotos); },
   report: () => { reportSheet(); const cv = document.getElementById("recap"); if (cv) drawRecap(cv); },
-  shareRecap: async () => shareBlob(await recapBlob(), "fitplan-week.png", "My FitPlan week"),
-  shareMoment: () => document.getElementById("momentCv").toBlob(b => shareBlob(b, "fitplan-milestone.png", UI.moment.name), "image/png"),
+  shareRecap: async () => shareBlob(await recapBlob(), "gritlab-week.png", "My Gritlab week"),
+  shareMoment: () => document.getElementById("momentCv").toBlob(b => shareBlob(b, "gritlab-milestone.png", UI.moment.name), "image/png"),
   wrapOff: () => { mutLog(TODAY).wrapOff = true; save(); render(); },
   memoOff: () => { mutLog(TODAY).memoOff = true; save(); render(); },
   weekReview: weekReviewSheet,
@@ -743,8 +752,8 @@ const actions = {
   duoTarget: el => { S.settings.duoTarget = Math.min(7, Math.max(1, (Number(S.settings.duoTarget) || 4) + Number(el.dataset.d))); save(); render(); },
   shareReport: () => navigator.share({ text: UI.report }).catch(() => {}),
   copyReport: () => (navigator.clipboard ? navigator.clipboard.writeText(UI.report).then(() => toast("Copied: paste it in WhatsApp")) : toast("Copy not supported here")),
-  ics: () => { download(`FitPlan-${S.active}-reminders.ics`, L.buildICS(S.active, reminderEvents()), "text/calendar"); toast("Calendar file downloaded: open it to add the reminders"); },
-  export: () => download(`fitplan-backup-${TODAY}.json`, JSON.stringify(S, null, 1), "application/json"),
+  ics: () => { download(`Gritlab-${S.active}-reminders.ics`, L.buildICS(S.active, reminderEvents()), "text/calendar"); toast("Calendar file downloaded: open it to add the reminders"); },
+  export: () => download(`gritlab-backup-${TODAY}.json`, JSON.stringify(S, null, 1), "application/json"),
   demoLoad: () => { if (confirm("Replace ALL data on this device with demo data? Export a backup first if you have real data.")) { S = makeDemo(); save(); closeSheet(); render(); toast("Demo data loaded"); } },
   reset: () => { if (confirm(`Delete all of ${S.active}'s logs, spends and settings on this device?`)) { S.profiles[S.active] = blankProfile(); save(); closeSheet(); render(); toast("Reset done"); } },
 };
@@ -799,11 +808,11 @@ document.addEventListener("change", e => {
     const [name, s, f] = el.dataset.set.split("|"), ex = findEx(name), val = num(el.value);
     const chk = f === "w" ? L.setCheck(ex, exHistory(name, UI.viewDate), val, 0) : L.setCheck(ex, [], 0, val);
     if (chk && !confirm(setWarn(ex, chk, val, val))) { render(); return; }
-    const sets = mutLog(UI.viewDate).workout.sets;
-    sets[name] = sets[name] || []; const cur = sets[name][s] = sets[name][s] || {};
+    const sets = mutSets(UI.viewDate, name);
+    const cur = sets[s] = Data.stamp(sets[s] || {});
     cur[f] = num(el.value);
     if (f === "r" && cur.w == null) cur.w = num(el.closest(".setrow").querySelector('[data-set$="|w"]').value);
-    save();
+    Data.stamp(cur); save();
     const done = cur.r > 0, pr = done && L.isPR(cur, exHistory(name, UI.viewDate)), c = el.closest(".setrow").querySelector(".chk");
     c.className = `chk ${done ? "on" : ""} ${pr ? "pr" : ""}`; c.textContent = pr ? "🏆" : done ? "✓" : "";
     const key = `${UI.viewDate}|${name}|${s}`;
@@ -842,7 +851,7 @@ document.addEventListener("change", e => {
   }
   if (el.id === "importFile" && el.files[0]) {
     el.files[0].text().then(txt => {
-      const d = JSON.parse(txt); if (!d || d.version !== 1 || !d.profiles) throw new Error("Not a FitPlan backup");
+      const d = JSON.parse(txt); if (!d || d.version !== 1 || !d.profiles) throw new Error("Not a Gritlab backup");
       const photos = d.photos; delete d.photos;
       return (S.active ? Backup.snapshot("before import").catch(() => {}) : Promise.resolve()).then(() => { S = normalize(d); save(); return Backup.importPhotos(photos); })
         .then(n => { Object.keys(S.profiles).forEach(p => { if (S.profiles[p].profile) PLAN[p] = buildPlan(S.profiles[p].profile); }); closeSheet(); render(); toast(`Backup restored${n ? ` with ${n} photos` : ""}`); });

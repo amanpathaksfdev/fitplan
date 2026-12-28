@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Protein value: what 25 g of protein costs from the things you actually bought. Pure logic, no DOM. */
 (function (root) {
   const EGG_G = 50, DOZEN = 12;

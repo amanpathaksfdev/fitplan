@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Retention features: day wrap-up, "on this day", weekly check-in, couple goal and milestone cards. */
 const wrapCfg = () => Object.assign({ on: true, at: "20:00" }, D().wrap || {});
 const nowMinutes = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
@@ -51,8 +51,8 @@ function dayWrapCard(k) {
 // ---------- on this day ----------
 function memoryData(k) {
   const logs = D().logs, bests = [];
-  Object.keys(logs).forEach(d => Object.entries((logs[d].workout || {}).sets || {}).forEach(([ex, sets]) => {
-    const w = Math.max(0, ...(sets || []).filter(s => s && s.r > 0).map(s => Number(s.w) || 0));
+  Object.keys(logs).forEach(d => loggedEx(d).forEach(({ name: ex, sets }) => {
+    const w = Math.max(0, ...sets.filter(s => s && s.r > 0 && !Data.isWarm(s)).map(s => Number(s.w) || 0));
     if (w > 0) bests.push({ date: d, ex, w });
   }));
   return Moments.memory(weights(), bests, k);
@@ -87,12 +87,12 @@ function drawMoment(cv, b) {
   const x = cv.getContext("2d"), W = 1080, H = 1350, F = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif", st = badgeStats();
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#4338ca"); g.addColorStop(.55, "#7c3aed"); g.addColorStop(1, "#c026d3"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = "rgba(255,255,255,.07)"; x.beginPath(); x.arc(W - 120, 200, 380, 0, 7); x.fill(); x.beginPath(); x.arc(100, H - 100, 320, 0, 7); x.fill();
-  x.fillStyle = "#fff"; x.font = `800 44px ${F}`; x.fillText("FitPlan", 80, 120);
+  x.fillStyle = "#fff"; x.font = `800 44px ${F}`; x.fillText("Gritlab", 80, 120);
   x.textAlign = "center"; x.font = `300px ${F}`; x.fillText(b.icon, W / 2, 620);
   x.font = `800 84px ${F}`; x.fillText(b.name, W / 2, 800); x.font = `500 42px ${F}`; x.fillStyle = "rgba(255,255,255,.85)"; x.fillText(b.desc, W / 2, 870);
   x.fillStyle = "#fff"; x.font = `700 56px ${F}`; x.fillText(S.active, W / 2, 1010);
   x.font = `500 38px ${F}`; x.fillStyle = "rgba(255,255,255,.8)"; x.fillText(`🔥 ${st.streak}-day best streak · 🏋️ ${st.workouts} workouts`, W / 2, 1080);
-  x.font = `500 30px ${F}`; x.fillStyle = "rgba(255,255,255,.7)"; x.fillText("Private. Offline. Made with FitPlan.", W / 2, H - 70);
+  x.font = `500 30px ${F}`; x.fillStyle = "rgba(255,255,255,.7)"; x.fillText("Private. Offline. Made with Gritlab.", W / 2, H - 70);
 }
 function celebrateSheet(b) {
   UI.moment = b;

@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Gym supplements on the pre- and post-gym rows (scoops → macros) and what to eat before a session. No DOM.
  * Evidence: ISSN position stands on nutrient timing (2017), protein (2017), creatine (2017), caffeine (2021); ACSM/AND/DC sports nutrition (2016). */
 (function (root) {

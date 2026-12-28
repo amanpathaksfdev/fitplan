@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Today and Train views. */
 function dateBar(k) {
   const wi = weekInfo(k);
@@ -318,7 +318,7 @@ function viewToday() {
 
 function exCard(ex, k, wi, l) {
   const fut = isFuture(k), hist = exHistory(ex.name, k), sug = suggestFor(ex, k, wi.ph), n = L.setsFor(ex.n, wi.ph);
-  const logged = (l.workout.sets || {})[ex.name] || [], rows = Math.max(n, logged.length), last = hist[hist.length - 1], unit = ex.unit === "sec" ? " s" : "";
+  const logged = setsOf(k, ex.name), rows = Math.max(n, logged.length), last = hist[hist.length - 1], unit = ex.unit === "sec" ? " s" : "";
   const plates = platesText(ex, sug.weight), warm = warmupText(ex, sug.weight), target = blockTargetFor(ex, k), wd = UI.trainDay || L.weekdayKey(k);
   const tools = ex.extra != null ? `<button class="chip" data-act="exRemove" data-day="${wd}" data-i="${ex.extra}">✕ Remove</button>`
     : `<button class="chip" data-act="exSwap" data-day="${wd}" data-i="${ex.slot}">⇄ Swap</button>${ex.swappedFrom ? `<button class="chip" data-act="exRestore" data-day="${wd}" data-i="${ex.slot}">↺ ${esc(ex.swappedFrom)}</button>` : ""}`;
@@ -343,7 +343,7 @@ function lastSession(k) {
   for (let i = 1; i <= 14; i++) {
     const d = L.addDays(k, -i), w = (D().logs[d] || {}).workout;
     if (!w) continue;
-    const done = Object.values(w.sets || {}).map(a => a.filter(x => x.r > 0)).filter(a => a.length);
+    const done = Object.values(w.sets || {}).map(a => a.filter(x => x && x.r > 0 && !Data.isWarm(x))).filter(a => a.length);
     if (!w.done && !done.length) continue;
     const sets = done.reduce((n, a) => n + a.length, 0), vol = Math.round(done.reduce((n, a) => n + a.reduce((m, x) => m + (x.w || 0) * x.r, 0), 0));
     return { label: i === 1 ? "Yesterday" : fmtDate(d), title: (workoutOn(d) || {}).title || "Workout", ex: done.length, sets, vol, done: !!w.done };

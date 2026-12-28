@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Recovery check-in (readiness → lighter session / deload week) and strength levels vs bodyweight standards. */
 const REC_ROWS = [["sleep", "bed", "Sleep", ["Awful", "Poor", "OK", "Good", "Great"]], ["sore", "pulse", "Soreness", ["None", "Mild", "Some", "Sore", "Very"]], ["energy", "bolt", "Energy", ["Drained", "Low", "OK", "Good", "Great"]]];
 
@@ -31,8 +31,8 @@ function deloadState(k) {
   let lastDeload = null, plannedSoon = null;
   for (let i = 1; i <= 21; i++) { const d = L.addDays(k, -i); if (weekInfo(d).ph === "deload") { lastDeload = d; break; } }
   for (let i = 1; i <= 7; i++) { const d = L.addDays(k, i); if (weekInfo(d).ph === "deload") { plannedSoon = d; break; } }
-  const byEx = {};
-  Object.keys(D().logs).sort().forEach(d => Object.entries((D().logs[d].workout || {}).sets || {}).forEach(([ex, sets]) => (byEx[ex] = byEx[ex] || []).push({ date: d, sets: (sets || []).filter(Boolean) })));
+  const byEx = {}, by = Data.byExercise(D());
+  Object.keys(by).forEach(id => { byEx[Data.nameOf(D(), id)] = by[id]; });
   return Recovery.deloadAdvice(scores, k, { inDeload: weekInfo(k).ph === "deload", lastDeload, plannedSoon, liftDrops: Recovery.liftDrops(byEx, k), snoozedUntil: D().deloadSnooze });
 }
 function deloadCard(k) {
@@ -57,8 +57,8 @@ function recoveryTrendCard(k) {
 function bodyweightNow() { const w = latest("weight"); return w ? w.value : (P().profile || {}).weight || P().bwStart; }
 function liftSessions() {
   const by = {};
-  Object.keys(D().logs).sort().forEach(d => Object.entries((D().logs[d].workout || {}).sets || {}).forEach(([ex, sets]) => {
-    const id = Strength.liftOf(ex), ok = (sets || []).filter(x => x && x.w > 0 && x.r > 0);
+  Object.keys(D().logs).sort().forEach(d => loggedEx(d).forEach(({ name: ex, sets }) => {
+    const id = Strength.liftOf(ex), ok = sets.filter(x => x && x.w > 0 && x.r > 0 && !Data.isWarm(x));
     if (!id || !ok.length) return;
     const list = by[id] = by[id] || [], last = list[list.length - 1];
     if (last && last.date === d) last.sets.push(...ok); else list.push({ date: d, sets: ok.slice() });

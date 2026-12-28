@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Me › Health (numbers, reports, tests), the Meals › Supplements card, and the recipe builder. */
 
 function profileCard() {
@@ -42,7 +42,7 @@ function suppNeedCard(skippable) {
   return `<div class="card needcard"><h2>💊 Add prices for your supplements ${skippable ? '<button class="chip" data-act="suppNudgeOff">Not now</button>' : ""}</h2><div class="tiny mut" style="margin:-4px 0 8px">You picked these in setup. Add the brand and price so your budget is accurate.</div>
     <div class="chips">${list.map(u => `<button class="chip needchip" data-act="suppEdit" ${u.i >= 0 ? `data-i="${u.i}"` : `data-id="${esc(u.id)}"`}>● ${esc(u.name)}</button>`).join("")}</div></div>`;
 }
-const SUPP_DISCLAIMER = '<div class="tiny mut suppdisc">⚠️ FitPlan is not medical advice. Supplement suggestions, doses and the vitamin D course are general information only. Check with your doctor before starting, changing or stopping any supplement, especially with a health condition, medicines, pregnancy or a planned blood test.</div>';
+const SUPP_DISCLAIMER = '<div class="tiny mut suppdisc">⚠️ Gritlab is not medical advice. Supplement suggestions, doses and the vitamin D course are general information only. Check with your doctor before starting, changing or stopping any supplement, especially with a health condition, medicines, pregnancy or a planned blood test.</div>';
 const SUPP_UNIT_OF = { whey: "scoops", plant: "scoops", creatine: "scoops", citrulline: "scoops", bcaa: "scoops", preworkout: "scoops", multi: "tablets", b12: "tablets", magnesium: "tablets", ashwagandha: "capsules", algae: "capsules", omega: "softgels", vitd: "softgels", shilajit: "g", electrolytes: "sachets", iron: "tablets", folate: "tablets", calcium: "tablets" };
 const SUPP_UNITS = ["tablets", "capsules", "softgels", "scoops", "ml", "g", "sachets"], SUPP_SLOTS = ["breakfast", "lunch", "dinner", "pre", "post", "bed"];
 function suppCard() {

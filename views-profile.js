@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Me pages: profile (photo, details, records), health reports (CBC and more) with history, and data/backups. */
 const BLOOD = ["", "A+", "A−", "B+", "B−", "AB+", "AB−", "O+", "O−"];
 const PERSONAL = [["dob", "Date of birth", "date"], ["blood", "Blood group", "blood"], ["allergies", "Allergies", "text", "e.g. peanuts, penicillin"], ["meds", "Regular medicines", "text", "name + dose"],
@@ -20,7 +20,7 @@ function profileHero() {
 }
 function profileShareText() {
   const st = badgeStats(), w = latest("weight");
-  return `💪 ${S.active}'s FitPlan progress\n🔥 Best streak: ${st.streak} days\n🏋️ Workouts: ${st.workouts}\n🏆 PRs: ${st.prs}${st.kgLost ? `\n⚖️ Lost ${st.kgLost} kg` : ""}${w ? `\nNow: ${w.value} kg` : ""}`;
+  return `💪 ${S.active}'s Gritlab progress\n🔥 Best streak: ${st.streak} days\n🏋️ Workouts: ${st.workouts}\n🏆 PRs: ${st.prs}${st.kgLost ? `\n⚖️ Lost ${st.kgLost} kg` : ""}${w ? `\nNow: ${w.value} kg` : ""}`;
 }
 function personalCard() {
   const p = D().personal || {};
@@ -83,6 +83,7 @@ function dataCard() {
   return `<div class="card"><h2>💾 Data & backups</h2>
     <div class="small">Your data lives only on this phone. ${s.persisted ? "✅ The browser won't clear it on its own." : "Install the app to your home screen so the browser keeps your data safe."}</div>
     <div class="grid2" style="margin-top:8px">${kpi("Last saved to phone", s.lastFileBackup ? shortDate(s.lastFileBackup) : "never", s.lastFileBackup && L.addDays(s.lastFileBackup, 7) > TODAY ? "up to date" : "due")}${kpi("Auto snapshot", s.lastSnap ? shortDate(s.lastSnap) : "—", "weekly, in the app")}</div>
+    ${(() => { const u = storageUsage(); return `<div class="tiny mut" style="margin-top:8px">Storage used: ${u.kb >= 1024 ? (u.kb / 1024).toFixed(1) + " MB" : u.kb + " KB"} of about 5 MB (${u.pct}%). Photos are stored separately.</div><div class="bar" style="height:6px;margin-top:3px"><i class="${u.pct > 80 ? "over bad" : "ok"}" style="width:${Math.max(1, u.pct)}%"></i></div>`; })()}
     <div class="row wrap" style="margin-top:10px"><button class="btn okb" data-act="saveBackup">💾 Save backup to phone</button><label class="btn sec">⬆ Restore from file<input type="file" id="importFile" accept="application/json,.json" class="hide"></label></div>
     <div class="tiny mut" style="margin-top:6px">Saving opens your phone's share sheet: choose <b>Save to Files</b> (iPhone) or <b>Drive / Files</b> (Android), or send it to yourself on WhatsApp. Progress photos are included. The app reminds you every week.</div>
     <details style="margin-top:8px"><summary>Automatic snapshots (last 8 weeks)</summary><div id="snaplist" data-async class="small mut" style="margin-top:6px">Loading…</div></details>
@@ -91,7 +92,7 @@ function dataCard() {
 function loadSnaps() {
   const el = document.getElementById("snaplist");
   if (!el) return;
-  Backup.list().then(list => { el.innerHTML = list.length ? list.map(x => `<div class="row between" style="padding:4px 0"><span>${esc(fmtDate(x.date))} <span class="tiny">(${esc(x.reason)})</span></span><button class="chip" data-act="snapRestore" data-v="${x.date}">Restore</button></div>`).join("") : "None yet. The first one is taken automatically this week."; });
+  Backup.list().then(list => { el.innerHTML = list.length ? list.map(x => `<div class="row between" style="padding:4px 0"><span>${esc(fmtDate(x.date.slice(0, 10)))} <span class="tiny">(${esc(x.reason)})</span></span><button class="chip" data-act="snapRestore" data-v="${x.date}">Restore</button></div>`).join("") : "None yet. The first one is taken automatically this week."; });
 }
 function viewProfile() { return profileHero() + suppNeedCard(true) + personalCard() + groupCard(); }
 function settingsCard() {

@@ -1,4 +1,4 @@
-/* FitPlan (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
+/* Gritlab (c) 2026 Aman Pathak. All rights reserved. Proprietary: no licence granted. See LICENSE. */
 /* Engagement logic: day wrap-up, "on this day" memories, the one-tweak weekly review and the couple goal. Pure, no DOM. */
 (function (root) {
   const AGOS = [[365, "a year ago"], [180, "6 months ago"], [90, "3 months ago"], [60, "2 months ago"], [30, "a month ago"], [14, "2 weeks ago"]];
